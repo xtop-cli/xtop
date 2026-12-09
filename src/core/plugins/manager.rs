@@ -2,9 +2,10 @@
 use std::fmt::Debug;
 use std::path::PathBuf;
 
-use crate::core::state::AppState;
 use xtop_plugin_api::SystemDataProvider;
-use xtop_plugin_api::{Plugin, PluginCapability, PluginContext, PluginError, PluginWidget};
+use xtop_plugin_api::{
+    HostState, Plugin, PluginCapability, PluginContext, PluginError, PluginWidget,
+};
 
 /// Public metadata for the command bar and plugin management.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -62,7 +63,7 @@ impl PluginManager {
     pub fn register(
         &mut self,
         mut plugin: Box<dyn Plugin>,
-        state: &mut AppState,
+        state: &mut dyn HostState,
     ) -> Result<(), PluginError> {
         let id = plugin.manifest().id.clone();
         let data_dir = self.plugin_data_base.join(&id);
@@ -89,7 +90,7 @@ impl PluginManager {
     fn build_context<'a>(
         base: &std::path::Path,
         plugin: &dyn Plugin,
-        state: &'a mut AppState,
+        state: &'a mut dyn HostState,
     ) -> PluginContext<'a> {
         let id = plugin.manifest().id.clone();
         let capabilities = plugin.manifest().capabilities.clone();
@@ -98,7 +99,7 @@ impl PluginManager {
 
     /// Call `on_tick` on every enabled plugin.
     /// Errors are caught per-plugin so one failing plugin does not affect others.
-    pub fn tick_all(&mut self, state: &mut AppState) {
+    pub fn tick_all(&mut self, state: &mut dyn HostState) {
         let base = self.plugin_data_base.clone();
         for slot in &mut self.plugins {
             if !slot.enabled {
@@ -114,7 +115,7 @@ impl PluginManager {
 
     /// Dispatch a key event to all plugins.
     /// Returns `true` if any plugin consumed the event.
-    pub fn handle_key(&mut self, state: &mut AppState, key: &str) -> bool {
+    pub fn handle_key(&mut self, state: &mut dyn HostState, key: &str) -> bool {
         let base = self.plugin_data_base.clone();
         for slot in &mut self.plugins {
             if !slot.enabled {
@@ -170,7 +171,7 @@ impl PluginManager {
     /// Returns the plugin's response string on success.
     pub fn execute(
         &mut self,
-        state: &mut AppState,
+        state: &mut dyn HostState,
         plugin_id: &str,
         action: &str,
         params: &str,
@@ -189,7 +190,7 @@ impl PluginManager {
     }
 
     /// Call `on_disable` on all plugins (e.g. on shutdown).
-    pub fn disable_all(&mut self, state: &mut AppState) {
+    pub fn disable_all(&mut self, state: &mut dyn HostState) {
         let base = self.plugin_data_base.clone();
         for slot in &mut self.plugins {
             if !slot.enabled {
@@ -226,7 +227,7 @@ impl PluginManager {
         &mut self,
         id: &str,
         enabled: bool,
-        state: &mut AppState,
+        state: &mut dyn HostState,
     ) -> Result<bool, PluginError> {
         let base = self.plugin_data_base.clone();
         let Some(slot) = self
@@ -258,61 +259,5 @@ impl PluginManager {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::core::providers::sysinfo::SysinfoProvider;
-    use crate::core::theme::Theme;
-    use crate::core::{config::Config, state::AppState};
-    use xtop_layout::default_layouts;
-    use xtop_plugin_api::PluginManifest;
-
-    #[derive(Debug)]
-    struct TestPlugin;
-
-    impl Plugin for TestPlugin {
-        fn manifest(&self) -> PluginManifest {
-            PluginManifest {
-                id: "test".into(),
-                name: "Test".into(),
-                version: "0.1.0".into(),
-                description: "test plugin".into(),
-                capabilities: Vec::new(),
-            }
-        }
-    }
-
-    fn state() -> AppState {
-        let theme = Theme {
-            name: "test".into(),
-            background: [0, 0, 0],
-            foreground: [255, 255, 255],
-            palette: [[0, 0, 0]; 16],
-        };
-        AppState::new(
-            Box::new(SysinfoProvider::new()),
-            vec![theme],
-            Config::default(),
-            default_layouts(),
-        )
-    }
-
-    #[test]
-    fn plugins_can_be_disabled_and_enabled_again() {
-        let dir = std::env::temp_dir().join(format!("xtop-plugin-toggle-{}", std::process::id()));
-        let mut state = state();
-        let mut manager = PluginManager::new(dir.clone());
-        manager
-            .register(Box::new(TestPlugin), &mut state)
-            .expect("register plugin");
-        assert!(manager.is_enabled("test").unwrap());
-        assert_eq!(manager.plugin_infos()[0].name, "Test");
-
-        assert!(manager.set_enabled("test", false, &mut state).unwrap());
-        assert!(!manager.is_enabled("test").unwrap());
-        assert!(!manager.plugin_infos()[0].enabled);
-
-        assert!(manager.set_enabled("test", true, &mut state).unwrap());
-        assert!(manager.is_enabled("test").unwrap());
-        let _ = std::fs::remove_dir_all(dir);
-    }
-}
+#[path = "manager_tests.rs"]
+mod manager_tests;

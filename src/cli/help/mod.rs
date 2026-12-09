@@ -4,13 +4,19 @@
 //! groups, each group lists its own leaves, and each leaf prints only its
 //! arguments and notes. `docs/commands.md` mirrors this content.
 
-mod assets;
+mod addon;
+mod config;
 mod dev;
+mod layout;
 mod system;
+mod theme;
 
-pub(crate) use assets::*;
+pub(crate) use addon::*;
+pub(crate) use config::*;
 pub(crate) use dev::*;
+pub(crate) use layout::*;
 pub(crate) use system::*;
+pub(crate) use theme::*;
 
 pub(crate) const GLOBAL: &str = "\
 xtop - cross-platform TUI system monitor and kernel CLI
@@ -26,6 +32,8 @@ Commands:
   status [section]        Snapshot or one section (cpu, memory, swap; status --help)
   processes [options]     Print a process list (processes --help)
   watch [options]         Print periodic snapshots (watch --help)
+  hardware [--json]       Print the hardware inventory (hardware --help)
+  connections [--json]    List open TCP/UDP/Unix sockets (connections --help)
   info                    Show build, path and tool information
   doctor                  Diagnose the local installation
   completions <shell>     Print shell completions

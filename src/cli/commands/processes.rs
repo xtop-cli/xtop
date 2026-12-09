@@ -1,5 +1,6 @@
 //! `xtop processes`: one-shot process list with optional JSON output.
 
+use crate::cli::format::print_json;
 use crate::cli::help;
 use crate::core::state::ProcessSortBy;
 
@@ -50,9 +51,9 @@ pub(crate) fn processes_command(args: &[String]) -> anyhow::Result<()> {
         index += 1;
     }
 
-    let (snapshot, _info) = monitor::sample();
+    let (snapshot, _info) = monitor::sample()?;
     if json {
-        monitor::print_json(&monitor::processes_value(
+        print_json(&monitor::processes_value(
             &snapshot, sort, descending, &filter, limit,
         ))
     } else {

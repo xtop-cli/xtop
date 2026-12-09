@@ -6,7 +6,9 @@
 
 mod commands;
 mod dev;
+pub(crate) mod format;
 pub(crate) mod help;
+mod platform;
 
 use crate::core::assets::ensure_default_assets;
 
@@ -14,7 +16,7 @@ use crate::core::assets::ensure_default_assets;
 /// the TUI; unknown flags are usage errors instead of accidentally opening
 /// the interactive app.
 pub fn run() -> anyhow::Result<()> {
-    reset_sigpipe();
+    platform::reset_sigpipe();
     let args: Vec<String> = std::env::args().collect();
 
     if args.len() > 1 {
@@ -41,6 +43,12 @@ pub fn run() -> anyhow::Result<()> {
             }
             "processes" => {
                 return commands::processes::processes_command(&args);
+            }
+            "hardware" => {
+                return commands::hardware::hardware_command(&args);
+            }
+            "connections" => {
+                return commands::connections::connections_command(&args);
             }
             "watch" => {
                 return commands::watch::watch_command(&args);
@@ -108,15 +116,3 @@ pub fn run() -> anyhow::Result<()> {
     ensure_default_assets();
     commands::tui::run_tui()
 }
-
-#[cfg(unix)]
-fn reset_sigpipe() {
-    // Restore the default SIGPIPE behavior so `xtop status | head` exits
-    // quietly instead of panicking on a closed stdout.
-    unsafe {
-        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
-    }
-}
-
-#[cfg(not(unix))]
-fn reset_sigpipe() {}

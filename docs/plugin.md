@@ -127,7 +127,7 @@ ctx.data_dir()                  // Host-provided plugin data dir</code></pre>
 <h2 id="data-providers">Data Providers</h2>
 
 <p>The kernel samples the system with its own provider
-(<code>SysinfoProvider</code> in <code>src/core/providers/sysinfo/</code>) and composes
+(<code>SinfProvider</code> in <code>src/core/providers/sinf/</code>) and composes
 plugin providers through <code>CompositeProvider</code>:</p>
 
 <ul>

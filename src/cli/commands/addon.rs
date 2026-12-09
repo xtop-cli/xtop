@@ -4,9 +4,9 @@
 //! pack installation remains source-management tooling under `xtop plugin`
 //! and `xtop widget`.
 
+use crate::bootstrap::load_layout_defs;
 use crate::cli::help;
 use crate::core::assets::{self, installed_asset, installed_by_name, AssetKind};
-use crate::core::bootstrap::load_layout_defs;
 use crate::core::theme::load_all_themes;
 
 use super::download;

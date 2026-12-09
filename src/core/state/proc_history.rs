@@ -6,7 +6,7 @@
 //!
 //! - at most `max_pids` pids are tracked — the kernel's process cap
 //!   (`XTOP_MAX_PROCESSES`, default 200 — the same env var and default the
-//!   sysinfo provider reads) plus a margin for churn; when the cap is hit
+//!   sinf provider reads) plus a margin for churn; when the cap is hit
 //!   the *oldest* tracked pid is evicted first (FIFO of first-seen pids);
 //! - each pid keeps at most `max_samples` (30) samples; older ones drop off
 //!   the front, so the series is oldest → newest;
@@ -21,7 +21,7 @@
 use std::collections::HashMap;
 use std::collections::VecDeque;
 
-/// Default `XTOP_MAX_PROCESSES` cap, mirroring the sysinfo provider.
+/// Default `XTOP_MAX_PROCESSES` cap, mirroring the sinf provider.
 const DEFAULT_MAX_PROCESSES: usize = 200;
 /// Churn margin added to the process cap for the tracked-pid bound.
 const PID_MARGIN: usize = 40;

@@ -3,12 +3,12 @@
 </div>
 <div align="center">
 
-![Rust](https://img.shields.io/badge/Rust-1.87%2B-orange)
+![Rust](https://img.shields.io/badge/Rust-1.95%2B-orange)
 ![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
 ![Platform](https://img.shields.io/badge/platform-linux%20%7C%20macos%20%7C%20windows-lightgrey)
 ![ratatui](https://img.shields.io/badge/built%20with-ratatui-red)
 
-*A cross-platform TUI system monitor written in Rust. Uses ratatui for the terminal interface and sysinfo for real-time system metrics.*
+*A cross-platform TUI system monitor written in Rust. Uses ratatui for the terminal interface and sinf for real-time system metrics.*
 
 <p align="center">
   <a href="https://xtop-cli.github.io/web/img/previews/preview1.webp">
@@ -38,13 +38,14 @@
 <h2 id="features">Features</h2>
 
 <ul>
-  <li>CPU usage per core with temperature sensing</li>
-  <li>RAM and Swap monitoring with historical chart</li>
-  <li>Network RX/TX tracking per interface</li>
-  <li>Storage and Disk I/O visualization</li>
-  <li>Process list with live search, CPU/Memory/PID/Name sorting and ▲/▼ direction toggling</li>
+  <li>CPU usage per core with temperature sensing, governor and package power</li>
+  <li>RAM and Swap monitoring with historical chart, page cache/buffers and PSI pressure</li>
+  <li>Network RX/TX tracking per interface with MAC, IPs and wireless SSID/signal</li>
+  <li>Storage and Disk I/O visualization with disk kind, inode usage, partitions and SMART health</li>
+  <li>Process list with live search, CPU/Memory/PID/Name sorting and ▲/▼ direction toggling; per-process I/O, priority, security context, cgroups, TCP usage and namespaces in the JSON view</li>
   <li>Battery monitoring (real probes on Linux, macOS and Windows)</li>
-  <li>GPU monitoring (NVIDIA via <code>nvidia-smi</code> on any platform; AMD/Intel via Linux sysfs probes)</li>
+  <li>GPU monitoring through <code>sinf</code>, with Linux sysfs and <code>nvidia-smi</code> fallbacks</li>
+  <li>Hardware inventory: BIOS/board/chassis, RAM modules, PCI/USB devices, sensors and displays</li>
   <li>12 color themes, with the base theme embedded and the rest installable from the official catalog</li>
   <li>Layout modes and Detail presets, with Dashboard embedded and the rest installable from the official catalog</li>
   <li>Full-screen mode for any widget</li>
@@ -52,7 +53,7 @@
   <li>Persistent configuration</li>
   <li>Runtime widgets: sandboxed WASM modules or helper processes (Lua, Python, ...) via the opt-in <code>plugin-wasm</code> / <code>plugin-external</code> features</li>
   <li>Self-update through the detected installation medium: <code>xtop update</code></li>
-  <li>Headless CLI monitoring: <code>status</code> (full or per-section), <code>processes</code>, <code>watch</code>, <code>info</code> and <code>doctor</code> with JSON output</li>
+  <li>Headless CLI monitoring: <code>status</code> (full or per-section, including routes/DNS), <code>processes</code>, <code>watch</code>, <code>hardware</code>, <code>connections</code>, <code>info</code> and <code>doctor</code> with JSON output</li>
   <li>Theme and layout management from the CLI (<code>xtop theme</code>, <code>xtop layout</code>, <code>--change-theme</code>, <code>--gen-config</code>), followed live by running instances</li>
 </ul>
 
@@ -123,7 +124,7 @@
 
 <pre><code>irm https://raw.githubusercontent.com/xtop-cli/xtop/main/install-prebuilt.ps1 | iex</code></pre>
 
-<p>Pin a published version with <code>--version 0.1.0</code> (or <code>-Version 0.1.0</code> on Windows). The installers verify the release <code>SHA256SUMS</code> and, when cosign is available, the keyless signature. See <a href="docs/installation.md">docs/installation.md</a> for prefixes and verification flags.</p>
+<p>Pin a published version with <code>--version 0.1.2</code> (or <code>-Version 0.1.2</code> on Windows). The installers verify the release <code>SHA256SUMS</code> and, when cosign is available, the keyless signature. See <a href="docs/installation.md">docs/installation.md</a> for prefixes and verification flags.</p>
 
 <h3>From source</h3>
 

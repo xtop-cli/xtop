@@ -2,8 +2,8 @@
 //! layout rendering and frame effects.
 //!
 //! The TUI consumes [`crate::core`] and never the CLI. Platform-specific
-//! terminal code lives under `unix` and `windows`; shared terminal
-//! primitives live in `terminal_common`.
+//! terminal code lives under `platform` (`unix`, `windows`, fallback);
+//! shared terminal primitives live in `terminal_common`.
 //!
 //! - [`terminal`]       platform terminal backend facade
 //! - [`run()`]          interactive event/tick loop
@@ -21,17 +21,11 @@ pub mod input;
 pub mod layout;
 pub mod overlay;
 mod palette;
+mod platform;
 pub mod run;
 pub mod screen;
 pub mod terminal;
 pub(crate) mod terminal_common;
 mod widget_state;
-
-#[cfg(not(any(unix, windows)))]
-mod fallback;
-#[cfg(unix)]
-mod unix;
-#[cfg(windows)]
-mod windows;
 
 pub use run::run;

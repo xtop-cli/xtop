@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use crate::core::bootstrap::{initialize_state, load_layout_defs};
+use crate::bootstrap::{initialize_state, load_layout_defs};
 use crate::core::config::{config_dir, load_config, persisted_selection};
 use crate::core::state::{AppState, InputMode};
 use crate::core::theme::load_all_themes;

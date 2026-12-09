@@ -86,7 +86,7 @@ states the data or architecture reason, so nothing here is stubbed:
 - Display discrimination is data-driven from the layout file (`options` on
   widget nodes), not from global config only — two instances of the same
   widget in one screen can render differently.
-- The kernel is provider-driven; data comes from the sysinfo provider and
+- The kernel is provider-driven; data comes from the sinf provider and
   plugins, so detail views were only built where the data truly exists.
 
 ## Related documents

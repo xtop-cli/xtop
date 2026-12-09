@@ -1,11 +1,19 @@
 [package]
-name = "xtop"
-version = "0.1.1"
+name = "xtop-cli"
+version = "0.1.2"
 edition = "2021"
-rust-version = "1.87"
+rust-version = "1.95"
 license = "GPL-3.0-or-later"
 description = "A modern, cross-platform TUI system monitor written in Rust"
 repository = "https://github.com/xtop-cli/xtop"
+documentation = "https://docs.rs/xtop-cli"
+readme = "README.md"
+keywords = ["system-monitor", "tui", "terminal", "monitoring", "cli"]
+categories = ["command-line-utilities"]
+
+[lib]
+name = "xtop"
+path = "src/lib.rs"
 
 [[bin]]
 name = "xtop"
@@ -14,7 +22,7 @@ path = "src/main.rs"
 [dependencies]
 crossterm = "0.29"
 ratatui = "0.30.2"
-sysinfo = "0.39"
+sinf = { version = "0.1.1", features = ["serde"] }
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -25,16 +33,17 @@ toml = "0.8"
 # xtop-cli/extensions, xtop-cli/layouts, xtop-cli/widgets, xtop-cli/effects).
 # Distribution: git dependencies on the published repos, so a clean clone
 # builds without needing their sources checked out locally.
-xtop-plugin-api = { git = "https://github.com/xtop-cli/api" }
-xtop-extension-api = { git = "https://github.com/xtop-cli/api" }
-xtop-widget-api = { git = "https://github.com/xtop-cli/api" }
-xtop-effect-api = { git = "https://github.com/xtop-cli/api", optional = true }
-# xtop-cli/widgets (base and alternative packs, in their own repo).
-xtop-widgets = { git = "https://github.com/xtop-cli/widgets" }
-xtop-widget-blocks = { git = "https://github.com/xtop-cli/widgets", optional = true }
+xtop-plugin-api = "0.1.1"
+xtop-extension-api = "0.1.1"
+xtop-widget-api = "0.1.1"
+xtop-effect-api = { version = "0.1.1", optional = true }
+# xtop-cli/widgets and plugins are consumed from their dev branches until
+# those crates are published to crates.io.
+xtop-widgets = { git = "https://github.com/xtop-cli/widgets", branch = "dev" }
+xtop-widget-blocks = { git = "https://github.com/xtop-cli/widgets", branch = "dev", optional = true }
 xtop-layout = { git = "https://github.com/xtop-cli/layouts" }
-xtop-extension-mcp = { git = "https://github.com/xtop-cli/extensions", optional = true }
-xtop-plugin-samurai = { git = "https://github.com/xtop-cli/plugins", optional = true }
+xtop-extension-mcp = { git = "https://github.com/xtop-cli/extensions", branch = "dev", optional = true }
+xtop-plugin-samurai = { git = "https://github.com/xtop-cli/plugins", branch = "dev", optional = true }
 xtop-effect-fade = { git = "https://github.com/xtop-cli/effects", optional = true }
 
 # Runtime widget hosts (xtop-cli/plugins): additive, opt-in features that open
@@ -42,8 +51,8 @@ xtop-effect-fade = { git = "https://github.com/xtop-cli/effects", optional = tru
 # modules (`plugin-wasm`) and helper processes in any language
 # (`plugin-external`). Consumed as git dependencies like the rest of the
 # ecosystem, so a clean clone builds without sibling checkouts.
-xtop-plugin-wasm = { git = "https://github.com/xtop-cli/plugins", optional = true }
-xtop-plugin-external = { git = "https://github.com/xtop-cli/plugins", optional = true }
+xtop-plugin-wasm = { git = "https://github.com/xtop-cli/plugins", branch = "dev", optional = true }
+xtop-plugin-external = { git = "https://github.com/xtop-cli/plugins", branch = "dev", optional = true }
 
 [features]
 default = ["plugin-samurai", "mcp-extension"]
@@ -60,15 +69,7 @@ plugin-external = ["dep:xtop-plugin-external"]
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
-# Windows probes under src/core/providers/sysinfo/platform/windows.rs (thin FFI,
-# mirroring the raw extern "C" style of the unix probes).
-windows-sys = { version = "0.61", features = [
-    "Win32_Foundation",
-    "Win32_NetworkManagement_IpHelper",
-    "Win32_NetworkManagement_Ndis",
-    "Win32_Networking_WinSock",
-    "Win32_Storage_FileSystem",
-    "Win32_System_Diagnostics_ToolHelp",
-    "Win32_System_Power",
-    "Win32_System_SystemServices",
-] }
+# Windows probes under src/core/providers/sinf/platform/windows/ (thin FFI,
+# mirroring the raw extern "C" style of the unix probes). Only the battery
+# probe still calls into Win32.
+windows-sys = { version = "0.61", features = ["Win32_System_Power"] }

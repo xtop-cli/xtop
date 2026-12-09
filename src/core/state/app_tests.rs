@@ -23,7 +23,7 @@ fn test_state(defs: Vec<LayoutDef>) -> AppState {
         palette: [[0, 0, 0]; 16],
     };
     AppState::new(
-        Box::new(crate::core::providers::sysinfo::SysinfoProvider::new()),
+        Box::new(crate::core::providers::sinf::SinfProvider::new()),
         vec![theme],
         Config::default(),
         defs,
@@ -259,5 +259,6 @@ fn snapshot_with(processes: Vec<ProcessInfo>) -> SystemSnapshot {
         batteries: Vec::new(),
         gpus: Vec::new(),
         sys_info: SystemInfo::default(),
+        ..SystemSnapshot::default()
     }
 }

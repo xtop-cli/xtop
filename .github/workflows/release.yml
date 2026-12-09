@@ -118,7 +118,7 @@ jobs:
           set -euo pipefail
           BIN="target/${{ matrix.target }}/release/xtop"
           [ "$RUNNER_OS" = "Windows" ] && BIN="${BIN}.exe"
-          "$BIN" --help > /dev/null 2>&1
+          "$BIN" status --json | grep -q '"kind": "status"' > /dev/null 2>&1
 
       - name: Package
         shell: bash

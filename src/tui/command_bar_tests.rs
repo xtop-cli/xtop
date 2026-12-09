@@ -2,7 +2,7 @@
 
 use crate::core::config::keybinding::Action;
 use crate::core::config::Config;
-use crate::core::providers::sysinfo::SysinfoProvider;
+use crate::core::providers::sinf::SinfProvider;
 use crate::core::state::{AppState, InputMode, PalettePage};
 use crate::core::theme::Theme;
 use crate::tui::input::handle_key;
@@ -17,7 +17,7 @@ fn state() -> AppState {
         palette: [[0, 0, 0]; 16],
     };
     AppState::new(
-        Box::new(SysinfoProvider::new()),
+        Box::new(SinfProvider::new()),
         vec![theme],
         Config::default(),
         default_layouts(),
