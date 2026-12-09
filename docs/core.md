@@ -18,21 +18,24 @@ not parse command-line arguments; the TUI and the CLI consume it.
 
 ```
 src/
-  lib.rs                 library surface: core, cli and tui
+  lib.rs                 library surface: bootstrap, core, cli and tui
   main.rs                binary entry: xtop::cli::run()
+  bootstrap.rs           composition root: providers, themes, layouts, plugins
   core/
-    assets.rs            default asset seeding and config persistence
-    bootstrap.rs         provider, theme, layout and plugin assembly
+    assets/              default asset seeding and config persistence
     config/              persisted schema, keybindings and platform paths
-    plugins/             plugin manager, host views and extension host
+    plugins/             plugin manager driven through HostState
     providers/           system sampling and platform probes
-    state/               live state, histories, process view and sorting
+    state/               live state, histories, host impls and process query
     theme/               theme model, loader, persistence and contrast
   cli/                   argument dispatch and management commands
   tui/                   run loop, input, rendering and terminal backends
 ```
 
-The audit enforces the direction: `core` never references `cli` or `tui`;
+`src/bootstrap.rs` is the only module that names concrete providers,
+plugins, extensions and effects. `core` is frontend-agnostic and
+adapter-free. The audit enforces that `core` never references `cli`, `tui`
+or a concrete adapter (and `core::plugins` never references `core::state`);
 `tui` never references `cli`; the CLI reaches the TUI only through
 `src/cli/commands/tui.rs`.
 
@@ -41,17 +44,53 @@ The audit enforces the direction: `core` never references `cli` or `tui`;
 `core/providers` produces a `SystemSnapshot` through the
 `SystemDataProvider` contract from `xtop-plugin-api`.
 
-- `SysinfoProvider` is the primary provider. It samples CPU, memory, swap,
+- `SinfProvider::try_new()` returns a `sinf::Error` when the kernel sources
+  cannot be initialized; bootstrap and the CLI propagate it. `new()` is a
+  test-only convenience that expects success.
+- `SinfProvider` is the primary provider. It samples CPU, memory, swap,
   disks and disk I/O, network interfaces, processes, load average and
-  uptime with `sysinfo`.
-- Platform probes under `core/providers/sysinfo/platform/` add the values
-  that `sysinfo` does not cover: governors, per-core temperatures, mount
-  options, interface IPs, thread counts, process users, batteries, GPUs and
-  Intel RAPL package power.
+  uptime with `sinf`, including its extended data:
+  - `System::cpu_details()`: governor, min/max frequency, per-core
+    temperature and package power.
+  - `System::memory_details()`: buffers, page cache, shared memory,
+    reclaimable slab, PSI pressure, NUMA, zram and EDAC modules.
+  - `Disk::kind()/inodes()/mount_options()/health()/partitions()`: disk
+    kind, inode usage, mount options, SMART health and partitions.
+  - `NetworkData::wireless()/ip_networks()` and `Networks::routes()/
+    dns_servers()/connections()`: wireless SSID/signal, interface IPs,
+    routes, DNS and open sockets.
+  - `Process` extended fields: I/O, priority/nice, affinity, security
+    context, cgroup limits, TCP usage, thread kind, open-file list and
+    namespaces for the kept (top-CPU) processes.
+  - `sinf::gpu::Gpus` for GPU identity/usage/memory and
+    `sinf::user::Users` for uid→name resolution.
+  - `core/providers/sinf/provider/details/` maps these types to the shared
+    `SystemDetails` contract; the rest of `core/providers/sinf/provider/`
+    holds the provider, refresh, rate and snapshot assembly.
+    `provider/system_info.rs` captures the initial system identity and
+    `provider/snapshot/{gpu,disk_io}.rs` map those snapshots. Every provider
+    file stays at or under 100 lines.
+  - `SystemDetails.memory` stays `None` unless sinf reports extended memory
+    (buffers/cache/shared/slab, pressure, zram or NUMA); process details
+    only contain rows that were actually collected within the detail budget.
+    Per-CPU details match by `cpu_index`.
+- Platform probes under `core/providers/sinf/platform/` are a deliberately
+  small fallback set: batteries on Linux, macOS and Windows, the shared
+  nvidia-smi GPU fallback plus Linux sysfs, macOS mount options, the
+  shared desktop/shell environment probe (`platform/shared/env.rs`), the
+  Windows SID→RID process-user mapping and the unix process-user id string.
+  The tree is crate-private. Batteries refresh every 15 s; the macOS
+  mount-options and native GPU fallbacks every 30 s, and the mount fallback
+  only runs when sinf supplied no options while the GPU fallback only runs
+  when sinf lists no GPUs. sinf supplies the CPU details, interface IPs,
+  thread counts, mount options on Linux and Windows and user names.
 - `CompositeProvider` merges the primary provider with plugin data
-  providers. The primary wins for non-empty data; extras fill the gaps.
+  providers. `snapshot()` starts from the primary and overlays empty
+  `disk_io`, `batteries`, `gpus` and `sys_info` from extras; otherwise the
+  primary wins and extras only fill the gaps.
 - The process snapshot is sorted by CPU usage and capped by
-  `XTOP_MAX_PROCESSES` (default 200).
+  `XTOP_MAX_PROCESSES` (default 200). Expensive per-process network
+  accounting and open-file resolution are bounded to the top processes.
 
 Missing hardware is reported as an empty value or `None`. The core does not
 fabricate readings.
@@ -66,10 +105,15 @@ The shared model lives in `xtop-plugin-api` and includes:
   path, parent PID, start time, run time, users, groups, working directory,
   threads, file descriptors, disk totals and session id).
 - `SystemSnapshot`, the per-tick aggregate consumed by the TUI and plugins.
+  Its optional `details` (`SystemDetails`) carries the sinf extended data:
+  `MemoryDetails`, `DiskDetails` (kind, inodes, SMART, partitions),
+  `NetworkDetails` (MAC, wireless), `ProcessDetails` (I/O, priority,
+  security, cgroups, TCP usage, namespaces) plus routes and DNS servers.
 
 ## Live state and history
 
-`core/state` owns `AppState`:
+`core/state` owns `AppState`; its inherent API is split across
+`state/app/{mod,plugins,settings,tick,processes,ui}.rs`.
 
 - The cached snapshot from the last tick.
 - Bounded histories for per-core CPU, memory, network RX/TX, disk
@@ -82,6 +126,11 @@ The shared model lives in `xtop-plugin-api` and includes:
 
 History buffers are bounded by the configured `history_points`, so memory
 stays flat during long sessions.
+
+`state/process_query.rs` holds the shared process filter/sort/limit used by
+the TUI and the CLI, so both apply the same Unicode case behavior.
+`state/host.rs` and `state/extension_host.rs` implement the plugin and
+extension contracts for `AppState`.
 
 The state module also exposes shared view-control types (input mode,
 fullscreen target, command bar state). TUI action dispatch and palette
@@ -120,7 +169,7 @@ See [configuration.md](configuration.md) for the full schema.
 Layout definitions come from the `xtop-layout` crate and the user config
 directory. Only the primary `Dashboard` layout is embedded; every other
 layout is a JSONC file in the user layouts directory, installed from the
-catalog with `xtop layout download`. `core/bootstrap::load_layout_defs`
+catalog with `xtop layout download`. `bootstrap::load_layout_defs`
 merges the base layout with the user files, with user layouts replacing
 built-ins by exact name.
 
@@ -147,19 +196,20 @@ files. Downloaded metadata is recorded in `assets.json` next to
 
 - `PluginManager` registers plugins, creates per-plugin data directories,
   ticks them, dispatches keys, collects data providers and widgets,
-  executes named actions and disables them on shutdown.
-- `core/plugins/host.rs` implements the contract `HostState` for
+  executes named actions and disables them on shutdown. Its methods take
+  `&mut dyn HostState`, so `core::plugins` does not depend on `AppState`.
+- `core/state/host.rs` implements the contract `HostState` for
   `AppState`, so plugins never depend on kernel types.
-- `core/plugins/extension_host.rs` implements `ExtensionHost` and maps
+- `core/state/extension_host.rs` implements `ExtensionHost` and maps
   plugin errors to extension errors.
 - Capability checks gate system reads, widget rendering and process
   termination.
 
 Compile-time plugins are registered behind feature flags in
-`core/bootstrap.rs`. Runtime widget hosts (WASM and helper processes) are
+`src/bootstrap.rs`. Runtime widget hosts (WASM and helper processes) are
 optional features and are discovered in the user config directory.
 
-## Assets and bootstrap
+## Assets and composition root
 
 `core/assets` owns the external asset lifecycle:
 
@@ -173,16 +223,16 @@ optional features and are discovered in the user config directory.
 - `installed.rs` stores the local manifest used by `theme list` and
   `layout list`.
 
-`core/bootstrap.rs` is the single assembly point used by the TUI and the
-MCP command. It builds the provider, loads themes and layouts, constructs
-`AppState`, registers plugins and collects plugin providers.
+`src/bootstrap.rs` is the single assembly point used by the TUI and the
+MCP command. It builds the concrete provider, loads themes and layouts,
+constructs `AppState`, registers plugins and collects plugin providers.
 
 `core/state/persist.rs` persists the runtime-owned config fields on exit.
 
 A headless consumer can reuse the same path:
 
 ```rust
-let state = xtop::core::bootstrap::initialize_state(&config_dir)?;
+let state = xtop::bootstrap::initialize_state(&config_dir)?;
 ```
 
 The CLI's `status`, `processes`, `watch` and `doctor` commands consume the
@@ -192,7 +242,7 @@ same providers, config paths and asset metadata as the interactive app.
 ## Data flow
 
 1. The CLI parses arguments or starts the TUI.
-2. The core bootstrap seeds assets and builds `AppState`.
+2. Asset seeding runs first; `src/bootstrap.rs` then builds `AppState`.
 3. On every tick the provider refreshes and returns one `SystemSnapshot`.
 4. `AppState` caches the snapshot and appends history points.
 5. Plugins tick and may contribute providers or widgets.
@@ -246,20 +296,27 @@ widget hosts. The core data model and providers are always present.
   recoverable error.
 - External runtime widgets are not sandboxed beyond the process boundary;
   WASM widgets are sandboxed by fuel, memory and import limits.
-- Process data includes an `environ` field for consumers. Do not log or
+- The kernel `ProcessInfo` includes an `environ` field for native
+  consumers; the WASM guest contract does not expose it. Do not log or
   publish environment contents.
 
 ## Building and testing
 
 ```
-cargo build
-cargo test
+cargo build --locked
+cargo test --locked
 ./scripts/ci.sh
 ```
 
+The committed `Cargo.lock` is authoritative: clippy, check, test and the
+no-default check run with `--locked`, locally and on the ubuntu/macos/windows
+CI matrix. The release workflow also smoke-tests `xtop status --json`.
+
 `scripts/ci.sh` runs formatting, clippy, check, tests, a no-default build and
-the structural audit. The audit covers file size, markers, re-exports,
-per-area line budgets and the `core`/`cli`/`tui` dependency direction.
+the structural audit. The audit covers file size (warn above 250 lines, fail
+above 500), markers, re-exports, per-area line budgets, the
+`core`/`cli`/`tui` dependency direction, `plugins → state = 0`, concrete
+adapters in `core = 0` and OS api/cfg outside `platform/` trees = 0.
 
 ## Related documentation
 

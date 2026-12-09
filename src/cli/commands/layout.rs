@@ -4,11 +4,11 @@
 use std::fs;
 use std::path::Path;
 
+use crate::bootstrap::load_layout_defs;
 use crate::cli::help;
 use crate::core::assets::{
     self, installed_by_name, AssetKind, BASE_AUTHOR, BASE_LICENSE, BASE_VERSION,
 };
-use crate::core::bootstrap::load_layout_defs;
 use crate::core::config;
 
 use super::download;

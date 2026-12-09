@@ -32,23 +32,23 @@ fmt() {
 
 clippy() {
     echo "==> clippy (all targets, warnings denied)"
-    cargo clippy --all-targets -- -D warnings
+    cargo clippy --locked --all-targets -- -D warnings
 }
 
 check() {
     echo "==> check"
-    cargo check
+    cargo check --locked
 }
 
 test() {
     echo "==> test"
-    cargo test
+    cargo test --locked
 }
 
 no_default() {
     echo "==> check core only (no default features: samurai plugin, mcp"
     echo "    extension, blocks pack and effects are all excluded)"
-    cargo check --no-default-features
+    cargo check --locked --no-default-features
 }
 
 audit() {

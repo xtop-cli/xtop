@@ -6,7 +6,7 @@ It is synced automatically with GitHub Issues.
 ## Phase 1: Core Features <!-- phase:core -->
 
 - [x] Basic TUI structure using `ratatui` and `crossterm` (#1)
-- [x] System information collection using `sysinfo` (#2)
+- [x] System information collection using `sinf` (#2)
 - [x] CPU usage per core and maximum temperature sensing (#3)
 - [x] Memory and Swap monitoring with historical graphing (#4)
 - [x] Network upload and download tracking (#5)

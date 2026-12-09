@@ -1,5 +1,96 @@
 # Changelog
 
+## [0.1.2] - 2026-12-09
+
+- Moved composition from `core/bootstrap.rs` to the root `src/bootstrap.rs`;
+  `core` no longer references concrete providers, plugins, extensions or
+  effects.
+- Broke the `core::state` <-> `core::plugins` cycle: `PluginManager` methods
+  take `&mut dyn HostState`, and the `HostState`/`ExtensionHost` impls for
+  `AppState` live in `core/state/{host,extension_host}.rs`.
+- `CompositeProvider::snapshot` now overlays empty `disk_io`, `batteries`,
+  `gpus` and `sys_info` from extra providers.
+- `SinfProvider::try_new()` returns errors that bootstrap and the CLI
+  propagate; `new()` is tests-only. Shared process filtering and sorting
+  moved to `core/state/process_query.rs`.
+- CI and the release gate run cargo with `--locked` (the committed
+  `Cargo.lock` is authoritative) on an ubuntu/macos/windows matrix; the
+  release smoke test runs `status --json`. The audit adds
+  `plugins -> state = 0`, concrete adapters in `core = 0` and OS api/cfg
+  outside platform = 0, and warns above 250 lines while failing above 500.
+- Split the widgets, plugins and api production files (at most 300 lines,
+  tests separated): WASM contract modules, guest payload caps, no guest
+  `Process.environ`, a golden contract fixture, an exhaustive destructuring
+  guard and a per-module api model.
+- Split `core/state/app.rs` into `state/app/{mod,plugins,settings,tick,processes,ui}.rs`;
+  `AppState`'s public API and behavior are unchanged.
+- Moved the plugin manager tests to `core/plugins/manager_tests.rs` and the
+  contrast engine tests to `core/theme/contrast_tests.rs`, keeping both
+  production files under 300 lines.
+- Split the CLI command surface into focused modules: `update/`
+  (options, medium, plan, execute, version, platform), `status/section.rs`
+  plus `status/print/` renderers, `monitor/` (status/process JSON, report
+  and table formatting), `help/` (theme, layout, config, addon) and
+  `dev/widget/install/` (source, manifest, pack table, tests).
+- Added `cli::platform` (signal handling and path helpers) and
+  `cli::format` (byte/uptime/JSON/finite helpers); `update/platform/` now
+  owns installer choice, version flags and elevation per OS.
+- Self-update no longer writes `/tmp/xtop-update-<pid>.(sh|ps1)`: the
+  installer is streamed into `bash -s -- ...` or `powershell -Command -`
+  on stdin. Windows elevation failures now ask for an elevated terminal
+  instead of spawning `sudo`, and the release 404 path uses a typed error.
+- Plugin/widget installs share URL, path, crate-name, TOML-quoting and
+  clone helpers, use unique temp clones, expand `~` via `HOME` or
+  `USERPROFILE`, and recognize Windows drive/UNC paths.
+- Replaced `tests/cli.rs` with a `tests/cli/` suite split by area and a
+  shared catalog fixture builder; CLI behavior and JSON keys are unchanged.
+- Replaced the kernel `sysinfo` dependency with `sinf` and renamed the
+  provider area to `core/providers/sinf` (`SinfProvider`).
+- Moved CPU governor/per-core temperature/package power to
+  `System::cpu_details()`, GPU identity/usage/memory to `sinf::gpu::Gpus`,
+  mount options to `Disk::mount_options()`, interface addresses to
+  `NetworkData::ip_networks()` and user names to `sinf::user::Users`; the
+  platform probes remain as fallbacks.
+- Split `core/providers/sinf` into a small-file tree: `provider/`
+  (construction, refresh, rates, queries, snapshot and the trait impl) and
+  `provider/details/` (common, memory, disks, disk usage, networks,
+  processes), with every file at or under 100 lines. GPU/disk-I/O mapping
+  moved under `provider/snapshot/`, `sysinfo.rs` became `system_info.rs`,
+  and `sinf::platform` is now crate-private.
+- Extended data no longer fabricates rows: process details only include
+  processes actually collected within the detail budget, and
+  `SystemDetails.memory` is `None` unless sinf reports meaningful extended
+  memory. Per-CPU details now match on `cpu_index`.
+- Cached batteries (15 s), the macOS mount-options fallback and the native
+  GPU fallback (30 s) so `snapshot()` stays cheap; the mount-options
+  fallback only runs when sinf supplied no options. Desktop/shell probes
+  moved to `platform/shared/env.rs`, and the unused `windows-sys` features
+  plus the dead Windows wide-string helper were removed.
+- Moved the OS-specific TUI terminal code under `tui/platform/` (`unix`,
+  `windows`, `fallback`); `tui/terminal.rs` is now a `cfg`-free facade.
+- Pruned the platform probes: sinf covers CPU details, interface IPs,
+  thread counts, mount options on Linux/Windows and user names, so only
+  batteries (Linux/macOS/Windows), the shared nvidia-smi GPU fallback plus
+  Linux sysfs, macOS mount options and the Windows SID→RID user mapping
+  remain.
+- Reduced the `core/providers/sinf/platform/` tree to `mod.rs`, `shared/`,
+  `linux/`, `macos/`, `windows/` and `fallback.rs`.
+- Fixed process start times (sinf reports epoch seconds) and network/disk
+  counters (cumulative `total_*` vs per-refresh deltas), restoring real
+  throughput rates.
+- Added `SystemSnapshot::details` (`SystemDetails`) with extended memory
+  (buffers/cache/shared/slab, PSI, zram, NUMA), disk (kind, inodes, SMART
+  health, partitions), network (MAC, wireless SSID/signal) and per-process
+  (I/O, priority/nice, affinity, security context, cgroup limits, TCP
+  usage, thread kind, open files, namespaces) data.
+- Added the `xtop hardware` and `xtop connections` commands, `status routes`
+  and `status dns` sections, and extended `status`/`processes` JSON.
+- Kept the per-tick process refresh bounded: no root or per-process GPU
+  accounting, scalar details limited to the top 50 processes and TCP/open
+  file details to the top few.
+- The TUI memory, network and storage widgets now surface page cache/PSI,
+  wireless SSID/signal and disk kind/inode usage when available.
+
 ## [0.1.1] - 2026-11-21
 
 - Split the kernel into core, cli and tui layers with unix, windows and

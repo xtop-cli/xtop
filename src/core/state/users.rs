@@ -2,22 +2,29 @@
 //!
 //! `ProcessInfo::user_id` carries the numeric uid; the processes widget wants
 //! to show the real user name. That mapping is a *display* concern, so it
-//! lives here (kernel state), not in the data model. On unix platforms the
-//! names come from `/etc/passwd`, parsed once at startup into a
-//! `HashMap<u32, String>`; on macOS the interactive users are merged in
-//! from Directory Services and on Windows from the local accounts
-//! (`Get-LocalUser`, numeric RIDs); on platforms without any of those
-//! sources the map stays empty and renderers fall back to the numeric uid
-//! (the `WidgetState::uid_to_name` contract default is the same `None`
-//! fallback).
+//! lives here (kernel state), not in the data model. The table comes from
+//! `sinf::user::Users` (passwd/getpwent on unix, Directory Services on macOS,
+//! local accounts on Windows); `/etc/passwd` parsing remains as a fallback
+//! when the library cannot read the platform table.
 //!
-//! The parser accepts the standard 7-field `passwd(5)` format and skips
-//! anything malformed: blank lines, `#` comments and entries without a valid
-//! numeric uid or a user name are ignored. When the same uid appears more
-//! than once, the last entry wins.
+//! The fallback parser accepts the standard 7-field `passwd(5)` format and
+//! skips anything malformed: blank lines, `#` comments and entries without a
+//! valid numeric uid or a user name are ignored. When the same uid appears
+//! more than once, the last entry wins.
 
 use std::collections::HashMap;
 use std::fs;
+
+/// Extract the numeric uid/RID from a sinf user id string.
+///
+/// Unix ids are numeric; Windows ids are SID strings (`S-1-5-21-...-1000`),
+/// so the trailing RID is used there (matching the process user ids exposed
+/// by the platform probe).
+fn numeric_uid(id: &str) -> Option<u32> {
+    id.parse::<u32>()
+        .ok()
+        .or_else(|| id.rsplit('-').next()?.parse::<u32>().ok())
+}
 
 /// Login names keyed by numeric uid.
 #[derive(Debug, Default, Clone)]
@@ -26,19 +33,25 @@ pub struct Users {
 }
 
 impl Users {
-    /// Load the user table from `/etc/passwd` (unix) plus any platform user
-    /// directories. On macOS `/etc/passwd` only carries system accounts, so
-    /// the interactive users are merged in from Directory Services; on
-    /// Windows the local accounts arrive as numeric RIDs from
-    /// `Get-LocalUser`; on platforms without either source the table stays
-    /// empty and the numeric-uid fallback applies everywhere.
+    /// Load the user table from sinf's platform user directory. On macOS
+    /// `/etc/passwd` only carries system accounts, so the interactive users
+    /// come from Directory Services; on Windows the SID tails are numeric
+    /// RIDs. `/etc/passwd` is parsed only when sinf returns no users; on
+    /// platforms without either source the table stays empty and the
+    /// numeric-uid fallback applies everywhere.
     pub fn load() -> Self {
-        let mut users = match fs::read_to_string("/etc/passwd") {
-            Ok(contents) => Self::parse(&contents),
-            Err(_) => Self::default(),
-        };
-        for (uid, name) in crate::core::providers::sysinfo::platform::read_directory_users() {
-            users.by_uid.entry(uid).or_insert(name);
+        let mut users = Self::default();
+        if let Ok(list) = sinf::user::Users::new_with_refreshed_list() {
+            for user in &list {
+                if let Some(uid) = numeric_uid(&user.id().to_string()) {
+                    users.by_uid.insert(uid, user.name().to_string());
+                }
+            }
+        }
+        if users.by_uid.is_empty() {
+            if let Ok(contents) = fs::read_to_string("/etc/passwd") {
+                users = Self::parse(&contents);
+            }
         }
         users
     }

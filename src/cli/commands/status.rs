@@ -1,11 +1,14 @@
 //! `xtop status`: one-shot snapshot or one focused section.
 
+use crate::cli::format::print_json;
 use crate::cli::help;
 
 mod print;
+mod section;
 
 pub(crate) use print::print_status;
-use print::{print_status_section, status_section_value, StatusSection};
+use print::print_status_section;
+use section::{status_section_value, StatusSection};
 
 use super::monitor;
 
@@ -42,10 +45,10 @@ pub(crate) fn status_command(args: &[String]) -> anyhow::Result<()> {
         }
     }
 
-    let (snapshot, info) = monitor::sample();
+    let (snapshot, info) = monitor::sample()?;
     if json {
         let value = monitor::status_value(&snapshot, &info);
-        monitor::print_json(&status_section_value(&value, section))
+        print_json(&status_section_value(&value, section))
     } else {
         print_status_section(&snapshot, &info, section);
         Ok(())

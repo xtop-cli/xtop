@@ -13,7 +13,7 @@
     allow(dead_code, unused_imports)
 )]
 
-use crate::core::bootstrap::initialize_state;
+use crate::bootstrap::initialize_state;
 use crate::core::config;
 
 #[cfg(all(feature = "plugin-samurai", feature = "mcp-extension"))]

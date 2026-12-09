@@ -3,12 +3,15 @@
 #
 # Failing thresholds (exit 1 when violated):
 #   - cfg(target_os) outside platform/ trees        : must be 0
-#   - files over 600 lines                          : must be 0
+#   - files over 500 lines                          : must be 0
 #   - TODO/FIXME/XXX/HACK markers                   : must be 0
 #   - `pub use ...::*` wildcard re-exports          : <= 30
 #   - LOC per area/sub-area, platform/ excluded     : <= 2400
 #   - LOC per platform/ tree                        : <= 2400
 #   - core -> cli/tui references                    : must be 0
+#   - plugins -> state references                   : must be 0
+#   - core references to concrete adapters          : must be 0
+#   - OS api/cfg outside platform/ trees            : must be 0
 #   - tui -> cli references                         : must be 0
 #   - cli -> tui references outside commands/tui.rs : must be 0
 #   - dead src/cli/commands/plugins_dir_tmp/ tree   : must be absent
@@ -31,6 +34,19 @@ bad_cfg=$(grep -rn "cfg(target_os" "$SRC" | grep -v "/platform/" | wc -l)
 echo "cfg(target_os) outside platform/ trees: $bad_cfg (must be 0)"
 [ "$bad_cfg" -ne 0 ] && fail=1
 
+# --- plugin/state direction -------------------------------------------------------
+plugins_state=$(grep -rn 'crate::core::state' "$SRC/core/plugins" 2>/dev/null | wc -l)
+echo "plugins -> state references: $plugins_state (must be 0)"
+[ "$plugins_state" -ne 0 ] && fail=1
+
+core_adapters=$(grep -rnE 'xtop_(plugin_samurai|plugin_wasm|plugin_external|extension_mcp|widget_blocks|effect_fade)' "$SRC/core" 2>/dev/null | wc -l)
+echo "core concrete adapter references: $core_adapters (must be 0)"
+[ "$core_adapters" -ne 0 ] && fail=1
+
+os_leaks=$(grep -rnE 'cfg\((unix|windows|target_[a-z_]+)\)|std::os::|libc::|windows_sys::|winapi::' "$SRC" 2>/dev/null | grep -v '/platform/' | wc -l)
+echo "OS api/cfg outside platform/ trees: $os_leaks (must be 0)"
+[ "$os_leaks" -ne 0 ] && fail=1
+
 # --- frontend layering ------------------------------------------------------------
 core_leaks=$(grep -rnE 'crate::(cli|tui)::' "$SRC/core" | wc -l)
 echo "core -> cli/tui references: $core_leaks (must be 0)"
@@ -45,12 +61,12 @@ echo "cli -> tui references outside commands/tui.rs: $cli_tui_leaks (must be 0)"
 [ "$cli_tui_leaks" -ne 0 ] && fail=1
 
 # --- oversized files --------------------------------------------------------------
-echo "-- files > 300 lines (watch) and > 600 (fail):"
-big600=$(find "$SRC" -name '*.rs' -exec wc -l {} + | awk '$1 > 600 && $2 != "total" {print $2": "$1" lines"}')
-big300=$(find "$SRC" -name '*.rs' -exec wc -l {} + | awk '$1 > 300 && $2 != "total" {print $2": "$1" lines"}')
+echo "-- files > 250 lines (watch) and > 500 (fail):"
+big600=$(find "$SRC" -name '*.rs' -exec wc -l {} + | awk '$1 > 500 && $2 != "total" {print $2": "$1" lines"}')
+big300=$(find "$SRC" -name '*.rs' -exec wc -l {} + | awk '$1 > 250 && $2 != "total" {print $2": "$1" lines"}')
 if [ -n "$big600" ]; then
     echo "$big600"
-    echo "  ^ files over 600 lines"
+    echo "  ^ files over 500 lines"
     fail=1
 fi
 [ -n "$big300" ] && echo "$big300" || echo "  none > 300"

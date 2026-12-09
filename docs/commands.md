@@ -52,6 +52,8 @@ state.
 | `xtop status [section] [--json]` | Print a snapshot or one section; see [`xtop status`](#xtop-status). |
 | `xtop processes [options]` | Print a sortable, filterable process list. |
 | `xtop watch [options]` | Print periodic system snapshots. |
+| `xtop hardware [--json]` | Print the hardware inventory (BIOS, RAM, PCI/USB, sensors...). |
+| `xtop connections [--json]` | List open TCP/UDP/Unix sockets. |
 | `xtop info [--json]` | Show build, path and tool information. |
 | `xtop doctor [--json]` | Diagnose the local installation. |
 | `xtop completions <shell>` | Print bash, zsh, fish or PowerShell completions. |
@@ -69,7 +71,7 @@ leaves with `xtop <group> --help`. Group aliases: `xtop themes` is
 `xtop theme`, `xtop layouts` is `xtop layout`, and `xtop addons` is
 `xtop addon`.
 
-## TUI## TUI
+## TUI
 
 ```
 xtop
@@ -108,19 +110,26 @@ Each section is a quick query for one part of the state:
 | `swap` | Swap total, used, free and percentage | `swap` |
 | `load` | One, five and fifteen minute load averages | `load` |
 | `uptime` | System uptime | `uptime_seconds` |
-| `disks` | Mount points, filesystems and space | `disks` |
+| `disks` | Mount points, filesystems, space, kind, inodes and SMART health | `disks` |
 | `disk-io` | Per-device read/write totals and rates | `disk_io` |
-| `network` | Interfaces with current RX/TX rates | `networks` |
+| `network` | Interfaces with RX/TX rates, IPs, MAC and wireless SSID/signal | `networks` |
 | `battery` | Batteries with charge percentage and state | `batteries` |
 | `gpu` | GPUs with usage, temperature and memory | `gpus` |
+| `routes` | System routes (IPv4/IPv6) | `routes` |
+| `dns` | Configured DNS servers | `dns_servers` |
 
 Aliases: `mem`/`ram` for `memory`, `disk_io`/`io` for `disk-io`, `net` for
-`network`, `batteries` for `battery`, `gpus` for `gpu`, and `all` for
-`summary`.
+`network`, `route` for `routes`, `batteries` for `battery`, `gpus` for
+`gpu`, and `all` for `summary`.
 
 `--json` prints one machine-readable object with schema version 1. With a
 section, the object keeps `schema`, `kind` and only that section's key; for
 example `xtop status memory --json` returns `memory`.
+
+The JSON also carries the sinf extended details when available: memory
+`buffers`/`cached`/`shared`/`slab` and PSI pressure; disk `kind`, inodes,
+`health` (SMART) and `partitions`; network `mac` and `wireless`; and
+top-level `routes`/`dns_servers`.
 
 For the process list use `xtop processes`; it has its own sorting, filtering
 and JSON options.
@@ -136,7 +145,10 @@ Prints a process table. CPU and memory are sampled over a short interval.
 The default sort is CPU descending and the default limit is 20; `--limit 0`
 prints every process in the snapshot. `--filter` matches process names.
 `mem` is accepted as an alias for `memory`. `--json` omits the process
-environment and full argv.
+environment and full argv but includes the sinf extended details for the
+kept processes when available: I/O bytes and syscalls, priority/nice,
+affinity, security context, cgroup memory limits, TCP RX/TX, thread kind,
+open-file list and namespaces.
 
 ### `xtop watch`
 
@@ -148,6 +160,28 @@ Repeats the status snapshot. The default interval is 1000 ms; values below
 100 ms are clamped. Without `--count`, the command runs until it is
 interrupted. `--jsonl` (and `--json`) prints one compact JSON object per
 sample.
+
+### `xtop hardware`
+
+```
+xtop hardware [--json]
+```
+
+Prints the sinf hardware inventory: BIOS/board/chassis, RAM modules, PCI
+and USB devices, batteries, sensors, displays, storage devices and network
+hardware (including bus type and wireless capability). `--json` emits the
+serialized inventory; fields the platform or permissions do not expose stay
+empty.
+
+### `xtop connections`
+
+```
+xtop connections [--json]
+```
+
+Lists the open TCP/UDP/Unix sockets with protocol, local/remote endpoint,
+state, socket inode and owning uid. Per-process TCP byte accounting lives in
+`xtop processes --json` instead.
 
 ## Current state inspection
 
@@ -161,7 +195,9 @@ The rest of the state is available from these commands:
 
 | Command | Current state reported |
 | --- | --- |
-| `xtop processes [--json]` | Process table; JSON includes `pid`, `name`, `cpu_percent`, `memory_bytes`, `user_id`, `state`, `cmd`, `exe_path`, `parent_pid`, `start_time_epoch`, `run_time_seconds`, `thread_count`, `open_files` and `session_id`. |
+| `xtop processes [--json]` | Process table; JSON includes `pid`, `name`, `cpu_percent`, `memory_bytes`, `user_id`, `state`, `cmd`, `exe_path`, `parent_pid`, `start_time_epoch`, `run_time_seconds`, `thread_count`, `open_files`, `session_id` and the sinf extended process details. |
+| `xtop hardware [--json]` | Hardware inventory: firmware, RAM modules, PCI/USB, batteries, sensors, displays, storage and network devices. |
+| `xtop connections [--json]` | Open TCP/UDP/Unix sockets with endpoints, state, inode and uid. |
 | `xtop watch [--jsonl]` | Repeated snapshots for live monitoring or streaming into another tool. |
 | `xtop info [--json]` | Build, enabled features, config/asset paths, local asset counts and tool availability. |
 | `xtop doctor [--json]` | Installation diagnostics: directory writability, config/manifest parsing, base assets, catalog and external tools. |
@@ -598,7 +634,7 @@ optional git dependency and a feature flag to the kernel `Cargo.toml`, and
 runs `cargo check`. The plugin is registered but not enabled by default.
 Add the feature to the default list or build with
 `--features <feature>`, then add the registration line in
-`src/core/bootstrap.rs` under the feature guard.
+`src/bootstrap.rs` under the feature guard.
 
 Requires `git` and `cargo`.
 

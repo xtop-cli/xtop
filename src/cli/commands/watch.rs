@@ -43,7 +43,7 @@ pub(crate) fn watch_command(args: &[String]) -> anyhow::Result<()> {
         index += 1;
     }
 
-    let mut monitor = monitor::Monitor::new();
+    let mut monitor = monitor::Monitor::try_new()?;
     let mut sample = 0usize;
     loop {
         let (snapshot, info) = monitor.snapshot();

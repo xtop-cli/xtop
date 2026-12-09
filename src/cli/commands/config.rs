@@ -157,7 +157,7 @@ fn cmd_reset(args: &[String]) -> anyhow::Result<()> {
         help::usage_error(help::CONFIG_RESET, "pass --yes to reset config.json");
     }
     let mut config = Config::default();
-    if let Some(layout) = crate::core::bootstrap::load_layout_defs().first() {
+    if let Some(layout) = crate::bootstrap::load_layout_defs().first() {
         config.layout_name = layout.name.clone();
     }
     config::save_config(&config)
@@ -224,7 +224,7 @@ fn validate_theme(name: &str) -> anyhow::Result<()> {
 }
 
 fn validate_layout(name: &str) -> anyhow::Result<()> {
-    if crate::core::bootstrap::load_layout_defs()
+    if crate::bootstrap::load_layout_defs()
         .iter()
         .any(|layout| layout.name == name)
     {

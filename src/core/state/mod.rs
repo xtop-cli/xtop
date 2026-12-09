@@ -8,12 +8,16 @@
 pub mod app;
 #[cfg(test)]
 mod app_tests;
+mod extension_host;
 pub mod history;
+mod host;
 mod persist;
 mod proc_history;
+mod process_query;
 mod users;
 pub mod view;
 
 pub use app::*;
 pub use persist::*;
+pub use process_query::select_processes;
 pub use view::*;

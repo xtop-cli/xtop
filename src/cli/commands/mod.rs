@@ -1,13 +1,15 @@
 //! CLI commands: dispatch targets for the `xtop` binary.
 //!
 //! Commands consume [`crate::core`]; only [`tui`] crosses into the TUI
-//! frontend. Shared assembly and asset helpers live in `core::bootstrap` and
+//! frontend. Shared assembly lives in `crate::bootstrap`; asset helpers in
 //! `core::assets`.
 
 pub mod addon;
 pub mod completions;
 pub mod config;
+pub mod connections;
 mod download;
+pub mod hardware;
 pub mod layout;
 pub mod mcp;
 mod monitor;
