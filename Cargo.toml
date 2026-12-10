@@ -29,39 +29,43 @@ serde_json = "1"
 sha2 = "0.10"
 toml = "0.8"
 
-# Contract crates from xtop-cli/api and the ecosystem repos (xtop-cli/plugins,
-# xtop-cli/extensions, xtop-cli/layouts, xtop-cli/widgets, xtop-cli/effects).
-# Distribution: git dependencies on the published repos, so a clean clone
-# builds without needing their sources checked out locally.
+# Contract crates from xtop-cli/api and the ecosystem repos. The base build
+# only links the model/loader crates; widget packs, plugins, extensions and
+# effects are addons (features or runtime addons).
 xtop-plugin-api = "0.1.1"
+xtop-addon-api = { version = "0.1.1", path = "../api/crates/addon-api" }
 xtop-extension-api = "0.1.1"
 xtop-widget-api = "0.1.1"
-xtop-effect-api = { version = "0.1.1", optional = true }
-# xtop-cli/widgets and plugins are consumed from their dev branches until
-# those crates are published to crates.io.
-xtop-widgets = { git = "https://github.com/xtop-cli/widgets", branch = "dev" }
-xtop-widget-blocks = { git = "https://github.com/xtop-cli/widgets", branch = "dev", optional = true }
+xtop-effect-api = { git = "https://github.com/xtop-cli/api", optional = true }
+# xtop-layout provides the layout model/loader; the embedded base layout is
+# one native `base` widget node built in bootstrap.
 xtop-layout = { git = "https://github.com/xtop-cli/layouts" }
 xtop-extension-mcp = { git = "https://github.com/xtop-cli/extensions", branch = "dev", optional = true }
 xtop-plugin-samurai = { git = "https://github.com/xtop-cli/plugins", branch = "dev", optional = true }
 xtop-effect-fade = { git = "https://github.com/xtop-cli/effects", optional = true }
 
-# Runtime widget hosts (xtop-cli/plugins): additive, opt-in features that open
-# the widget surface to code not compiled into the kernel — sandboxed WASM
-# modules (`plugin-wasm`) and helper processes in any language
-# (`plugin-external`). Consumed as git dependencies like the rest of the
-# ecosystem, so a clean clone builds without sibling checkouts.
+# Runtime widget hosts (xtop-cli/plugins): addon features that open the
+# widget surface to code not compiled into the kernel — sandboxed WASM module
+# addons (`plugin-wasm`, the default addon-widget reader) and helper
+# processes in any language (`plugin-external`, opt-in). Consumed as git
+# dependencies like the rest of the ecosystem, so a clean clone builds
+# without sibling checkouts.
 xtop-plugin-wasm = { git = "https://github.com/xtop-cli/plugins", branch = "dev", optional = true }
 xtop-plugin-external = { git = "https://github.com/xtop-cli/plugins", branch = "dev", optional = true }
 
 [features]
-default = ["plugin-samurai", "mcp-extension"]
+# The base build is the kernel plus its native `base` widget, one embedded
+# layout (`Base`) and the embedded `x` theme. The base renderer is native and
+# never goes through WASM. `plugin-wasm` is part of the default build as the
+# addon-widget reader: widget addons ship sandboxed `.wasm` modules, while
+# plugins, effects, extra layouts/themes and widget packs stay opt-in or
+# runtime-installed.
+default = ["plugin-wasm"]
 plugin-samurai = ["dep:xtop-plugin-samurai"]
 mcp-extension = ["dep:xtop-extension-mcp"]
-widget-blocks = ["dep:xtop-widget-blocks"]
 effects = ["dep:xtop-effect-fade", "dep:xtop-effect-api"]
-# Runtime widget hosts: not in the default set on purpose (the compiled-in
-# widget system needs no extra runtime and no extra dependencies).
+# Runtime widget hosts: `plugin-wasm` reads addon widgets from the widget
+# addon directory (the native `base` widget itself never uses WASM).
 plugin-wasm = ["dep:xtop-plugin-wasm"]
 plugin-external = ["dep:xtop-plugin-external"]
 
@@ -73,3 +77,18 @@ libc = "0.2"
 # mirroring the raw extern "C" style of the unix probes). Only the battery
 # probe still calls into Win32.
 windows-sys = { version = "0.61", features = ["Win32_System_Power"] }
+
+# TEMPORARY local development patches (remove before committing/publishing).
+[patch."https://github.com/xtop-cli/plugins"]
+xtop-plugin-wasm = { path = "../plugins/plugins/xtop-plugin-wasm" }
+xtop-plugin-external = { path = "../plugins/plugins/xtop-plugin-external" }
+xtop-plugin-samurai = { path = "../plugins/plugins/xtop-plugin-samurai" }
+
+[patch."https://github.com/xtop-cli/extensions"]
+xtop-extension-mcp = { path = "../extensions/extensions/xtop-extension-mcp" }
+
+[patch."https://github.com/xtop-cli/layouts"]
+xtop-layout = { path = "../layouts" }
+
+[patch."https://github.com/xtop-cli/effects"]
+xtop-effect-fade = { path = "../effects/xtop-effect-fade" }

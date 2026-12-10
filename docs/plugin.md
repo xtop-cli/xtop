@@ -277,24 +277,19 @@ from the plugin implementation.</p>
 
 <h2 id="runtime-widgets">Runtime Widgets: WASM and External Processes</h2>
 
-<p>Plugins and widget packs are compile-time. For code that should not be
-compiled into the kernel, xtop ships two optional hosts (both off by
-default):</p>
-
-<ul>
-  <li><code>plugin-wasm</code> — loads sandboxed <code>.wasm</code> widgets
-      with wasmi (fuel and memory limits, hot reload).</li>
-  <li><code>plugin-external</code> — runs one helper process per widget over
-      line-delimited JSON, so Lua, Python, Node or any language with a
-      runtime can render a widget.</li>
-</ul>
+<p>Plugins and widget packs are compile-time. Widget addons are runtime
+directories: the default <code>plugin-wasm</code> host loads sandboxed
+<code>.wasm</code> widgets with wasmi (fuel and memory limits, hot reload),
+and the opt-in <code>plugin-external</code> host runs one helper process per
+widget over line-delimited JSON, so Lua, Python, Node or any language with a
+runtime can render a widget.</p>
 
 <p>Runtime widgets register through the same plugin widget path as compiled
 plugins, keep precedence over packs, and are referenced in layouts by the
-name in their manifest. Build with
-<code>--features plugin-wasm,plugin-external</code> and see
+name in their manifest. See
 <a href="customization.md#runtime-widgets">customization.md
-(&ldquo;Runtime Widgets&rdquo;)</a> for directories, examples and the demo.</p>
+(&ldquo;Runtime Widgets&rdquo;)</a> for directories, examples and the demo;
+<code>xtop addon install</code> installs them.</p>
 
 <hr>
 

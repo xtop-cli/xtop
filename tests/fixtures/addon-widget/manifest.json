@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "widget-fixture",
+  "name": "Widget Fixture",
+  "version": "0.1.0",
+  "kind": "widget",
+  "protocol": "wasm_v1",
+  "entrypoint": "widget.wasm",
+  "description": "Local test WASM widget addon"
+}

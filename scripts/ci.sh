@@ -47,7 +47,7 @@ test() {
 
 no_default() {
     echo "==> check core only (no default features: samurai plugin, mcp"
-    echo "    extension, blocks pack and effects are all excluded)"
+    echo "    extension and effects are all excluded)"
     cargo check --locked --no-default-features
 }
 

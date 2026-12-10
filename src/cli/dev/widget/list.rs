@@ -42,7 +42,7 @@ pub(crate) fn cmd_widget_list() {
 }
 
 /// `widget-*` feature names declared in the kernel `Cargo.toml` that enable a
-/// `xtop-widget-*` dependency (`widget-blocks = ["dep:xtop-widget-blocks"]`).
+/// `xtop-widget-*` dependency (`widget-spark = ["dep:xtop-widget-spark"]`).
 fn cargo_widget_features(manifest: &str) -> Vec<String> {
     manifest
         .lines()
@@ -94,13 +94,11 @@ mod tests {
     fn sample_manifest() -> &'static str {
         "[dependencies]\n\
          xtop-plugin-api = { git = \"https://github.com/xtop-cli/api\" }\n\
-         xtop-widgets = { git = \"https://github.com/xtop-cli/widgets\" }\n\
-         xtop-widget-blocks = { git = \"https://github.com/xtop-cli/widgets\", optional = true }\n\
+         xtop-widget-spark = { git = \"https://github.com/xtop-cli/widgets\", optional = true }\n\
          \n\
          [features]\n\
          default = [\"plugin-samurai\", \"mcp-extension\"]\n\
          plugin-samurai = [\"dep:xtop-plugin-samurai\"]\n\
-         widget-blocks = [\"dep:xtop-widget-blocks\"]\n\
          widget-spark = [\"dep:xtop-widget-spark\"]\n"
     }
 
@@ -108,30 +106,30 @@ mod tests {
         "pub(crate) const PACK_TABLE: &[PackRow] = &[\n\
              PackRow { feature: \"default\", label: \"default\" },\n\
              // (xtop widget install appends installed-pack rows above this line.)\n\
-             PackRow { feature: \"widget-blocks\", label: \"blocks\" },\n\
+             PackRow { feature: \"widget-spark\", label: \"spark\" },\n\
          ];\n"
     }
 
     #[test]
     fn parses_widget_feature_entries_from_the_manifest() {
         let features = cargo_widget_features(sample_manifest());
-        assert_eq!(features, ["widget-blocks", "widget-spark"]);
+        assert_eq!(features, ["widget-spark"]);
     }
 
     #[test]
     fn parses_catalog_rows_in_table_order() {
         let rows = table_rows(sample_table());
-        assert_eq!(rows, [("default", "default"), ("widget-blocks", "blocks"),]);
+        assert_eq!(rows, [("default", "default"), ("widget-spark", "spark"),]);
     }
 
     #[test]
     fn parses_rustfmt_multiline_rows() {
         // The live pack table is rustfmt-formatted: fields on their own
         // lines, closing `},` alone. Both spellings must parse identically.
-        let table = "pub(crate) const PACK_TABLE: &[PackRow] = &[\n    PackRow {\n        feature: \"default\",\n        label: \"default\",\n    },\n    PackRow {\n        feature: \"widget-blocks\",\n        label: \"blocks\",\n    },\n];\n";
+        let table = "pub(crate) const PACK_TABLE: &[PackRow] = &[\n    PackRow {\n        feature: \"default\",\n        label: \"default\",\n    },\n    PackRow {\n        feature: \"widget-spark\",\n        label: \"spark\",\n    },\n];\n";
         assert_eq!(
             table_rows(table),
-            [("default", "default"), ("widget-blocks", "blocks")]
+            [("default", "default"), ("widget-spark", "spark")]
         );
     }
 
@@ -145,9 +143,6 @@ mod tests {
             .filter(|(f, _)| f == &"default" || features.iter().any(|x| x == f))
             .map(|(f, l)| (*f, *l))
             .collect();
-        assert_eq!(
-            installed,
-            [("default", "default"), ("widget-blocks", "blocks")]
-        );
+        assert_eq!(installed, [("default", "default")]);
     }
 }

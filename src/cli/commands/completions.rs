@@ -35,7 +35,7 @@ _xtop() {
         status) COMPREPLY=( $(compgen -W "summary host cpu memory swap load uptime disks disk-io network battery gpu" -- "$cur") ); return ;;
         theme)  COMPREPLY=( $(compgen -W "list available current show set download path" -- "$cur") ); return ;;
         layout) COMPREPLY=( $(compgen -W "list available current show set download install check path" -- "$cur") ); return ;;
-        addon) COMPREPLY=( $(compgen -W "list available install download path" -- "$cur") ); return ;;
+        addon) COMPREPLY=( $(compgen -W "list available install download execute remove path" -- "$cur") ); return ;;
         config) COMPREPLY=( $(compgen -W "download generate get set list reset path" -- "$cur") ); return ;;
         plugin) COMPREPLY=( $(compgen -W "list install scaffold" -- "$cur") ); return ;;
         widget) COMPREPLY=( $(compgen -W "list install scaffold" -- "$cur") ); return ;;
@@ -58,7 +58,7 @@ _xtop() {
         'doctor:diagnose the local installation'
         'completions:print shell completions'
         'update:update the installation'
-        'addon:manage installable themes and layouts'
+        'addon:manage catalog assets and runtime addons'
         'theme:manage themes'
         'layout:manage layouts'
         'config:manage config and assets'
@@ -82,7 +82,7 @@ complete -c xtop -f -n '__fish_seen_subcommand_from status' -a 'summary host cpu
 complete -c xtop -f -n '__fish_use_subcommand' -a '--change-theme --ct --gen-config --version --help'
 complete -c xtop -f -n '__fish_seen_subcommand_from theme' -a 'list available current show set download path'
 complete -c xtop -f -n '__fish_seen_subcommand_from layout' -a 'list available current show set download install check path'
-complete -c xtop -f -n '__fish_seen_subcommand_from addon' -a 'list available install download path'
+complete -c xtop -f -n '__fish_seen_subcommand_from addon' -a 'list available install download execute remove path'
 complete -c xtop -f -n '__fish_seen_subcommand_from config' -a 'download generate get set list reset path'
 complete -c xtop -f -n '__fish_seen_subcommand_from plugin' -a 'list install scaffold'
 complete -c xtop -f -n '__fish_seen_subcommand_from widget' -a 'list install scaffold'

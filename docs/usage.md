@@ -190,7 +190,7 @@ filter to return to the main page, and <kbd>Esc</kbd> to close.</p>
     </tr>
     <tr>
       <td>Narrower than 60 cols or shorter than 14 rows</td>
-      <td>Minimal layout: CPU, Memory, and Processes only</td>
+      <td>Minimal native view: header, CPU, memory/swap, network, disks and top processes</td>
     </tr>
     <tr>
       <td>Smaller than 40 x 8</td>
@@ -222,7 +222,7 @@ for the complete reference.</p>
     <tr><td><code>xtop watch [--jsonl]</code></td><td>Periodic system snapshots</td></tr>
     <tr><td><code>xtop info</code> / <code>xtop doctor</code></td><td>Build/path information and local diagnostics</td></tr>
     <tr><td><code>xtop update</code></td><td>Update through xpm, pacman, cargo or the release binary installer</td></tr>
-    <tr><td><code>xtop --gen-config</code></td><td>Create <code>config.json</code>, <code>themes/x.jsonc</code> and <code>layouts/dashboard.jsonc</code></td></tr>
+    <tr><td><code>xtop --gen-config</code></td><td>Create <code>config.json</code>, <code>themes/x.jsonc</code> and <code>layouts/base.jsonc</code></td></tr>
     <tr><td><code>xtop --change-theme &lt;theme&gt;</code></td><td>Change the active theme (persists; running instances follow within one tick)</td></tr>
     <tr><td><code>xtop theme ...</code></td><td>Manage installed and downloadable themes; run <code>xtop theme --help</code></td></tr>
     <tr><td><code>xtop layout ...</code></td><td>Manage installed and downloadable layouts; run <code>xtop layout --help</code></td></tr>
@@ -241,9 +241,9 @@ and feature flags in the kernel's sources; enable a feature in the
 details live in <a href="customization.md#widget-packs">customization.md
 (&ldquo;Widget Packs&rdquo;)</a>, plugin details in
 <a href="plugin.md">plugin.md</a>. Widgets can also be provided at runtime,
-without recompiling the kernel: build with
-<code>--features plugin-wasm,plugin-external</code> and drop <code>.wasm</code>
-modules or helper-process descriptors into the config dir — see
+without recompiling the kernel: the default build loads <code>wasm_v1</code>
+widget addons from the config dir (the external helper-process host needs
+<code>--features plugin-external</code>) — see
 <a href="customization.md#runtime-widgets">customization.md
 (&ldquo;Runtime Widgets&rdquo;)</a>.</p>
 

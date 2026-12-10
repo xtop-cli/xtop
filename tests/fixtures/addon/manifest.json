@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "fixture",
+  "name": "Fixture Addon",
+  "version": "0.1.0",
+  "kind": "plugin",
+  "protocol": "process_json_v1",
+  "entrypoint": "entrypoint.sh",
+  "description": "Local test addon",
+  "capabilities": ["ReadSystemInfo"]
+}

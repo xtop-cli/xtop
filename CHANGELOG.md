@@ -2,6 +2,75 @@
 
 ## [0.1.2] - 2026-12-09
 
+- Added the first runtime addon system: `xtop-addon-api` is a dependency and
+  `core/addons` discovers addons under `<config>/<kind>/<id>/`, validates
+  manifests and entrypoints, and lists plugin, effect, widget, layout, theme
+  and extension addons. Plugin-kind `process_json_v1` addons are registered
+  at bootstrap as `AddonPlugin`s, independently of Cargo features; widget-kind
+  `wasm_v1` addons are loaded through the WASM host after them, also
+  independently.
+- Added the line-delimited JSON process host: direct spawn without a shell,
+  reader thread, 5 s request timeout, kill/restart on failure and shutdown
+  on drop. `AddonPlugin` sends `tick`/`execute`/`shutdown`, maps manifest
+  capabilities, starts lazily and restarts after failures.
+- Extended `xtop addon`: `execute <id> <action>` runs an installed process
+  plugin, `list` shows runtime addons, `path [kind]` prints every addon
+  root, `remove <id>` deletes executable addons, and `install`
+  gained `--source` (local/git, cargo build, atomic rename), `--binary`
+  (curl, optional SHA-256) and `--force` while keeping catalog theme/layout
+  installs unchanged. Process entrypoints keep mode 0755 on unix; WASM
+  widget sources build with
+  `cargo build --release --target wasm32-unknown-unknown`, copy the
+  produced module (preferring the manifest entrypoint stem) and install it
+  as data without the executable bit.
+- Effect addons now execute. `xtop-addon-api` adds `EffectFrame`,
+  `EffectCell`, `EffectColor` and `EffectPatch` plus the `frame` process
+  method (request frame, response patch). The TUI converts the rendered
+  ratatui buffer, applies returned patches, uses a 200 ms timeout, logs a
+  failing frame once and retries lazily. Without the `effects` feature only
+  installed effect addons load; with it, `"fade"` remains built in and other
+  configured names load installed addons. Addon effects need no
+  `xtop-effect-api` dependency.
+- Widget addons now run. `xtop-plugin-wasm` exposes
+  `load_wasm(path) -> Result<Box<dyn Plugin>, String>` over the same
+  `Guest::load` + `WasmWidgetPlugin` path used by `discover`. Bootstrap scans
+  `<config>/widget/<id>/` for `kind = widget` + `protocol = wasm_v1`
+  manifests, loads each entrypoint and registers the resulting widget host
+  with `PluginManager`; invalid manifests/modules are logged and skipped.
+  The legacy bare `<config>/wasm/` discovery remains for backward
+  compatibility. Extension runtime hosting is still pending.
+- The base interface is now native: `src/tui/base/` implements the
+  `xtop_widget_api::WidgetRenderer` contract under the widget name `base`,
+  drawing header (host/OS/kernel/uptime/load), CPU per-core usage/temp/spark,
+  memory/swap, network rates/IPs, disk space and top processes directly
+  from sinf-backed `WidgetState` data. It stays readable at 40x8 and never
+  needs a widget pack, plugin or WASM host. The minimal view renders `base`;
+  fullscreen keeps its widget names and shows the existing "No widget
+  registered" message when no addon provides one. Tests cover tiny sizes,
+  empty state and the key labels/metrics.
+- The base build is minimal but includes the addon-widget reader:
+  `Cargo.toml` uses `default = ["plugin-wasm"]`, and the compiled-in base
+  pack is an internal static registry with only
+  `base -> crate::tui::base::render`. The native `base` renderer never uses
+  WASM; `plugin-wasm` only hosts widget addons. `plugin-external` keeps
+  `process_json_v1` helper widgets opt-in and is not in the default build.
+  `xtop-widgets` and the optional `xtop-widget-blocks` pack (feature,
+  dependency and catalog row) were removed. A fresh build ships the native
+  `base` widget, one embedded layout (`Base`), the embedded `x` theme and
+  the WASM widget-addon host; widget packs, plugins, effects,
+  `plugin-external` and extra layouts/themes remain addons.
+- The embedded layouts are limited to one built-in layout:
+  `bootstrap::base_layout_defs` builds `Base` as a single `base` widget node
+  and `bootstrap::load_layout_defs` merges downloaded/user layouts on top
+  (they override by name, with the embedded layout first/fallback). The
+  base ships only the `x` theme and never removes user themes. Dashboard and
+  the Detail presets are catalog addons; other widget names stay unresolved
+  until a widget addon or plugin provides them (plugin widgets keep
+  precedence).
+- Updated the CLI tests and docs for the minimal base: `xtop plugin list`
+  expectations follow the enabled feature set, `xtop mcp` keeps its
+  requires-features message, and more themes/layouts are documented as
+  catalog addons.
 - Moved composition from `core/bootstrap.rs` to the root `src/bootstrap.rs`;
   `core` no longer references concrete providers, plugins, extensions or
   effects.
@@ -90,6 +159,11 @@
   file details to the top few.
 - The TUI memory, network and storage widgets now surface page cache/PSI,
   wireless SSID/signal and disk kind/inode usage when available.
+- Added addon verification fixtures for a source `process_json_v1` plugin,
+  an effect `frame` patch and a `wasm_v1` widget module that is installed,
+  loaded and executed. CI is green (118 tests before the native-base
+  changes), and the plugin WASM host was inspected successfully with the
+  cached example module.
 
 ## [0.1.1] - 2026-11-21
 

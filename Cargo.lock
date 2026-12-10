@@ -1380,9 +1380,9 @@ dependencies = [
 
 [[package]]
 name = "siphasher"
-version = "1.0.4"
+version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
+checksum = "54b968a05db2b6e4775083dace666558c5ebb5fce602385006c48dfe8d68454e"
 
 [[package]]
 name = "slab"
@@ -2158,6 +2158,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
+name = "xtop-addon-api"
+version = "0.1.1"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "xtop-cli"
 version = "0.1.2"
 dependencies = [
@@ -2171,7 +2179,8 @@ dependencies = [
  "sinf",
  "toml",
  "windows-sys 0.61.2",
- "xtop-effect-api 0.1.1",
+ "xtop-addon-api",
+ "xtop-effect-api",
  "xtop-effect-fade",
  "xtop-extension-api",
  "xtop-extension-mcp",
@@ -2181,8 +2190,6 @@ dependencies = [
  "xtop-plugin-samurai",
  "xtop-plugin-wasm",
  "xtop-widget-api",
- "xtop-widget-blocks",
- "xtop-widgets",
 ]
 
 [[package]]
@@ -2194,21 +2201,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "xtop-effect-api"
-version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf92a2c94375055f9478858b2b2bc68c8fd262d8634fdf3b31f7d817e335562e"
-dependencies = [
- "ratatui",
-]
-
-[[package]]
 name = "xtop-effect-fade"
 version = "0.1.0"
-source = "git+https://github.com/xtop-cli/effects#174572529ce2ba1730f1bc0267237690ef63102e"
 dependencies = [
  "ratatui",
- "xtop-effect-api 0.1.0",
+ "xtop-effect-api",
 ]
 
 [[package]]
@@ -2220,7 +2217,6 @@ checksum = "9f83f1d8f3d4855ae0a9848c75e8fddd6faeeeeabd1bae3a62ff9e7bf0d5c824"
 [[package]]
 name = "xtop-extension-mcp"
 version = "0.1.0"
-source = "git+https://github.com/xtop-cli/extensions?branch=dev#ad0cb711af042b51a682c4d8f9724b0022f5c31b"
 dependencies = [
  "serde_json",
  "xtop-extension-api",
@@ -2230,7 +2226,6 @@ dependencies = [
 [[package]]
 name = "xtop-layout"
 version = "0.1.1"
-source = "git+https://github.com/xtop-cli/layouts#8770df7641e93595d73d7322c361460cda5c0726"
 dependencies = [
  "serde",
  "serde_json",
@@ -2249,7 +2244,6 @@ dependencies = [
 [[package]]
 name = "xtop-plugin-external"
 version = "0.1.1"
-source = "git+https://github.com/xtop-cli/plugins?branch=dev#6c4cba7227d9c77133bf76c284274b3f6fde14c9"
 dependencies = [
  "ratatui",
  "serde",
@@ -2262,7 +2256,6 @@ dependencies = [
 [[package]]
 name = "xtop-plugin-samurai"
 version = "0.1.1"
-source = "git+https://github.com/xtop-cli/plugins?branch=dev#6c4cba7227d9c77133bf76c284274b3f6fde14c9"
 dependencies = [
  "ratatui",
  "regex",
@@ -2274,7 +2267,6 @@ dependencies = [
 [[package]]
 name = "xtop-plugin-wasm"
 version = "0.1.1"
-source = "git+https://github.com/xtop-cli/plugins?branch=dev#6c4cba7227d9c77133bf76c284274b3f6fde14c9"
 dependencies = [
  "ratatui",
  "serde",
@@ -2288,7 +2280,6 @@ dependencies = [
 [[package]]
 name = "xtop-wasm-contract"
 version = "0.1.1"
-source = "git+https://github.com/xtop-cli/plugins?branch=dev#6c4cba7227d9c77133bf76c284274b3f6fde14c9"
 dependencies = [
  "serde",
 ]
@@ -2306,182 +2297,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "xtop-widget-battery"
-version = "0.1.2"
-source = "git+https://github.com/xtop-cli/widgets?branch=dev#7940022f7bd9fdb05943d0118daddaca4166cbf8"
-dependencies = [
- "ratatui",
- "xtop-plugin-api",
- "xtop-widget-api",
- "xtop-widget-core",
-]
-
-[[package]]
-name = "xtop-widget-blocks"
-version = "0.1.2"
-source = "git+https://github.com/xtop-cli/widgets?branch=dev#7940022f7bd9fdb05943d0118daddaca4166cbf8"
-dependencies = [
- "ratatui",
- "serde_json",
- "xtop-plugin-api",
- "xtop-widget-api",
- "xtop-widget-core",
-]
-
-[[package]]
-name = "xtop-widget-core"
-version = "0.1.2"
-source = "git+https://github.com/xtop-cli/widgets?branch=dev#7940022f7bd9fdb05943d0118daddaca4166cbf8"
-dependencies = [
- "ratatui",
- "serde_json",
- "xtop-plugin-api",
- "xtop-widget-api",
-]
-
-[[package]]
-name = "xtop-widget-cpu"
-version = "0.1.2"
-source = "git+https://github.com/xtop-cli/widgets?branch=dev#7940022f7bd9fdb05943d0118daddaca4166cbf8"
-dependencies = [
- "ratatui",
- "serde_json",
- "xtop-plugin-api",
- "xtop-widget-api",
- "xtop-widget-core",
-]
-
-[[package]]
-name = "xtop-widget-disk_io"
-version = "0.1.2"
-source = "git+https://github.com/xtop-cli/widgets?branch=dev#7940022f7bd9fdb05943d0118daddaca4166cbf8"
-dependencies = [
- "ratatui",
- "xtop-plugin-api",
- "xtop-widget-api",
- "xtop-widget-core",
-]
-
-[[package]]
-name = "xtop-widget-gpu"
-version = "0.1.2"
-source = "git+https://github.com/xtop-cli/widgets?branch=dev#7940022f7bd9fdb05943d0118daddaca4166cbf8"
-dependencies = [
- "ratatui",
- "xtop-plugin-api",
- "xtop-widget-api",
- "xtop-widget-core",
-]
-
-[[package]]
-name = "xtop-widget-header"
-version = "0.1.2"
-source = "git+https://github.com/xtop-cli/widgets?branch=dev#7940022f7bd9fdb05943d0118daddaca4166cbf8"
-dependencies = [
- "ratatui",
- "xtop-plugin-api",
- "xtop-widget-api",
- "xtop-widget-core",
-]
-
-[[package]]
-name = "xtop-widget-memory"
-version = "0.1.2"
-source = "git+https://github.com/xtop-cli/widgets?branch=dev#7940022f7bd9fdb05943d0118daddaca4166cbf8"
-dependencies = [
- "ratatui",
- "serde_json",
- "xtop-plugin-api",
- "xtop-widget-api",
- "xtop-widget-core",
-]
-
-[[package]]
-name = "xtop-widget-network"
-version = "0.1.2"
-source = "git+https://github.com/xtop-cli/widgets?branch=dev#7940022f7bd9fdb05943d0118daddaca4166cbf8"
-dependencies = [
- "ratatui",
- "serde_json",
- "xtop-plugin-api",
- "xtop-widget-api",
- "xtop-widget-core",
-]
-
-[[package]]
-name = "xtop-widget-processes"
-version = "0.1.2"
-source = "git+https://github.com/xtop-cli/widgets?branch=dev#7940022f7bd9fdb05943d0118daddaca4166cbf8"
-dependencies = [
- "ratatui",
- "serde_json",
- "xtop-plugin-api",
- "xtop-widget-api",
- "xtop-widget-core",
-]
-
-[[package]]
 name = "xtop-widget-replay"
 version = "0.1.1"
-source = "git+https://github.com/xtop-cli/plugins?branch=dev#6c4cba7227d9c77133bf76c284274b3f6fde14c9"
 dependencies = [
  "ratatui",
  "xtop-plugin-api",
  "xtop-wasm-contract",
  "xtop-widget-api",
-]
-
-[[package]]
-name = "xtop-widget-sensors"
-version = "0.1.2"
-source = "git+https://github.com/xtop-cli/widgets?branch=dev#7940022f7bd9fdb05943d0118daddaca4166cbf8"
-dependencies = [
- "ratatui",
- "xtop-plugin-api",
- "xtop-widget-api",
- "xtop-widget-core",
-]
-
-[[package]]
-name = "xtop-widget-storage"
-version = "0.1.2"
-source = "git+https://github.com/xtop-cli/widgets?branch=dev#7940022f7bd9fdb05943d0118daddaca4166cbf8"
-dependencies = [
- "ratatui",
- "serde_json",
- "xtop-plugin-api",
- "xtop-widget-api",
- "xtop-widget-core",
-]
-
-[[package]]
-name = "xtop-widget-summary"
-version = "0.1.2"
-source = "git+https://github.com/xtop-cli/widgets?branch=dev#7940022f7bd9fdb05943d0118daddaca4166cbf8"
-dependencies = [
- "ratatui",
- "xtop-plugin-api",
- "xtop-widget-api",
- "xtop-widget-core",
-]
-
-[[package]]
-name = "xtop-widgets"
-version = "0.1.2"
-source = "git+https://github.com/xtop-cli/widgets?branch=dev#7940022f7bd9fdb05943d0118daddaca4166cbf8"
-dependencies = [
- "xtop-widget-api",
- "xtop-widget-battery",
- "xtop-widget-cpu",
- "xtop-widget-disk_io",
- "xtop-widget-gpu",
- "xtop-widget-header",
- "xtop-widget-memory",
- "xtop-widget-network",
- "xtop-widget-processes",
- "xtop-widget-sensors",
- "xtop-widget-storage",
- "xtop-widget-summary",
 ]
 
 [[package]]

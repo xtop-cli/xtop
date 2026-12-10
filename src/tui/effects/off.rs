@@ -1,19 +1,30 @@
-//! Idle effect host for builds without the `effects` feature.
+//! Frame-effect host for builds without the `effects` feature.
 //!
-//! Same public surface as the feature-on host (see the parent module doc),
-//! but zero-sized: the config key is ignored, `apply` is a no-op and no
-//! effect dependency is compiled in.
+//! Addon effects need no `xtop-effect-api` dependency: an installed process
+//! addon receives the rendered frame and returns an `EffectPatch` that is
+//! applied directly to the ratatui buffer.
 
-/// Idle frame-effect host (feature `effects` not compiled in).
-pub struct EffectHost;
+use crate::core::addons::AddonEffect;
+
+/// Frame-effect host for builds without the `effects` feature.
+pub struct EffectHost {
+    addon: Option<AddonEffect>,
+}
 
 impl EffectHost {
-    /// Idle host: without the feature there is no effect to activate, so
-    /// the config value is deliberately ignored.
-    pub fn from_config(_name: Option<&str>) -> Self {
-        Self
+    /// Load an installed effect addon when the config names one.
+    pub fn from_config(name: Option<&str>) -> Self {
+        Self {
+            addon: name
+                .filter(|name| !name.is_empty())
+                .and_then(AddonEffect::load),
+        }
     }
 
-    /// No-op: the feature is off, the frame is passed through untouched.
-    pub fn apply(&mut self, _buffer: &mut ratatui::buffer::Buffer) {}
+    /// Apply the active addon effect; no-op when idle.
+    pub fn apply(&mut self, buffer: &mut ratatui::buffer::Buffer) {
+        if let Some(addon) = self.addon.as_mut() {
+            addon.apply(buffer);
+        }
+    }
 }

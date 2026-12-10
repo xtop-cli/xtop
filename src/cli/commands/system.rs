@@ -77,8 +77,8 @@ pub(crate) fn doctor_command(args: &[String]) -> anyhow::Result<()> {
             &assets::themes_dir().join("x.jsonc"),
         ),
         check_base_asset(
-            "base layout (layouts/dashboard.jsonc)",
-            &assets::layouts_dir().join("dashboard.jsonc"),
+            "base layout (layouts/base.jsonc)",
+            &assets::layouts_dir().join(format!("{}.jsonc", assets::BASE_LAYOUT_STEM)),
         ),
         check_manifest(),
         check_tool("curl (asset downloads)", "curl"),
@@ -150,9 +150,6 @@ fn enabled_features() -> Vec<&'static str> {
     }
     if cfg!(feature = "mcp-extension") {
         features.push("mcp-extension");
-    }
-    if cfg!(feature = "widget-blocks") {
-        features.push("widget-blocks");
     }
     if cfg!(feature = "effects") {
         features.push("effects");

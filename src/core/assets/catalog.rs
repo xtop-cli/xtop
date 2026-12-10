@@ -261,7 +261,7 @@ mod tests {
         let bytes = std::fs::read(root.join("catalog.json")).expect("catalog.json");
         let catalog = Catalog::parse(&bytes).expect("shipped catalog must be valid");
         assert_eq!(catalog.base.theme, "x");
-        assert_eq!(catalog.base.layout, "dashboard");
+        assert_eq!(catalog.base.layout, "base");
         assert!(catalog.themes.len() >= 12);
         assert!(catalog.layouts.len() >= 15);
         for theme in &catalog.themes {

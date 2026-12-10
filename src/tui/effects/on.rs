@@ -1,67 +1,81 @@
-//! Effect host compiled when the `effects` feature is on.
+//! Frame-effect host compiled when the `effects` feature is on.
 //!
-//! The host owns the optional active effect plus the instant the run loop
-//! started. The run loop calls [`EffectHost::apply`] after every render;
-//! with no active effect the call is a cheap no-op (no allocation).
+//! `"fade"` stays the built-in compile-time effect. Any other configured id
+//! loads an installed runtime effect addon, which applies its patch directly
+//! to the buffer and needs no `xtop-effect-api` dependency.
 
 use std::time::Instant;
 
+use ratatui::buffer::Buffer;
 use xtop_effect_api::Effect;
 use xtop_effect_fade::FadeEffect;
 
+use crate::core::addons::AddonEffect;
+
+enum ActiveEffect {
+    Builtin(Box<dyn Effect>),
+    Addon(AddonEffect),
+}
+
 /// Runtime state of the frame-effect host.
 pub struct EffectHost {
-    /// When the run loop started; the effect contract's clock (`elapsed`
-    /// grows from here, never resets).
+    /// When the run loop started; the built-in effect clock (`elapsed` grows
+    /// from here, never resets).
     started: Instant,
     /// The active effect, when the config named one we know.
-    effect: Option<Box<dyn Effect>>,
+    effect: Option<ActiveEffect>,
 }
 
 impl EffectHost {
     /// Create the host from the persisted `effect` config value.
-    ///
-    /// `"fade"` activates the built-in `FadeEffect`; an absent, empty or
-    /// unknown name leaves the host idle (no effect, no allocation).
     pub fn from_config(name: Option<&str>) -> Self {
+        let effect = match name {
+            Some(name) if name == "fade" => builtin_effect(name).map(ActiveEffect::Builtin),
+            Some(name) if !name.is_empty() => AddonEffect::load(name).map(ActiveEffect::Addon),
+            _ => None,
+        };
         Self {
             started: Instant::now(),
-            effect: select_effect(name),
+            effect,
         }
     }
 
     /// Apply the active effect to a rendered frame (after layout, before
     /// flush). No-op when no effect is active.
-    pub fn apply(&mut self, buffer: &mut ratatui::buffer::Buffer) {
-        if let Some(effect) = self.effect.as_deref_mut() {
-            effect.on_frame(buffer, self.started.elapsed());
+    pub fn apply(&mut self, buffer: &mut Buffer) {
+        match self.effect.as_mut() {
+            Some(ActiveEffect::Builtin(effect)) => {
+                effect.on_frame(buffer, self.started.elapsed());
+            }
+            Some(ActiveEffect::Addon(effect)) => effect.apply(buffer),
+            None => {}
         }
     }
 }
 
-/// Map a config value to an effect instance. `None`/empty and unknown names
-/// select no effect; the only built-in id is `"fade"`.
-pub fn select_effect(name: Option<&str>) -> Option<Box<dyn Effect>> {
-    match name {
-        Some("fade") => Some(Box::new(FadeEffect)),
-        _ => None,
+/// Map a built-in config value to an effect instance. The only built-in id
+/// is `"fade"`.
+fn builtin_effect(name: &str) -> Option<Box<dyn Effect>> {
+    if name == "fade" {
+        Some(Box::new(FadeEffect))
+    } else {
+        None
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::select_effect;
+    use super::builtin_effect;
 
     #[test]
     fn fade_config_value_selects_the_fade_effect() {
-        let effect = select_effect(Some("fade")).expect("fade must resolve");
+        let effect = builtin_effect("fade").expect("fade must resolve");
         assert_eq!(effect.manifest().id, "fade");
     }
 
     #[test]
-    fn absent_empty_or_unknown_names_select_no_effect() {
-        assert!(select_effect(None).is_none());
-        assert!(select_effect(Some("")).is_none());
-        assert!(select_effect(Some("wipe")).is_none());
+    fn other_names_select_no_builtin_effect() {
+        assert!(builtin_effect("").is_none());
+        assert!(builtin_effect("wipe").is_none());
     }
 }

@@ -16,7 +16,7 @@ fn gen_config_creates_base_assets() {
     assert!(out.status.success());
     assert!(dir.join("xtop/config.json").is_file());
     assert!(dir.join("xtop/themes/x.jsonc").is_file());
-    assert!(dir.join("xtop/layouts/dashboard.jsonc").is_file());
+    assert!(dir.join("xtop/layouts/base.jsonc").is_file());
     let _ = fs::remove_dir_all(&dir);
 }
 
@@ -95,13 +95,14 @@ fn theme_and_layout_show_print_the_installed_model() {
     assert!(theme.contains("\"name\": \"x\""));
 
     let layout = xtop()
-        .args(["layout", "show", "Dashboard"])
+        .args(["layout", "show", "Base"])
         .output()
         .expect("run layout show");
     assert!(layout.status.success());
     let layout = String::from_utf8_lossy(&layout.stdout);
-    assert!(layout.contains("name: Dashboard"));
-    assert!(layout.contains("\"name\": \"Dashboard\""));
+    assert!(layout.contains("name: Base"));
+    assert!(layout.contains("\"name\": \"Base\""));
+    assert!(layout.contains("\"widget\": \"base\""));
 }
 
 #[test]
@@ -116,7 +117,7 @@ fn addon_list_and_path_cover_external_assets() {
     let list = String::from_utf8_lossy(&list.stdout);
     assert!(list.contains("themes:"));
     assert!(list.contains("layouts:"));
-    assert!(list.contains("Dashboard"));
+    assert!(list.contains("Base"));
 
     let path = xtop()
         .env("XDG_CONFIG_HOME", &dir)

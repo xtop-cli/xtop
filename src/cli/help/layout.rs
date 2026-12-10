@@ -30,7 +30,7 @@ xtop layout list - list the effective installed layouts
 Usage:
   xtop layout list
 
-Lists the embedded base Dashboard plus downloaded and user layouts. The
+Lists the embedded Base layout plus downloaded and user layouts. The
 current layout is marked with an asterisk.
 
 Options:
