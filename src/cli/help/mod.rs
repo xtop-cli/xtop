@@ -40,7 +40,7 @@ Commands:
   update [options]        Update the installation
   theme                   Manage themes (theme --help)
   layout                  Manage layouts (layout --help)
-  addon                   Manage installable themes and layouts
+  addon                   Manage catalog assets and runtime addons
   config                  Manage configuration and paths
   plugin                  Manage compiled plugins
   widget                  Manage compiled widget packs
@@ -49,7 +49,7 @@ Commands:
 Global options:
   --change-theme <theme>  Change the active theme and persist it
   --ct                    Deprecated alias for --change-theme
-  --gen-config            Create config.json, themes/x.jsonc and layouts/dashboard.jsonc
+  --gen-config            Create config.json, themes/x.jsonc and layouts/base.jsonc
   -V, --version           Print the version and exit
   -h, --help              Show this help and exit
 

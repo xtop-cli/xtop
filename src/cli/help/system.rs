@@ -7,7 +7,8 @@ Usage:
   xtop mcp
 
 Starts the MCP extension so AI agents can call the samurai plugin tools.
-Requires the plugin-samurai and mcp-extension features (enabled by default).
+Requires the opt-in plugin-samurai and mcp-extension addon features (not in
+the base build).
 
 Options:
   -h, --help    Show this help and exit";
@@ -105,8 +106,9 @@ xtop info - show build, path and tool information
 Usage:
   xtop info [--json]
 
-Prints the version, target, enabled features, configuration/asset paths,
-local asset-file counts and whether curl, git and cargo are available.
+Prints the version, target, enabled features, configuration/asset/addon
+paths, local asset-file counts and whether curl, git and cargo are
+available.
 
 Options:
   --json        Print a machine-readable JSON object

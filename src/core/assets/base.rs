@@ -1,8 +1,8 @@
 //! Base assets shipped with the binary.
 //!
-//! Only the `x` theme and the primary `Dashboard` layout stay embedded. Every
-//! other theme or layout is external and is installed on demand from the
-//! official catalog into the user config directory.
+//! Only the `x` theme and the native `Base` layout stay embedded. Every other
+//! theme or layout is external and is installed on demand from the official
+//! catalog (or added by the user) into the user config directory.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -12,11 +12,16 @@ use crate::core::theme;
 
 /// Name and source of the embedded base theme.
 pub const BASE_THEME_NAME: &str = "x";
+/// Display name and file stem of the embedded base layout.
+pub const BASE_LAYOUT_NAME: &str = "Base";
+pub const BASE_LAYOUT_STEM: &str = "base";
 /// Catalog metadata for the embedded base assets.
 pub const BASE_VERSION: &str = "1.0.0";
 pub const BASE_AUTHOR: &str = "Xscriptor";
 pub const BASE_LICENSE: &str = "GPL-3.0-or-later";
 const BASE_THEME_SOURCE: &str = include_str!("../../../assets/themes/x.jsonc");
+const BASE_LAYOUT_SOURCE: &str = include_str!("../../../assets/layouts/base.jsonc");
+const BASE_LAYOUT_SOURCES: &[(&str, &str)] = &[(BASE_LAYOUT_STEM, BASE_LAYOUT_SOURCE)];
 
 /// One file produced by [`generate_base_config`].
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -74,9 +79,14 @@ pub fn base_theme_source() -> &'static str {
     BASE_THEME_SOURCE
 }
 
-/// Base layout sources embedded in `xtop-layout` (currently Dashboard only).
+/// Base layout sources embedded in the binary (currently `Base` only).
 pub fn base_layout_sources() -> &'static [(&'static str, &'static str)] {
-    xtop_layout::default_layout_sources
+    BASE_LAYOUT_SOURCES
+}
+
+/// Source of the embedded `Base` layout (used by `xtop layout show`).
+pub fn base_layout_source() -> &'static str {
+    BASE_LAYOUT_SOURCE
 }
 
 fn seed_base_assets() -> anyhow::Result<Vec<SeededPath>> {
@@ -124,9 +134,19 @@ mod tests {
     }
 
     #[test]
-    fn only_dashboard_is_embedded() {
+    fn only_the_native_base_layout_is_embedded() {
         let layouts = base_layout_sources();
         assert_eq!(layouts.len(), 1);
-        assert_eq!(layouts[0].0, "dashboard");
+        assert_eq!(layouts[0].0, BASE_LAYOUT_STEM);
+        let parsed = xtop_layout::parse_layout(base_layout_source())
+            .expect("embedded base layout must parse");
+        assert_eq!(parsed.name, BASE_LAYOUT_NAME);
+        assert_eq!(
+            parsed.root,
+            xtop_layout::LayoutNode::Widget {
+                name: "base".into(),
+                options: None,
+            }
+        );
     }
 }

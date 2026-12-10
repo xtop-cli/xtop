@@ -4,12 +4,13 @@
 //! Covers layout cycling over installed layouts and the process-sort
 //! direction state machine + the ordering it produces.
 
+use crate::bootstrap::base_layout_defs;
 use crate::core::config::default_alerts;
 use crate::core::config::Config;
 use crate::core::state::app::AppState;
 use crate::core::state::ProcessSortBy;
 use crate::core::theme::Theme;
-use xtop_layout::{default_layouts, LayoutDef, LayoutMode};
+use xtop_layout::{LayoutDef, LayoutMode};
 use xtop_plugin_api::model::{
     CpuInfo, DiskIOInfo, DiskInfo, LoadAvg, MemoryInfo, NetworkInfo, ProcessInfo, SwapInfo,
     SystemInfo, SystemSnapshot,
@@ -61,12 +62,12 @@ fn test_snapshot_cache_empty_before_first_tick() {
 
 #[test]
 fn test_custom_layout_keeps_previous_mode() {
-    let mut defs = default_layouts();
+    let mut defs = base_layout_defs();
     defs.push(simple_layout("My Custom"));
     defs.push(simple_layout("CPU Focus"));
     let mut state = test_state(defs.clone());
 
-    // Default boot: Dashboard at index 0.
+    // Default boot: Base at index 0.
     assert_eq!(state.layout_index, 0);
     assert_eq!(state.layout_mode, LayoutMode::Dashboard);
 
@@ -83,20 +84,20 @@ fn test_custom_layout_keeps_previous_mode() {
 
 #[test]
 fn test_layout_cycle_wraps_installed_layouts() {
-    // Only Dashboard is embedded; downloaded and user layouts append to it.
-    let mut defs = default_layouts();
+    // Only Base is embedded; downloaded and user layouts append to it.
+    let mut defs = base_layout_defs();
     assert_eq!(defs.len(), 1, "only the primary layout is embedded");
     defs.push(simple_layout("Vertical"));
     defs.push(simple_layout("My Custom"));
     let mut state = test_state(defs);
-    assert_eq!(state.current_layout_name(), "Dashboard");
+    assert_eq!(state.current_layout_name(), "Base");
 
     state.next_layout();
     assert_eq!(state.current_layout_name(), "Vertical");
     state.next_layout();
     assert_eq!(state.current_layout_name(), "My Custom");
     state.next_layout();
-    assert_eq!(state.current_layout_name(), "Dashboard");
+    assert_eq!(state.current_layout_name(), "Base");
 }
 
 fn simple_layout(name: &str) -> LayoutDef {

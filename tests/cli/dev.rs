@@ -11,7 +11,13 @@ fn plugin_and_widget_list_read_the_kernel_wiring() {
         .output()
         .expect("run plugin list");
     assert!(plugins.status.success());
-    assert!(String::from_utf8_lossy(&plugins.stdout).contains("xtop-plugin-samurai"));
+    let plugins = String::from_utf8_lossy(&plugins.stdout);
+    // The base build does not compile samurai in, so only require its
+    // manifest entry when the opt-in addon feature is enabled.
+    #[cfg(feature = "plugin-samurai")]
+    assert!(plugins.contains("xtop-plugin-samurai"));
+    #[cfg(not(feature = "plugin-samurai"))]
+    assert!(plugins.contains("Plugins wired into the kernel"));
 
     let widgets = xtop()
         .args(["widget", "list"])
@@ -20,7 +26,7 @@ fn plugin_and_widget_list_read_the_kernel_wiring() {
     assert!(widgets.status.success());
     let widgets = String::from_utf8_lossy(&widgets.stdout);
     assert!(widgets.contains("default (base pack, always on)"));
-    assert!(widgets.contains("blocks"));
+    assert!(!widgets.contains("blocks"));
 }
 
 #[test]

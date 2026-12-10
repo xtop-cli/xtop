@@ -12,9 +12,9 @@
 <p>On Linux you can override the base directory with
 <code>$XDG_CONFIG_HOME</code>.</p>
 
-<p>The base <code>x</code> theme and <code>Dashboard</code> layout are
-written here on first run (or with <code>xtop --gen-config</code>). Every
-other theme or layout is downloaded from the official catalog with
+<p>The base <code>x</code> theme and <code>Base</code> layout are written
+here on first run (or with <code>xtop --gen-config</code>). Every other
+theme or layout is an addon downloaded from the official catalog with
 <code>xtop theme download</code>, <code>xtop layout download</code> or
 <code>xtop config download</code>. Downloads are recorded in
 <code>assets.json</code> with version, author, license and checksum
@@ -223,7 +223,7 @@ ecosystem-wide enums from <code>xtop-widget-api</code>:</p>
 <ul>
   <li><code>charset</code>: <code>braille</code> (default), <code>dot</code>, <code>block</code>, <code>half_block</code>, <code>bar</code> &mdash; chart markers used by history charts.</li>
   <li><code>borders</code>: <code>native</code> (default, classic single-line frame), <code>rounded</code>, <code>double</code>, <code>plain</code>, <code>ascii</code> (<code>plain</code>/<code>ascii</code> draw a pure ASCII <code>+-|</code> frame).</li>
-  <li><code>pack</code>: widget pack used for every widget without a per-widget override (<code>"default"</code> or <code>"blocks"</code> when compiled with the <code>widget-blocks</code> feature).</li>
+  <li><code>pack</code>: widget pack used for every widget without a per-widget override (<code>"default"</code> is the native <code>base</code> renderer; addon pack labels apply when their feature is compiled in).</li>
   <li><code>widgets</code>: map of widget-name overrides, each accepting <code>charset</code>, <code>borders</code> and <code>pack</code>.</li>
 </ul>
 

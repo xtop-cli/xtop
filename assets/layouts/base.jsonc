@@ -1,0 +1,5 @@
+{
+    // Base: the native sinf-backed interface shipped with the kernel
+    "name": "Base",
+    "root": { "widget": "base" }
+}

@@ -142,69 +142,13 @@ fn fullscreen_widget_name(w: FullScreenWidget) -> &'static str {
 }
 
 fn render_minimal(f: &mut Frame, state: &mut AppState, area: Rect) {
-    use ratatui::widgets::Gauge;
-
-    let bg = to_color(*state.current_theme.bg());
-
-    let chunks = Layout::vertical([
-        Constraint::Length(3),
-        Constraint::Length(2),
-        Constraint::Length(2),
-        Constraint::Min(0),
-    ])
-    .split(area);
-
+    // The minimal view is the native base widget over the whole area: it
+    // already has a compact 40x8 layout, so no header/cpu/memory fragments
+    // are needed. A plugin that registers `base` keeps precedence through
+    // `render_named`; the direct native render is the defensive fallback.
     let pw = plugin_widgets(state);
-    let header_options = current_widget_options(state, "header");
-    render_named(f, state, "header", chunks[0], &pw, header_options.as_ref());
-
-    let Some(snap) = state.snapshot_cache() else {
-        return;
-    };
-    let cpu_pct = snap.cpus.first().map(|c| c.usage).unwrap_or(0.0);
-    let cpu_text = format!(
-        "CPU: {:>3.0}%  |  Mem: {:.1}/{:.1}G ({:>3.0}%)",
-        cpu_pct,
-        snap.memory.used as f64 / 1073741824.0,
-        snap.memory.total as f64 / 1073741824.0,
-        snap.memory.percent,
-    );
-    let cpu_gauge = Gauge::default()
-        .gauge_style(
-            Style::default()
-                // Role slot 1 (alert red): CPU metrics (see docs/colors.md).
-                .fg(to_color(state.current_theme.palette[1]))
-                .bg(bg),
-        )
-        .percent(cpu_pct as u16)
-        .label(cpu_text);
-    f.render_widget(cpu_gauge, chunks[1]);
-
-    let mem_pct = snap.memory.percent as u16;
-    let mem_text = format!(
-        "Mem: {:.1}/{:.1}G ({:>3.0}%)",
-        snap.memory.used as f64 / 1073741824.0,
-        snap.memory.total as f64 / 1073741824.0,
-        snap.memory.percent,
-    );
-    let mem_gauge = Gauge::default()
-        .gauge_style(
-            Style::default()
-                // Role slot 2 (green): memory metrics (see docs/colors.md).
-                .fg(to_color(state.current_theme.palette[2]))
-                .bg(bg),
-        )
-        .percent(mem_pct)
-        .label(mem_text);
-    f.render_widget(mem_gauge, chunks[2]);
-
-    let processes_options = current_widget_options(state, "processes");
-    render_named(
-        f,
-        state,
-        "processes",
-        chunks[3],
-        &pw,
-        processes_options.as_ref(),
-    );
+    let options = current_widget_options(state, "base");
+    if !render_named(f, state, "base", area, &pw, options.as_ref()) {
+        crate::tui::base::render(f, state, area);
+    }
 }

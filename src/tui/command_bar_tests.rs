@@ -1,5 +1,6 @@
 //! Command bar and plugin-toggle interaction tests.
 
+use crate::bootstrap::base_layout_defs;
 use crate::core::config::keybinding::Action;
 use crate::core::config::Config;
 use crate::core::providers::sinf::SinfProvider;
@@ -7,7 +8,6 @@ use crate::core::state::{AppState, InputMode, PalettePage};
 use crate::core::theme::Theme;
 use crate::tui::input::handle_key;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use xtop_layout::default_layouts;
 
 fn state() -> AppState {
     let theme = Theme {
@@ -20,7 +20,7 @@ fn state() -> AppState {
         Box::new(SinfProvider::new()),
         vec![theme],
         Config::default(),
-        default_layouts(),
+        base_layout_defs(),
     )
 }
 

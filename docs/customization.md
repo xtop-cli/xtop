@@ -408,9 +408,10 @@ names fail with the list of installed themes and a download hint.</p>
 
 <h3 id="starter-layouts">Starter Layouts</h3>
 
-<p>Only the primary <code>Dashboard</code> layout is embedded in the binary. The
-other default layouts and the community layouts are catalog assets under
-<code>github.com/xtop-cli/layouts</code>. Install them with
+<p>Only the native <code>Base</code> layout (a single <code>base</code>
+widget drawn from sinf data) is embedded in the binary. The other default
+layouts, including <code>Dashboard</code>, and the community layouts are
+catalog assets under <code>github.com/xtop-cli/layouts</code>. Install them with
 <code>xtop layout download &lt;name&gt;</code> (or <code>xtop config download
 --all</code>); they land in the platform layouts directory (see <a
 href="#layout-location">Location</a>) with version, author and license
@@ -419,10 +420,10 @@ metadata. <code>xtop layout install &lt;name&gt;</code> is an alias for
 &lt;file&gt;</code>.</p>
 
 <p>A layout file whose <code>name</code> matches an installed layout <strong>overrides it</strong> (e.g.
-edit <code>dashboard.jsonc</code> to customize the Dashboard). Files with new names show up as
+edit <code>base.jsonc</code> to customize the embedded Base layout). Files with new names show up as
 extra layouts.</p>
 
-<p><strong>Mode layouts:</strong> <code>dashboard</code>, <code>vertical</code>, <code>horizontal</code>, <code>cpu_focus</code>, <code>memory_focus</code>, <code>network_focus</code>, <code>process_focus</code> — these seven map to the layout modes.</p>
+<p><strong>Mode layouts:</strong> <code>dashboard</code>, <code>vertical</code>, <code>horizontal</code>, <code>cpu_focus</code>, <code>memory_focus</code>, <code>network_focus</code>, <code>process_focus</code> — these seven are addon layouts that map to the layout modes.</p>
 
 <p><strong>Opt-in addon:</strong> <code>process_tree</code> (<code>Process Tree</code>) renders the processes widget as a parent/child tree with <code>└─</code>/<code>├─</code> connectors. It is not a default and is installed with <code>xtop layout download process_tree</code>.</p>
 
@@ -431,11 +432,12 @@ extra layouts.</p>
 <h3 id="cycling-order">Cycling Order</h3>
 
 <ol>
-  <li>Mode layouts (Dashboard → Vertical → Horizontal → CPU Focus → Memory Focus → Network Focus → Process Focus)</li>
+  <li>The embedded native <code>Base</code> layout</li>
+  <li>Installed mode layouts (Dashboard → Vertical → Horizontal → CPU Focus → Memory Focus → Network Focus → Process Focus)</li>
   <li>Preset extras (<code>Detail Dashboard</code> → <code>Detail Network</code> → <code>Detail Processes</code>)</li>
   <li>Any custom layout from the platform layouts directory with a new name (filesystem order)</li>
   <li>Custom files that reuse a built-in <code>name</code> override that built-in in place (no duplicates)</li>
-  <li>Wraps back to Dashboard</li>
+  <li>Wraps back to Base</li>
 </ol>
 
 <p>Press <kbd>l</kbd> to cycle forward through all available layouts.</p>
@@ -537,10 +539,10 @@ data. The layout format accepts it on widget nodes as an opaque passthrough
 <p>Widget packs are the installable unit of widget code: each pack is a
 separate crate (<code>xtop-widget-&lt;name&gt;</code>) that registers
 renderers by widget name against the <code>xtop-widget-api</code> contract.
-The kernel ships two packs out of the box — the base pack
-(<code>default</code>, always compiled in) and the <code>blocks</code> pack
-(gated behind the <code>widget-blocks</code> Cargo feature) — and lists them
-in a single compile-time catalog
+The kernel ships no widget pack crate: its only compiled-in pack is the
+internal <code>default</code> label for the native <code>base</code>
+renderer. Installed packs are addons gated by their own Cargo feature and
+listed in the compile-time catalog
 (<code>src/tui/layout/pack_table.rs</code>, one <code>(feature, label)</code>
 row per pack), which the render engine and <code>xtop widget list</code>
 share.</p>
@@ -592,7 +594,9 @@ widgets repo docs (<code>docs/authoring.md</code>, <code>docs/widgets.md</code>)
 
 <p>Besides compiled-in packs, xtop can host <strong>runtime widgets</strong>:
 code that is not compiled into the kernel and is loaded from the user config
-directory at startup. Two optional hosts exist, both off by default:</p>
+directory at startup. The WASM addon-widget host is part of the default
+build; the helper-process host is opt-in. The native <code>base</code>
+widget never uses WASM.</p>
 
 <table>
   <thead>
@@ -600,9 +604,9 @@ directory at startup. Two optional hosts exist, both off by default:</p>
   </thead>
   <tbody>
     <tr>
-      <td><code>plugin-wasm</code></td>
-      <td><code>.wasm</code> modules loaded with wasmi</td>
-      <td><code>wasm/</code> (override <code>XTOP_WASM_DIR</code>)</td>
+      <td><code>plugin-wasm</code> (default)</td>
+      <td>Widget addons with <code>kind = widget</code>, <code>protocol = wasm_v1</code></td>
+      <td><code>widget/&lt;id&gt;/</code>; legacy bare <code>wasm/</code> (override <code>XTOP_WASM_DIR</code>)</td>
       <td>In-process sandbox: fuel budget per call, 64&nbsp;MiB memory cap, no host imports except <code>host.log</code></td>
     </tr>
     <tr>
@@ -614,9 +618,12 @@ directory at startup. Two optional hosts exist, both off by default:</p>
   </tbody>
 </table>
 
-<p>Build with the hosts enabled:</p>
+<p>Install a widget addon with <code>xtop addon install --source</code> (a
+root <code>Cargo.toml</code> builds for
+<code>wasm32-unknown-unknown</code>) or <code>--binary</code>. Add the
+optional helper-process host with:</p>
 
-<pre><code>cargo build --release --features plugin-wasm,plugin-external</code></pre>
+<pre><code>cargo build --release --features plugin-external</code></pre>
 
 <p>Runtime widgets register through the plugin widget path, so they keep
 precedence over every pack and can replace any widget name. Layouts reference

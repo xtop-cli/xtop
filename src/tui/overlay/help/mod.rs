@@ -71,7 +71,8 @@ pub fn render(f: &mut Frame, state: &AppState, area: Rect) {
             Style::default().fg(accent).add_modifier(Modifier::BOLD),
         )]),
         Line::from(format!("    Current: {}", state.current_layout_name())),
-        Line::from("    Modes: Dashboard | Vertical | Horizontal | CPU Focus"),
+        Line::from("    Embedded: Base (native sinf interface)"),
+        Line::from("    Addon modes: Dashboard | Vertical | Horizontal | CPU Focus"),
         Line::from("    Memory Focus | Network Focus | Process Focus"),
         Line::from("    Presets: Detail Dashboard | Detail Network | Detail Processes"),
         Line::from(format!(

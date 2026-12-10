@@ -32,6 +32,11 @@ src/
   tui/                   run loop, input, rendering and terminal backends
 ```
 
+The TUI ships one native widget renderer, `src/tui/base/` (`base`), drawn
+directly from the sinf-backed `WidgetState` snapshot; only the `base` widget
+name is built in, and every other widget name comes from a runtime widget
+addon or plugin. It never uses WASM and does not link a widget pack.
+
 `src/bootstrap.rs` is the only module that names concrete providers,
 plugins, extensions and effects. `core` is frontend-agnostic and
 adapter-free. The audit enforces that `core` never references `cli`, `tui`
@@ -155,8 +160,10 @@ See [configuration.md](configuration.md) for the full schema.
 
 `core/theme` loads JSONC theme files and normalizes them for WCAG contrast.
 
-- Only the base `x` theme is embedded. The other eleven themes are external
-  catalog assets installed with `xtop theme download`.
+- Only the base `x` theme is embedded; a fresh base ships no other built-in
+  themes. The other eleven themes are external catalog assets installed with
+  `xtop theme download`, and themes users add to the config directory are
+  always kept.
 - Theme files carry an explicit background and foreground plus a 16-slot
   palette with fixed roles.
 - Contrast normalization happens in memory; user files are never rewritten.
@@ -167,24 +174,27 @@ See [configuration.md](configuration.md) for the full schema.
 ## Layouts
 
 Layout definitions come from the `xtop-layout` crate and the user config
-directory. Only the primary `Dashboard` layout is embedded; every other
-layout is a JSONC file in the user layouts directory, installed from the
-catalog with `xtop layout download`. `bootstrap::load_layout_defs`
-merges the base layout with the user files, with user layouts replacing
-built-ins by exact name.
+directory. Only one layout is embedded: `bootstrap::base_layout_defs` builds
+`Base`, whose root is the single native `base` widget node. Every other
+layout (including Dashboard and the Detail presets) is a JSONC file in the
+user layouts directory, installed from the catalog with `xtop layout
+download` or added by the user. `bootstrap::load_layout_defs` merges the
+embedded `Base` with those files, with user layouts replacing built-ins by
+exact name and the embedded layout always first/fallback.
 
 The layout model and parser are not part of the kernel core; rendering the
 tree is a TUI concern. `xtop layout check` uses the same parser without
-starting the TUI.
+starting the TUI. The native `base` renderer resolves through the internal
+pack catalog (`tui/layout/pack_table.rs`); other widget names stay
+unresolved until a widget addon or plugin provides them.
 
 ## External asset catalog
 
 `catalog.json` at the repository root lists every downloadable theme and
 layout. Entries carry `id`, display `name`, `category` (layouts), `version`,
-`author`, `license`, `file`, raw `url` and `sha256`. The base entries are
-marked with `base: true`. The kernel keeps only the base `x` theme and
-Dashboard layout embedded; everything else is fetched into the user config
-directory.
+`author`, `license`, `file`, raw `url` and `sha256`. The kernel keeps only
+the base `x` theme and the native `Base` layout embedded; catalog themes and
+layouts are addons fetched into the user config directory.
 
 `XTOP_CATALOG_URL` overrides the catalog source for mirrors, tests or local
 files. Downloaded metadata is recorded in `assets.json` next to
@@ -206,15 +216,84 @@ files. Downloaded metadata is recorded in `assets.json` next to
   termination.
 
 Compile-time plugins are registered behind feature flags in
-`src/bootstrap.rs`. Runtime widget hosts (WASM and helper processes) are
-optional features and are discovered in the user config directory.
+`src/bootstrap.rs`; none is enabled by default. Plugin-provided widgets keep
+precedence over every compiled pack, including the native `base` renderer.
+Widget addons are installed under `<config>/widget/<id>/` with a `wasm_v1`
+manifest and are loaded through the default WASM host; the native `base`
+renderer never goes through WASM. The optional helper-process host
+(`plugin-external`) is discovered separately in the user config directory.
+
+## Runtime addons
+
+`core/addons` is the first runtime addon system. The base build ships one
+layout (`Base`), one theme (`x`) and the native `base` widget; runtime
+addons (including widget addons that provide extra widget names) are
+installed on demand into the config root:
+
+```
+~/.config/xtop/{plugin,effect,widget,layout,theme,extension}/<id>/
+```
+
+Layout and theme keep their existing plural asset directories
+(`layouts/`, `themes/`). Every other kind uses the singular directory from
+`xtop-addon-api::AddonKind::dir_name()`.
+
+- `manifest.rs` reads `<addon>/manifest.json`, validates it with
+  `xtop-addon-api`, and resolves the entrypoint relative to the addon
+  directory. Missing, non-file or escaping entrypoints are rejected;
+  `process_json_v1` entrypoints must also be executable on unix, while
+  `wasm_v1` modules are validated as data files.
+- `discover.rs` lists installed addons per kind, sorts by id and skips
+  invalid directories with a warning on stderr.
+- `host.rs` implements `process_json_v1`: it spawns the entrypoint directly
+  (no shell and no arguments), keeps child stdin/stdout, reads one JSON
+  response per line on a reader thread, matches request ids with a
+  per-request timeout (5 s by default), kills and restarts the child after
+  failures, and shuts it down on `Drop`.
+- `plugin.rs` exposes `AddonPlugin`, which implements
+  `xtop_plugin_api::Plugin`. It maps manifest capabilities, sends `tick`
+  with `{unix_time, tick}`, forwards `execute` with `{action, params}` and
+  sends `shutdown` on disable. The process starts lazily on the first
+  request and restarts after a failure.
+- `install.rs`/`source.rs` install local paths, git URLs and precompiled
+  binaries. Git URLs are cloned with `--depth 1`; a `Cargo.toml` triggers
+  `cargo build --release` for process addons. A `kind = widget` +
+  `protocol = wasm_v1` source with a root `Cargo.toml` is built with
+  `cargo build --release --target wasm32-unknown-unknown` and the produced
+  `target/wasm32-unknown-unknown/release/*.wasm` module (preferring the
+  manifest entrypoint stem) becomes the installed entrypoint. Installs are
+  staged in a temporary directory, renamed into place and, on unix, chmod
+  `0755` only for `process_json_v1` entrypoints; WASM modules are stored as
+  data. `--binary` verifies the optional SHA-256 and accepts
+  `process_json_v1` or `wasm_v1` manifests.
+- `effect.rs` loads the installed effect addon whose manifest id matches
+  the persisted `effect` config key, sends `frame` requests on every
+  rendered frame and applies the returned `EffectPatch`. It uses a 200 ms
+  timeout, skips and logs a failing frame once, and retries lazily on later
+  frames. `frame.rs` converts a ratatui `Buffer` to `EffectFrame` and back,
+  mapping symbols, reset/indexed/RGB colors and the Bold, Dim, Italic,
+  Underlined, Reversed and CrossedOut modifiers.
+- `src/bootstrap.rs` discovers plugin-kind addons after the compile-time
+  registration and registers each `AddonPlugin`; failures are logged and do
+  not abort startup. It then scans widget-kind addons for `wasm_v1`
+  manifests, loads each entrypoint through `xtop_plugin_wasm::load_wasm`
+  and registers the result through the same plugin manager. Plugin-addon and
+  widget-addon loading stay independent. Effect addons are selected by the
+  TUI through the persisted `effect` key. Extension runtime hosting is still
+  pending.
+
+The TUI effect host works in both feature states: without the `effects`
+feature it loads only an installed effect addon; with `effects` enabled,
+`"fade"` stays the built-in compile-time effect and any other name loads the
+matching installed addon. Addon effects apply `EffectPatch` directly to the
+buffer and never import `xtop-effect-api`.
 
 ## Assets and composition root
 
 `core/assets` owns the external asset lifecycle:
 
-- `base.rs` embeds the `x` theme and `Dashboard` layout and creates them on
-  first run or with `--gen-config`.
+- `base.rs` embeds the `x` theme and the native `Base` layout and creates
+  them on first run or with `--gen-config`.
 - `catalog.rs` parses and validates `catalog.json`, including safe file
   names, versions, authors, licenses and SHA-256 fields.
 - `download.rs` fetches the catalog and assets (curl or local file),
@@ -268,25 +347,27 @@ frame sees the same snapshot.
 
 ## Feature flags
 
-Default:
+The base build (`default = ["plugin-wasm"]`) ships the native `base` widget,
+one embedded layout (`Base`), the embedded `x` theme and the WASM
+addon-widget reader. The base renderer itself is native and never executes
+WASM; `plugin-wasm` exists so widget addons can be installed and run without
+rebuilding the kernel. No widget pack crate is linked.
+
+Opt-in addons:
 
 ```
 plugin-samurai
 mcp-extension
-```
-
-Optional:
-
-```
-widget-blocks
 effects
-plugin-wasm
 plugin-external
 ```
 
-`cargo build --no-default-features` builds the pure core without the
-samurai plugin, the MCP extension, the blocks pack, effects or runtime
-widget hosts. The core data model and providers are always present.
+Plugins, the MCP extension, effects, the external helper-process host,
+widget packs and extra layouts/themes are addons (features, compiled pack
+installs or runtime addon directories); `plugin-external` is not enabled by
+default. `cargo build` includes the WASM addon-widget host, while
+`cargo build --no-default-features` produces the minimal base without it.
+The core data model and providers are always present.
 
 ## Data honesty and safety
 
@@ -317,6 +398,11 @@ the structural audit. The audit covers file size (warn above 250 lines, fail
 above 500), markers, re-exports, per-area line budgets, the
 `core`/`cli`/`tui` dependency direction, `plugins → state = 0`, concrete
 adapters in `core = 0` and OS api/cfg outside `platform/` trees = 0.
+
+Addon coverage uses committed fixtures for a source `process_json_v1`
+plugin, an effect `frame` patch and a `wasm_v1` widget module that is
+installed, loaded and executed. CI is green; the suite had 118 tests before
+the native-base changes.
 
 ## Related documentation
 

@@ -46,12 +46,15 @@
   <li>Battery monitoring (real probes on Linux, macOS and Windows)</li>
   <li>GPU monitoring through <code>sinf</code>, with Linux sysfs and <code>nvidia-smi</code> fallbacks</li>
   <li>Hardware inventory: BIOS/board/chassis, RAM modules, PCI/USB devices, sensors and displays</li>
-  <li>12 color themes, with the base theme embedded and the rest installable from the official catalog</li>
-  <li>Layout modes and Detail presets, with Dashboard embedded and the rest installable from the official catalog</li>
+  <li>Minimal base build: a native sinf-backed <code>base</code> widget, one embedded layout (<code>Base</code>) and the embedded <code>x</code> theme; widget packs, plugins, MCP, effects, extra layouts and themes are addons</li>
+  <li>12 color themes, with <code>x</code> embedded and the other eleven installable from the official catalog</li>
+  <li>Layout modes and Detail presets as addons, with the native <code>Base</code> layout embedded and the rest installable from the official catalog</li>
   <li>Full-screen mode for any widget</li>
   <li>Configurable alert thresholds</li>
   <li>Persistent configuration</li>
-  <li>Runtime widgets: sandboxed WASM modules or helper processes (Lua, Python, ...) via the opt-in <code>plugin-wasm</code> / <code>plugin-external</code> features</li>
+  <li>Native base view: the <code>base</code> widget draws header, CPU, memory/swap, network, disks and top processes directly from sinf data, with no widget pack compiled in</li>
+  <li>Runtime widgets: widget addons ship sandboxed WASM modules and run through the default <code>plugin-wasm</code> host; helper processes (Lua, Python, ...) stay behind the opt-in <code>plugin-external</code> feature</li>
+  <li>Runtime addons: install source or precompiled code under <code>~/.config/xtop/{plugin,effect,widget,layout,theme,extension}</code> with <code>xtop addon install --source</code> / <code>--binary</code>; plugin and effect addons run as processes, widget addons run as sandboxed WASM modules through the default <code>plugin-wasm</code> host, and the extension runtime is still pending</li>
   <li>Self-update through the detected installation medium: <code>xtop update</code></li>
   <li>Headless CLI monitoring: <code>status</code> (full or per-section, including routes/DNS), <code>processes</code>, <code>watch</code>, <code>hardware</code>, <code>connections</code>, <code>info</code> and <code>doctor</code> with JSON output</li>
   <li>Theme and layout management from the CLI (<code>xtop theme</code>, <code>xtop layout</code>, <code>--change-theme</code>, <code>--gen-config</code>), followed live by running instances</li>
@@ -136,7 +139,7 @@
 
 <pre><code>irm https://raw.githubusercontent.com/xtop-cli/xtop/main/install.ps1 | iex</code></pre>
 
-<p>macOS from source: <code>cargo install --git https://github.com/xtop-cli/xtop --all-features</code>.</p>
+<p>macOS from source: <code>cargo install --git https://github.com/xtop-cli/xtop</code> includes the native base and the WASM addon-widget host. Add <code>--all-features</code> for the addon plugins, MCP extension, effects and the external helper-process host. Widget packs, layouts and themes are installed as addons.</p>
 
 <h3>Build from Source</h3>
 

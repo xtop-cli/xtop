@@ -10,10 +10,12 @@
 //! - [`input`]          key mapping and mode dispatch
 //! - [`screen`]         top-level composition (fullscreen, minimal, layout)
 //! - [`layout`]         layout engine: rect split + widget pack resolution
+//! - [`base`]           native sinf-backed `base` widget (embedded)
 //! - [`effects`]        optional frame-effect host (feature `effects`)
 //! - [`overlay`]        kernel-owned UI chrome (help, command palette)
 
 mod actions;
+pub mod base;
 #[cfg(test)]
 mod command_bar_tests;
 pub mod effects;

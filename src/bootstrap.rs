@@ -5,13 +5,14 @@ use std::path::Path;
 #[cfg(any(feature = "plugin-wasm", feature = "plugin-external"))]
 use std::path::PathBuf;
 
+use crate::core::assets::BASE_LAYOUT_NAME;
 use crate::core::config;
 use crate::core::plugins::PluginManager;
 use crate::core::providers::sinf::SinfProvider;
 use crate::core::providers::CompositeProvider;
 use crate::core::state::AppState;
 use crate::core::theme::load_all_themes;
-use xtop_layout::{default_layouts, load_layouts_from_dir, merge_layouts, LayoutDef};
+use xtop_layout::{load_layouts_from_dir, merge_layouts, LayoutDef, LayoutNode};
 
 #[cfg(feature = "plugin-samurai")]
 use xtop_plugin_samurai::SamuraiPlugin;
@@ -23,7 +24,11 @@ pub(crate) fn build_plugin_manager(state: &mut AppState, cfg_dir: &Path) -> Plug
 
     // Register plugins behind feature flags.
     register_plugins(&mut mgr, state);
-    // Optional runtime widget hosts (external guests, not compiled in).
+    // Register runtime plugin addons found in <config>/plugin.
+    register_addon_plugins(&mut mgr, state);
+    // Register wasm_v1 widget addons found in <config>/widget.
+    register_addon_widgets(&mut mgr, state);
+    // Backward-compatible runtime widget hosts (bare module/descriptor dirs).
     register_wasm_widgets(&mut mgr, state, cfg_dir);
     register_external_widgets(&mut mgr, state, cfg_dir);
 
@@ -42,6 +47,62 @@ pub(crate) fn register_plugins(mgr: &mut PluginManager, state: &mut AppState) {
 /// No plugins selected at compile time.
 #[cfg(not(feature = "plugin-samurai"))]
 fn register_plugins(_mgr: &mut PluginManager, _state: &mut AppState) {}
+
+/// Register `process_json_v1` addons installed under the plugin kind.
+fn register_addon_plugins(mgr: &mut PluginManager, state: &mut AppState) {
+    for addon in crate::core::addons::list(xtop_addon_api::AddonKind::Plugin) {
+        match crate::core::addons::AddonPlugin::new(addon) {
+            Ok(plugin) => {
+                if let Err(error) = mgr.register(Box::new(plugin), state) {
+                    eprintln!("[xtop] failed to register addon plugin: {error}");
+                }
+            }
+            Err(error) => eprintln!("[xtop] failed to load addon plugin: {error}"),
+        }
+    }
+}
+
+/// Register `wasm_v1` widget addons installed under the widget kind.
+#[cfg(feature = "plugin-wasm")]
+fn register_addon_widgets(mgr: &mut PluginManager, state: &mut AppState) {
+    use xtop_addon_api::{AddonKind, AddonProtocol};
+
+    for addon in crate::core::addons::list(AddonKind::Widget) {
+        if addon.manifest.protocol != AddonProtocol::WasmV1 {
+            eprintln!(
+                "[xtop] widget addon '{}' uses {}; only wasm_v1 widgets are runnable",
+                addon.manifest.id,
+                addon.manifest.protocol.as_str()
+            );
+            continue;
+        }
+        let Some(entrypoint) = addon.entrypoint.as_deref() else {
+            eprintln!(
+                "[xtop] widget addon '{}' has no entrypoint",
+                addon.manifest.id
+            );
+            continue;
+        };
+        match xtop_plugin_wasm::load_wasm(entrypoint) {
+            Ok(plugin) => {
+                if let Err(error) = mgr.register(plugin, state) {
+                    eprintln!(
+                        "[xtop] failed to register widget addon '{}': {error}",
+                        addon.manifest.id
+                    );
+                }
+            }
+            Err(error) => eprintln!(
+                "[xtop] failed to load widget addon '{}' from {}: {error}",
+                addon.manifest.id,
+                entrypoint.display()
+            ),
+        }
+    }
+}
+
+#[cfg(not(feature = "plugin-wasm"))]
+fn register_addon_widgets(_mgr: &mut PluginManager, _state: &mut AppState) {}
 
 /// Widget directory under the config dir, overridable by an environment
 /// variable (used by both runtime widget hosts).
@@ -96,11 +157,24 @@ fn register_external_widgets(_mgr: &mut PluginManager, _state: &mut AppState, _c
 // CLI subcommands
 // ---------------------------------------------------------------------------
 
-/// Load the effective layouts: the embedded base Dashboard first, then the
-/// JSONC files in the user layouts directory (user files override by name).
+/// Load the effective layouts: the single embedded `Base` layout first, then
+/// the JSONC files in the user layouts directory (downloaded and user files
+/// override by name, with the embedded base always the fallback).
 pub fn load_layout_defs() -> Vec<LayoutDef> {
     let layouts_dir = config::config_dir().join("layouts");
-    merge_layouts(default_layouts(), load_layouts_from_dir(&layouts_dir))
+    merge_layouts(base_layout_defs(), load_layouts_from_dir(&layouts_dir))
+}
+
+/// The single built-in layout shipped by the base build: one native `base`
+/// widget node (sinf-backed, no widget pack required).
+pub(crate) fn base_layout_defs() -> Vec<LayoutDef> {
+    vec![LayoutDef {
+        name: BASE_LAYOUT_NAME.to_string(),
+        root: LayoutNode::Widget {
+            name: "base".to_string(),
+            options: None,
+        },
+    }]
 }
 
 /// Assemble a fully initialized `AppState` for a command run.
@@ -129,4 +203,23 @@ pub fn initialize_state(cfg_dir: &Path) -> anyhow::Result<AppState> {
     }
 
     Ok(state)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn base_layout_defs_keep_exactly_the_native_base_widget() {
+        let defs = base_layout_defs();
+        assert_eq!(defs.len(), 1);
+        assert_eq!(defs[0].name, "Base");
+        assert_eq!(
+            defs[0].root,
+            xtop_layout::LayoutNode::Widget {
+                name: "base".into(),
+                options: None,
+            }
+        );
+    }
 }

@@ -4,7 +4,7 @@
   "generated": "2026-11-20",
   "base": {
     "theme": "x",
-    "layout": "dashboard"
+    "layout": "base"
   },
   "themes": [
     {
@@ -154,6 +154,18 @@
       "base": false
     },
     {
+      "id": "base",
+      "name": "Base",
+      "category": "base",
+      "version": "1.0.0",
+      "author": "Xscriptor",
+      "license": "GPL-3.0-or-later",
+      "file": "base.jsonc",
+      "url": "https://raw.githubusercontent.com/xtop-cli/xtop/main/assets/layouts/base.jsonc",
+      "sha256": "d6669b1b742ce335794c095d39814f01ca11aa3ef1509695159ccfb73f42b9a0",
+      "base": true
+    },
+    {
       "id": "dashboard",
       "name": "Dashboard",
       "category": "mode",
@@ -163,7 +175,7 @@
       "file": "dashboard.jsonc",
       "url": "https://raw.githubusercontent.com/xtop-cli/layouts/main/layouts/default/dashboard.jsonc",
       "sha256": "544b0024a3d9631b549a4c59ab4b70d510ca1ce67155a844814dcdbaba2f89f9",
-      "base": true
+      "base": false
     },
     {
       "id": "detail_dashboard",

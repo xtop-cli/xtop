@@ -6,7 +6,7 @@ xtop --gen-config - create the base configuration files
 Usage:
   xtop --gen-config
 
-Creates config.json, themes/x.jsonc and layouts/dashboard.jsonc when they are
+Creates config.json, themes/x.jsonc and layouts/base.jsonc when they are
 missing. Existing files are left untouched.
 
 Options:
@@ -55,7 +55,7 @@ xtop config generate - create the base configuration files
 Usage:
   xtop config generate
 
-Creates config.json, themes/x.jsonc and layouts/dashboard.jsonc when they are
+Creates config.json, themes/x.jsonc and layouts/base.jsonc when they are
 missing. Existing files are left untouched.
 
 Options:

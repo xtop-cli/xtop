@@ -1,27 +1,25 @@
-//! Compile-time widget-pack catalog: one source of truth for the packs the
-//! render engine enumerates (see [`compiled_packs`]) and `xtop widget list`
-//! reports.
+//! Compile-time widget catalog: one source of truth for the packs the render
+//! engine enumerates (see [`compiled_packs`]) and `xtop widget list` reports.
 //!
-//! Every row pairs a Cargo `feature` with the pack `label` users write into
-//! `style.pack` / `style.widgets.<name>.pack`:
-//!
-//! - `feature == "default"` is the always-on base pack (`xtop-widgets`);
-//!   it is the fallback for every widget name that no other pack provides.
-//! - every other row is gated by the Cargo feature of the same name
-//!   (e.g. `widget-blocks` → `xtop-widget-blocks`); the pack is part of the
-//!   `packs` map only when that feature is enabled in the current build.
+//! The base pack is the kernel's native renderer: a single `base` widget
+//! drawn by [`crate::tui::base`] from the sinf snapshot. Optional rows pair a
+//! Cargo `feature` with a pack `label` users write into `style.pack` /
+//! `style.widgets.<name>.pack`; a row joins the `packs` map only when its
+//! feature is enabled. Widget addons and plugins provide every other name:
+//! plugins keep precedence over packs, and unresolved names are reported
+//! once per process by the render engine.
 //!
 //! `xtop widget install <repo|path>` appends locally installed packs here as
 //! a documented self-edit (the same workflow the plugin installer applies to
 //! the root `Cargo.toml`): one `PACK_TABLE` row directly above the table
 //! marker below and one cfg-gated match arm directly above the arm marker.
 //! Both markers are plain comments whose exact text also lives in
-//! `src/cli/commands/widget/install.rs` (the installer anchors on that text).
+//! `src/cli/dev/widget/install.rs` (the installer anchors on that text).
 //! Rows and arms are inert data until their feature is enabled, so
 //! installing never changes the default build.
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use xtop_widget_api::WidgetRenderer;
 
@@ -32,18 +30,15 @@ pub(crate) struct PackRow {
     pub(crate) label: &'static str,
 }
 
-/// Shipped packs in precedence order (the base pack first; it is the
-/// fallback for unknown pack choices and widget names).
+/// Shipped packs in precedence order (the native base pack first; it is the
+/// fallback for unknown pack choices). Every other row is an addon appended
+/// by `xtop widget install`.
 pub(crate) const PACK_TABLE: &[PackRow] = &[
     PackRow {
         feature: "default",
         label: "default",
     },
     // (xtop widget install appends installed-pack rows above this line.)
-    PackRow {
-        feature: "widget-blocks",
-        label: "blocks",
-    },
 ];
 
 /// One compiled-in widget pack: the label from [`PACK_TABLE`] plus the
@@ -54,8 +49,13 @@ pub(crate) struct Pack {
 }
 
 static BASE_PACK: OnceLock<HashMap<&'static str, WidgetRenderer>> = OnceLock::new();
-#[cfg(feature = "widget-blocks")]
-static BLOCKS_PACK: OnceLock<HashMap<&'static str, WidgetRenderer>> = OnceLock::new();
+
+/// Registry of the native base pack: exactly one widget, `base`.
+fn base_registry() -> HashMap<&'static str, WidgetRenderer> {
+    let mut renderers: HashMap<&'static str, WidgetRenderer> = HashMap::new();
+    renderers.insert("base", Arc::new(crate::tui::base::render));
+    renderers
+}
 
 /// The packs compiled into this binary, in [`PACK_TABLE`] order.
 ///
@@ -70,7 +70,7 @@ pub(crate) fn compiled_packs() -> &'static [Pack] {
             if row.feature == "default" {
                 v.push(Pack {
                     name: row.label,
-                    renderers: BASE_PACK.get_or_init(xtop_widgets::registry),
+                    renderers: BASE_PACK.get_or_init(base_registry),
                 });
             } else {
                 push_optional_pack(&mut v, row);
@@ -84,18 +84,10 @@ pub(crate) fn compiled_packs() -> &'static [Pack] {
 /// feature is compiled in.
 // The Vec is required by the cfg-gated `push` arms; with no optional pack
 // compiled in the parameter would otherwise be a needless-`Vec` lint.
-#[cfg_attr(
-    not(feature = "widget-blocks"),
-    allow(unused_variables, clippy::ptr_arg)
-)]
+#[allow(unused_variables, clippy::ptr_arg, clippy::match_single_binding)]
 fn push_optional_pack(v: &mut Vec<Pack>, row: &PackRow) {
     match row.feature {
         // (xtop widget install appends installed-pack arms above this line.)
-        #[cfg(feature = "widget-blocks")]
-        "widget-blocks" => v.push(Pack {
-            name: row.label,
-            renderers: BLOCKS_PACK.get_or_init(xtop_widget_blocks::registry),
-        }),
         _ => {}
     }
 }

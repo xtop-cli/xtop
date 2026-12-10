@@ -7,7 +7,7 @@ use std::path::Path;
 use crate::bootstrap::load_layout_defs;
 use crate::cli::help;
 use crate::core::assets::{
-    self, installed_by_name, AssetKind, BASE_AUTHOR, BASE_LICENSE, BASE_VERSION,
+    self, installed_by_name, AssetKind, BASE_AUTHOR, BASE_LAYOUT_NAME, BASE_LICENSE, BASE_VERSION,
 };
 use crate::core::config;
 
@@ -167,7 +167,8 @@ fn cmd_list() {
     );
     for def in load_layout_defs() {
         let installed = installed_by_name(AssetKind::Layout, &def.name);
-        let source = if def.name == "Dashboard" {
+        let base = def.name == BASE_LAYOUT_NAME;
+        let source = if base {
             "base"
         } else if installed.is_some() {
             "downloaded"
@@ -175,7 +176,6 @@ fn cmd_list() {
             "user"
         };
         let marker = if def.name == current { "*" } else { "" };
-        let base = def.name == "Dashboard";
         let version = installed
             .as_ref()
             .map(|a| a.version.as_str())
@@ -251,7 +251,7 @@ fn cmd_show(name: &str) -> anyhow::Result<()> {
         anyhow::bail!("unknown layout '{name}'; install it with 'xtop layout download \"{name}\"'");
     };
     let installed = installed_by_name(AssetKind::Layout, &def.name);
-    let source = if def.name == "Dashboard" {
+    let source = if def.name == BASE_LAYOUT_NAME {
         "base"
     } else if installed.is_some() {
         "downloaded"
@@ -297,15 +297,11 @@ fn layout_source(name: &str) -> Option<(std::path::PathBuf, String)> {
             }
         }
     }
-    if name == "Dashboard" {
-        for &(stem, source) in assets::base_layout_sources() {
-            if stem == "dashboard" {
-                return Some((
-                    std::path::PathBuf::from("<embedded dashboard>"),
-                    source.to_string(),
-                ));
-            }
-        }
+    if name == BASE_LAYOUT_NAME {
+        return Some((
+            std::path::PathBuf::from("<embedded base>"),
+            assets::base_layout_source().to_string(),
+        ));
     }
     None
 }
