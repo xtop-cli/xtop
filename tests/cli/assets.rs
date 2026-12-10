@@ -2,7 +2,9 @@
 
 use std::fs;
 
-use crate::support::{catalog_fixture, temp_dir, xtop};
+#[cfg(target_os = "linux")]
+use crate::support::catalog_fixture;
+use crate::support::{temp_dir, xtop};
 
 #[cfg(target_os = "linux")]
 #[test]

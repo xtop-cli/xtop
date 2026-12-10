@@ -52,13 +52,8 @@ pub(crate) fn install_binary(
     manifest
         .validate()
         .map_err(|error| anyhow::anyhow!(error))?;
-    match manifest.protocol {
-        AddonProtocol::ProcessJsonV1 | AddonProtocol::WasmV1 => {}
-        other => bail!(
-            "--binary requires a process_json_v1 or wasm_v1 manifest, got {}",
-            other.as_str()
-        ),
-    }
+    // Every protocol this crate knows is installable as a precompiled
+    // entrypoint; the manifest validation above rejects unknown kinds.
     let relative = manifest
         .entrypoint
         .as_deref()

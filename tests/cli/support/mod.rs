@@ -1,7 +1,9 @@
 //! Shared helpers for the CLI integration tests.
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
+#[cfg(target_os = "linux")]
+use std::path::Path;
 use std::process::{Command, Output};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -28,6 +30,7 @@ pub fn temp_dir(prefix: &str) -> PathBuf {
 
 /// Build a local catalog fixture (one theme, one layout) whose URLs point at
 /// files in `dir`. Returns the catalog path.
+#[cfg(target_os = "linux")]
 pub fn catalog_fixture(dir: &Path) -> PathBuf {
     use sha2::{Digest, Sha256};
 
