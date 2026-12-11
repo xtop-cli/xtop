@@ -3,9 +3,9 @@
 use std::collections::HashMap;
 
 use crate::cli::format::finite;
+use crate::core::plugin_contract::model::{ProcessDetails, ProcessInfo, SystemSnapshot};
 use crate::core::state::{select_processes, ProcessSortBy};
 use serde_json::{json, Value};
-use xtop_plugin_api::model::{ProcessDetails, ProcessInfo, SystemSnapshot};
 
 pub(crate) fn processes_value(
     snapshot: &SystemSnapshot,

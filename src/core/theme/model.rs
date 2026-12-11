@@ -123,16 +123,16 @@ impl<'de> Deserialize<'de> for Theme {
 
                 let mut palette = [[0u8; 3]; 16];
                 for (i, hex) in palette_str.iter().enumerate() {
-                    palette[i] = xtop_plugin_api::hex_to_rgb(hex);
+                    palette[i] = crate::core::plugin_contract::hex_to_rgb(hex);
                 }
 
                 // Legacy files (no explicit pair) anchor on slot 0 / slot 7.
                 let background = match background {
-                    Some(hex) => xtop_plugin_api::hex_to_rgb(&hex),
+                    Some(hex) => crate::core::plugin_contract::hex_to_rgb(&hex),
                     None => palette[0],
                 };
                 let foreground = match foreground {
-                    Some(hex) => xtop_plugin_api::hex_to_rgb(&hex),
+                    Some(hex) => crate::core::plugin_contract::hex_to_rgb(&hex),
                     None => palette[7],
                 };
 
@@ -154,5 +154,5 @@ impl<'de> Deserialize<'de> for Theme {
 }
 
 pub(crate) fn hex_to_rgb_pub(hex: &str) -> [u8; 3] {
-    xtop_plugin_api::hex_to_rgb(hex)
+    crate::core::plugin_contract::hex_to_rgb(hex)
 }

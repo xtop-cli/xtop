@@ -1,7 +1,7 @@
 //! Host identity, CPU model, load and uptime output.
 
 use crate::cli::format::format_uptime;
-use xtop_plugin_api::model::{SystemInfo, SystemSnapshot};
+use crate::core::plugin_contract::model::{SystemInfo, SystemSnapshot};
 
 pub(super) fn print_host(info: &SystemInfo) {
     println!("host: {}", empty_dash(&info.hostname));

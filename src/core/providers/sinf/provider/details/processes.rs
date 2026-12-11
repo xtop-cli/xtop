@@ -1,5 +1,5 @@
+use crate::core::plugin_contract::model::{ProcessDetails, ProcessInfo};
 use sinf::system::{Pid, Process, System};
-use xtop_plugin_api::model::{ProcessDetails, ProcessInfo};
 
 use super::common::MAX_OPEN_FILES_PER_PROCESS;
 

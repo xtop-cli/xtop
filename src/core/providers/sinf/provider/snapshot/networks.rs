@@ -1,7 +1,7 @@
 //! Network snapshot mapping.
 
 use super::super::SinfProvider;
-use xtop_plugin_api::model::NetworkInfo;
+use crate::core::plugin_contract::model::NetworkInfo;
 
 pub(super) fn networks(provider: &SinfProvider) -> Vec<NetworkInfo> {
     provider

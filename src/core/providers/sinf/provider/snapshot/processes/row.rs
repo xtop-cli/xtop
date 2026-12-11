@@ -1,8 +1,8 @@
 //! Process row mapping.
 
+use crate::core::plugin_contract::model::ProcessInfo;
 use crate::core::providers::sinf::platform::read_process_user_id;
 use sinf::system::{Pid, Process};
-use xtop_plugin_api::model::ProcessInfo;
 
 pub(super) fn row(pid: Pid, process: &Process, now: u64) -> ProcessInfo {
     let start = process.start_time();

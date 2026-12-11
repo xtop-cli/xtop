@@ -34,7 +34,7 @@ fn needs_mount_options(disks: &sinf::disk::Disks) -> bool {
     disks.iter().any(|disk| disk.mount_options().is_empty())
 }
 
-fn fallback_gpus() -> Vec<xtop_plugin_api::model::GpuInfo> {
+fn fallback_gpus() -> Vec<crate::core::plugin_contract::model::GpuInfo> {
     let mut gpus = read_gpu_info_nvidia_smi();
     if gpus.is_empty() {
         gpus.extend(read_gpu_info_from_sysfs());

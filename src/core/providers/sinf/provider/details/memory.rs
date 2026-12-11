@@ -1,5 +1,5 @@
+use crate::core::plugin_contract::model::{MemoryDetails, ZramInfo};
 use sinf::system::MemoryDetails as SinfMemoryDetails;
-use xtop_plugin_api::model::{MemoryDetails, ZramInfo};
 
 use super::common::optional_pressure;
 

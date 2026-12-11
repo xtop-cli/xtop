@@ -1,56 +1,35 @@
 //! Bootstrap: assemble the live application state for a command run.
 
 use std::fs;
-use std::path::Path;
-#[cfg(any(feature = "plugin-wasm", feature = "plugin-external"))]
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::core::assets::BASE_LAYOUT_NAME;
 use crate::core::config;
+use crate::core::layout::{load_layouts_from_dir, merge_layouts, LayoutDef, LayoutNode};
 use crate::core::plugins::PluginManager;
 use crate::core::providers::sinf::SinfProvider;
 use crate::core::providers::CompositeProvider;
 use crate::core::state::AppState;
 use crate::core::theme::load_all_themes;
-use xtop_layout::{load_layouts_from_dir, merge_layouts, LayoutDef, LayoutNode};
-
-#[cfg(feature = "plugin-samurai")]
-use xtop_plugin_samurai::SamuraiPlugin;
 
 pub(crate) fn build_plugin_manager(state: &mut AppState, cfg_dir: &Path) -> PluginManager {
     let plugins_dir = cfg_dir.join("plugins");
     fs::create_dir_all(&plugins_dir).ok();
     let mut mgr = PluginManager::new(plugins_dir);
 
-    // Register plugins behind feature flags.
-    register_plugins(&mut mgr, state);
     // Register runtime plugin addons found in <config>/plugin.
     register_addon_plugins(&mut mgr, state);
     // Register wasm_v1 widget addons found in <config>/widget.
     register_addon_widgets(&mut mgr, state);
-    // Backward-compatible runtime widget hosts (bare module/descriptor dirs).
+    // Backward-compatible bare `.wasm` discovery in <config>/wasm.
     register_wasm_widgets(&mut mgr, state, cfg_dir);
-    register_external_widgets(&mut mgr, state, cfg_dir);
 
     mgr
 }
 
-/// Register the optional compile-time plugins.
-#[cfg(feature = "plugin-samurai")]
-pub(crate) fn register_plugins(mgr: &mut PluginManager, state: &mut AppState) {
-    let plugin = Box::new(SamuraiPlugin::new());
-    if let Err(e) = mgr.register(plugin, state) {
-        eprintln!("[xtop] failed to load samurai plugin: {e}");
-    }
-}
-
-/// No plugins selected at compile time.
-#[cfg(not(feature = "plugin-samurai"))]
-fn register_plugins(_mgr: &mut PluginManager, _state: &mut AppState) {}
-
 /// Register `process_json_v1` addons installed under the plugin kind.
 fn register_addon_plugins(mgr: &mut PluginManager, state: &mut AppState) {
-    for addon in crate::core::addons::list(xtop_addon_api::AddonKind::Plugin) {
+    for addon in crate::core::addons::list(crate::core::addons::contract::AddonKind::Plugin) {
         match crate::core::addons::AddonPlugin::new(addon) {
             Ok(plugin) => {
                 if let Err(error) = mgr.register(Box::new(plugin), state) {
@@ -63,11 +42,14 @@ fn register_addon_plugins(mgr: &mut PluginManager, state: &mut AppState) {
 }
 
 /// Register `wasm_v1` widget addons installed under the widget kind.
-#[cfg(feature = "plugin-wasm")]
 fn register_addon_widgets(mgr: &mut PluginManager, state: &mut AppState) {
-    use xtop_addon_api::{AddonKind, AddonProtocol};
+    use crate::core::addons::contract::{AddonKind, AddonProtocol};
 
-    for addon in crate::core::addons::list(AddonKind::Widget) {
+    let widgets = crate::core::addons::list(AddonKind::Widget);
+    if widgets.is_empty() || !crate::core::addons::wasm::host_available() {
+        return;
+    }
+    for addon in widgets {
         if addon.manifest.protocol != AddonProtocol::WasmV1 {
             eprintln!(
                 "[xtop] widget addon '{}' uses {}; only wasm_v1 widgets are runnable",
@@ -83,7 +65,7 @@ fn register_addon_widgets(mgr: &mut PluginManager, state: &mut AppState) {
             );
             continue;
         };
-        match xtop_plugin_wasm::load_wasm(entrypoint) {
+        match crate::core::addons::wasm::load_wasm(entrypoint) {
             Ok(plugin) => {
                 if let Err(error) = mgr.register(plugin, state) {
                     eprintln!(
@@ -101,12 +83,8 @@ fn register_addon_widgets(mgr: &mut PluginManager, state: &mut AppState) {
     }
 }
 
-#[cfg(not(feature = "plugin-wasm"))]
-fn register_addon_widgets(_mgr: &mut PluginManager, _state: &mut AppState) {}
-
 /// Widget directory under the config dir, overridable by an environment
-/// variable (used by both runtime widget hosts).
-#[cfg(any(feature = "plugin-wasm", feature = "plugin-external"))]
+/// variable.
 fn runtime_widget_dir(cfg_dir: &Path, env: &str, name: &str) -> PathBuf {
     std::env::var_os(env)
         .map(PathBuf::from)
@@ -114,44 +92,18 @@ fn runtime_widget_dir(cfg_dir: &Path, env: &str, name: &str) -> PathBuf {
 }
 
 /// Register WASM widgets discovered in the user config dir (`wasm/`).
-#[cfg(feature = "plugin-wasm")]
 pub(crate) fn register_wasm_widgets(mgr: &mut PluginManager, state: &mut AppState, cfg_dir: &Path) {
     let dir = runtime_widget_dir(
         cfg_dir,
-        xtop_plugin_wasm::DIR_ENV,
-        xtop_plugin_wasm::DIR_NAME,
+        crate::core::addons::wasm::DIR_ENV,
+        crate::core::addons::wasm::DIR_NAME,
     );
-    for plugin in xtop_plugin_wasm::discover(&dir) {
+    for plugin in crate::core::addons::wasm::discover(&dir) {
         if let Err(e) = mgr.register(plugin, state) {
             eprintln!("[xtop] failed to register wasm widget: {e}");
         }
     }
 }
-
-#[cfg(not(feature = "plugin-wasm"))]
-fn register_wasm_widgets(_mgr: &mut PluginManager, _state: &mut AppState, _cfg_dir: &Path) {}
-
-/// Register helper-process widgets discovered in `external/`.
-#[cfg(feature = "plugin-external")]
-pub(crate) fn register_external_widgets(
-    mgr: &mut PluginManager,
-    state: &mut AppState,
-    cfg_dir: &Path,
-) {
-    let dir = runtime_widget_dir(
-        cfg_dir,
-        xtop_plugin_external::DIR_ENV,
-        xtop_plugin_external::DIR_NAME,
-    );
-    for plugin in xtop_plugin_external::discover(&dir) {
-        if let Err(e) = mgr.register(plugin, state) {
-            eprintln!("[xtop] failed to register external widget: {e}");
-        }
-    }
-}
-
-#[cfg(not(feature = "plugin-external"))]
-fn register_external_widgets(_mgr: &mut PluginManager, _state: &mut AppState, _cfg_dir: &Path) {}
 
 // ---------------------------------------------------------------------------
 // CLI subcommands
@@ -187,7 +139,8 @@ pub fn initialize_state(cfg_dir: &Path) -> anyhow::Result<AppState> {
     let cfg = config::load_config();
 
     // Layouts: embedded defaults first; user files from the config dir then
-    // override defaults by name (user wins) — see `xtop_layout::merge_layouts`.
+    // override defaults by name (user wins) — see
+    // `crate::core::layout::merge_layouts`.
     let layout_defs = load_layout_defs();
 
     let mut state = AppState::new(Box::new(composite), themes, cfg, layout_defs);
@@ -216,7 +169,7 @@ mod tests {
         assert_eq!(defs[0].name, "Base");
         assert_eq!(
             defs[0].root,
-            xtop_layout::LayoutNode::Widget {
+            LayoutNode::Widget {
                 name: "base".into(),
                 options: None,
             }

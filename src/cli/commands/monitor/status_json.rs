@@ -1,8 +1,10 @@
 //! JSON encoding for one `xtop status` snapshot.
 
 use crate::cli::format::finite;
+use crate::core::plugin_contract::model::{
+    MemoryDetails, PressureSample, SystemInfo, SystemSnapshot,
+};
 use serde_json::{json, Value};
-use xtop_plugin_api::model::{MemoryDetails, PressureSample, SystemInfo, SystemSnapshot};
 
 use super::report::average_cpu;
 
@@ -183,7 +185,7 @@ fn pressure_value(pressure: PressureSample) -> Value {
     })
 }
 
-fn disk_health_value(health: &xtop_plugin_api::model::DiskHealthInfo) -> Value {
+fn disk_health_value(health: &crate::core::plugin_contract::model::DiskHealthInfo) -> Value {
     json!({
         "healthy": health.healthy,
         "temperature_c": health.temperature_c,

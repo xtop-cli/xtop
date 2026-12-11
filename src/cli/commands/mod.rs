@@ -11,7 +11,6 @@ pub mod connections;
 mod download;
 pub mod hardware;
 pub mod layout;
-pub mod mcp;
 mod monitor;
 pub mod processes;
 pub mod status;

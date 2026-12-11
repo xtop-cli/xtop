@@ -1,7 +1,7 @@
 //! Network interfaces, routes and DNS output.
 
 use crate::cli::format::format_bytes;
-use xtop_plugin_api::model::SystemSnapshot;
+use crate::core::plugin_contract::model::SystemSnapshot;
 
 pub(super) fn print_networks(snapshot: &SystemSnapshot) {
     if snapshot.networks.is_empty() {

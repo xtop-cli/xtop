@@ -1,18 +1,5 @@
 //! Monitoring, diagnostics and shell-integration help text.
 
-pub(crate) const MCP: &str = "\
-xtop mcp - run the MCP server over stdio
-
-Usage:
-  xtop mcp
-
-Starts the MCP extension so AI agents can call the samurai plugin tools.
-Requires the opt-in plugin-samurai and mcp-extension addon features (not in
-the base build).
-
-Options:
-  -h, --help    Show this help and exit";
-
 pub(crate) const STATUS: &str = "\
 xtop status - print a snapshot or one section
 

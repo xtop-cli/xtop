@@ -156,7 +156,7 @@ the repository, builds in release mode and installs the binary to
 # Install only dependencies (Rust, build tools)
 ./install.sh --install-deps
 
-# Add the optional external helper-process widget host
+# Accepted for compatibility; runtime widget hosts are built in
 ./install.sh --with-runtime-widgets
 
 # Show help
@@ -173,13 +173,12 @@ the repository, builds in release mode and installs the binary to
 
 <h3>macOS and other platforms</h3>
 
-<pre><code>cargo install --git https://github.com/xtop-cli/xtop --all-features</code></pre>
+<pre><code>cargo install --git https://github.com/xtop-cli/xtop</code></pre>
 
 <p>The binary lands in <code>~/.cargo/bin</code>; make sure it is on your
-PATH. The default build includes the native base and the WASM addon-widget
-host; <code>--all-features</code> additionally enables the Samurai plugin,
-the MCP extension, the effects module and the external helper-process widget
-host.</p>
+PATH. The build includes the native base, the WASM addon-widget host and the
+runtime addon host. Plugins, effects and extra widgets are installed as
+runtime addons.</p>
 
 <h3>From a clone</h3>
 

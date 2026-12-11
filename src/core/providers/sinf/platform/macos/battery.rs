@@ -6,7 +6,7 @@
 
 use std::process::Command;
 
-use xtop_plugin_api::model::BatteryInfo;
+use crate::core::plugin_contract::model::BatteryInfo;
 
 /// Battery state reported by `pmset`, mapped to the model contract used by
 /// the battery widget (`"Charging"`/`"Discharging"` enable time readouts).

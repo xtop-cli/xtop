@@ -8,9 +8,9 @@
 pub mod app;
 #[cfg(test)]
 mod app_tests;
-mod extension_host;
 pub mod history;
 mod host;
+pub(crate) mod palette;
 mod persist;
 mod proc_history;
 mod process_query;

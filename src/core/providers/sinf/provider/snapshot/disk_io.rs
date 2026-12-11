@@ -1,7 +1,7 @@
 //! Disk I/O snapshot mapping.
 
 use super::super::SinfProvider;
-use xtop_plugin_api::model::DiskIOInfo;
+use crate::core::plugin_contract::model::DiskIOInfo;
 
 impl SinfProvider {
     pub(crate) fn disk_io_inner(&self) -> Vec<DiskIOInfo> {

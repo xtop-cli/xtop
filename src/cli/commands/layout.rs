@@ -10,6 +10,7 @@ use crate::core::assets::{
     self, installed_by_name, AssetKind, BASE_AUTHOR, BASE_LAYOUT_NAME, BASE_LICENSE, BASE_VERSION,
 };
 use crate::core::config;
+use crate::core::layout::{layout_mode_for_name, parse_layout, parse_layout_err};
 
 use super::download;
 
@@ -136,7 +137,7 @@ fn set_layout(name: &str) -> anyhow::Result<()> {
 
     let mut cfg = config::load_config();
     cfg.layout_name = def.name.clone();
-    cfg.layout_mode = xtop_layout::layout_mode_for_name(&def.name, cfg.layout_mode);
+    cfg.layout_mode = layout_mode_for_name(&def.name, cfg.layout_mode);
     config::save_config(&cfg).map_err(|e| anyhow::anyhow!("failed to save config: {e}"))?;
     println!("Layout set to '{}'.", def.name);
     println!("Running xtop instances pick it up on the next tick.");
@@ -232,7 +233,7 @@ fn cmd_available() -> anyhow::Result<()> {
 fn cmd_check(path: &Path) -> anyhow::Result<()> {
     let data = fs::read_to_string(path)
         .map_err(|e| anyhow::anyhow!("cannot read {}: {e}", path.display()))?;
-    match xtop_layout::parse_layout_err(&data) {
+    match parse_layout_err(&data) {
         Ok(def) => {
             println!("OK  {} -> layout \"{}\" is valid", path.display(), def.name);
             Ok(())
@@ -289,7 +290,7 @@ fn layout_source(name: &str) -> Option<(std::path::PathBuf, String)> {
             let Ok(source) = fs::read_to_string(&path) else {
                 continue;
             };
-            if xtop_layout::parse_layout(&source)
+            if parse_layout(&source)
                 .map(|layout| layout.name == name)
                 .unwrap_or(false)
             {

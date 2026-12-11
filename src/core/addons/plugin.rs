@@ -3,9 +3,11 @@
 use std::fmt;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use super::contract::{AddonManifest, AddonProtocol};
+use crate::core::plugin_contract::{
+    Plugin, PluginCapability, PluginContext, PluginError, PluginManifest,
+};
 use serde_json::{json, Value};
-use xtop_addon_api::{AddonManifest, AddonProtocol};
-use xtop_plugin_api::{Plugin, PluginCapability, PluginContext, PluginError, PluginManifest};
 
 use crate::core::addons::host::ProcessHost;
 use crate::core::addons::manifest::InstalledAddon;

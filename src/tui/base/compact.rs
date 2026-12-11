@@ -1,10 +1,10 @@
 //! Compact view (40x8 floor): one clipped line per section.
 
+use crate::core::plugin_contract::model::SystemSnapshot;
+use crate::core::render::WidgetState;
 use ratatui::prelude::*;
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
-use xtop_plugin_api::model::SystemSnapshot;
-use xtop_widget_api::WidgetState;
 
 use super::format::{average_usage, format_uptime, human, memory_line, process_lines, rate};
 use super::Palette;

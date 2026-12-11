@@ -1,5 +1,5 @@
+use crate::core::plugin_contract::model::{DiskDetails, DiskHealthInfo};
 use sinf::disk::Disks;
-use xtop_plugin_api::model::{DiskDetails, DiskHealthInfo};
 
 use super::disks::{inode_fields, map_health, map_partition};
 

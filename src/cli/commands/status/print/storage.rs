@@ -1,7 +1,7 @@
 //! Disk mounts and disk I/O output.
 
 use crate::cli::format::format_bytes;
-use xtop_plugin_api::model::SystemSnapshot;
+use crate::core::plugin_contract::model::SystemSnapshot;
 
 pub(super) fn print_disks(snapshot: &SystemSnapshot) {
     if snapshot.disks.is_empty() {

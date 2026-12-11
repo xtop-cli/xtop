@@ -1,12 +1,11 @@
-//! Frame-effect host for builds without the `effects` feature.
+//! Frame-effect host for installed effect addons.
 //!
-//! Addon effects need no `xtop-effect-api` dependency: an installed process
-//! addon receives the rendered frame and returns an `EffectPatch` that is
-//! applied directly to the ratatui buffer.
+//! An installed process addon receives the rendered frame and returns an
+//! `EffectPatch` that is applied directly to the ratatui buffer.
 
 use crate::core::addons::AddonEffect;
 
-/// Frame-effect host for builds without the `effects` feature.
+/// Frame-effect host.
 pub struct EffectHost {
     addon: Option<AddonEffect>,
 }
@@ -19,6 +18,11 @@ impl EffectHost {
                 .filter(|name| !name.is_empty())
                 .and_then(AddonEffect::load),
         }
+    }
+
+    /// Id of the active effect, if any.
+    pub fn name(&self) -> Option<&str> {
+        self.addon.as_ref().map(|addon| addon.id())
     }
 
     /// Apply the active addon effect; no-op when idle.

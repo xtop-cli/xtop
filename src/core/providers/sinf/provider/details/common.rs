@@ -1,5 +1,5 @@
+use crate::core::plugin_contract::model::PressureSample;
 use sinf::system::Pressure;
-use xtop_plugin_api::model::PressureSample;
 
 /// Processes (sorted by CPU, descending) that get scalar extended details.
 pub(crate) const MAX_DETAILED_PROCESSES: usize = 50;

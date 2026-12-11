@@ -10,8 +10,8 @@ mod processes;
 
 use super::details;
 use super::SinfProvider;
+use crate::core::plugin_contract::model::*;
 use sinf::system::System;
-use xtop_plugin_api::model::*;
 
 impl SinfProvider {
     pub(super) fn build_snapshot(&self) -> SystemSnapshot {

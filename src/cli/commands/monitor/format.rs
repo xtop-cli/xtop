@@ -1,8 +1,8 @@
 //! Human-readable process table rendering.
 
 use crate::cli::format::format_bytes;
+use crate::core::plugin_contract::model::SystemSnapshot;
 use crate::core::state::ProcessSortBy;
-use xtop_plugin_api::model::SystemSnapshot;
 
 use crate::core::state::select_processes;
 

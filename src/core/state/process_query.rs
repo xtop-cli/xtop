@@ -1,7 +1,7 @@
 //! Shared process filtering, sorting and limiting for TUI and CLI.
 
+use crate::core::plugin_contract::model::{ProcessInfo, SystemSnapshot};
 use crate::core::state::ProcessSortBy;
-use xtop_plugin_api::model::{ProcessInfo, SystemSnapshot};
 
 pub fn select_processes<'a>(
     snapshot: &'a SystemSnapshot,

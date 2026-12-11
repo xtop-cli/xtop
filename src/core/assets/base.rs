@@ -43,7 +43,7 @@ pub fn layouts_dir() -> PathBuf {
 /// Seed the embedded base assets without printing or failing.
 ///
 /// Files are created only when missing; user edits are never overwritten.
-/// This is the automatic first-run path used by the TUI and MCP commands.
+/// This is the automatic first-run path used by the TUI and CLI commands.
 pub fn ensure_default_assets() {
     let _ = seed_base_assets();
 }
@@ -138,12 +138,12 @@ mod tests {
         let layouts = base_layout_sources();
         assert_eq!(layouts.len(), 1);
         assert_eq!(layouts[0].0, BASE_LAYOUT_STEM);
-        let parsed = xtop_layout::parse_layout(base_layout_source())
+        let parsed = crate::core::layout::parse_layout(base_layout_source())
             .expect("embedded base layout must parse");
         assert_eq!(parsed.name, BASE_LAYOUT_NAME);
         assert_eq!(
             parsed.root,
-            xtop_layout::LayoutNode::Widget {
+            crate::core::layout::LayoutNode::Widget {
                 name: "base".into(),
                 options: None,
             }

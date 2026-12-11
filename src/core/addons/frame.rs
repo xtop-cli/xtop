@@ -1,8 +1,8 @@
 //! Convert ratatui buffers to effect frames and apply effect patches.
 
+use super::contract::{EffectCell, EffectColor, EffectFrame, EffectPatch};
 use ratatui::buffer::Buffer;
 use ratatui::style::{Color, Modifier};
-use xtop_addon_api::{EffectCell, EffectColor, EffectFrame, EffectPatch};
 
 const MODIFIERS: [(Modifier, &str); 6] = [
     (Modifier::BOLD, "Bold"),

@@ -1,13 +1,13 @@
 //! Native `base` widget: the sinf-backed interface shipped by the kernel.
-//! It draws from [`xtop_widget_api::WidgetState`] only (snapshot, theme,
+//! It draws from [`crate::core::render::WidgetState`] only (snapshot, theme,
 //! history), never the optional widget packs. Below 60x20 it switches to a
 //! compact one-line-per-section view readable down to the 40x8 floor.
 
+use crate::core::render::glyph::{border_for, to_color};
+use crate::core::render::WidgetState;
 use ratatui::prelude::*;
 use ratatui::widgets::{Block, Borders, Paragraph};
 use ratatui::Frame;
-use xtop_widget_api::glyph::{border_for, to_color};
-use xtop_widget_api::WidgetState;
 
 mod compact;
 mod cpu;

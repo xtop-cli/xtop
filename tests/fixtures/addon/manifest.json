@@ -7,5 +7,13 @@
   "protocol": "process_json_v1",
   "entrypoint": "entrypoint.sh",
   "description": "Local test addon",
-  "capabilities": ["ReadSystemInfo"]
+  "capabilities": [
+    "ReadSystemInfo"
+  ],
+  "actions": [
+    {
+      "name": "ping",
+      "description": "Health check"
+    }
+  ]
 }

@@ -35,7 +35,12 @@ pub(crate) fn info_command(args: &[String]) -> anyhow::Result<()> {
             std::env::consts::OS,
             std::env::consts::ARCH
         );
-        println!("features: {}", enabled_features().join(", "));
+        let features = enabled_features();
+        if features.is_empty() {
+            println!("features: none (base build)");
+        } else {
+            println!("features: {}", features.join(", "));
+        }
         println!("config:    {}", config::config_dir().display());
         println!("themes:    {}", assets::themes_dir().display());
         println!("layouts:   {}", assets::layouts_dir().display());
@@ -144,23 +149,7 @@ fn info_value() -> Value {
 }
 
 fn enabled_features() -> Vec<&'static str> {
-    let mut features = Vec::new();
-    if cfg!(feature = "plugin-samurai") {
-        features.push("plugin-samurai");
-    }
-    if cfg!(feature = "mcp-extension") {
-        features.push("mcp-extension");
-    }
-    if cfg!(feature = "effects") {
-        features.push("effects");
-    }
-    if cfg!(feature = "plugin-wasm") {
-        features.push("plugin-wasm");
-    }
-    if cfg!(feature = "plugin-external") {
-        features.push("plugin-external");
-    }
-    features
+    Vec::new()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

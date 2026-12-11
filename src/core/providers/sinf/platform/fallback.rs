@@ -2,8 +2,8 @@
 //!
 //! Only sinf data is available; batteries and GPU fallbacks stay empty.
 
+use crate::core::plugin_contract::model::{BatteryInfo, GpuInfo};
 use std::collections::HashMap;
-use xtop_plugin_api::model::{BatteryInfo, GpuInfo};
 
 pub fn read_batteries() -> Vec<BatteryInfo> {
     Vec::new()

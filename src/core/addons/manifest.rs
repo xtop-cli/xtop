@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
-use xtop_addon_api::{AddonManifest, AddonProtocol};
+use super::contract::{AddonManifest, AddonProtocol};
 
 use crate::core::addons::platform;
 

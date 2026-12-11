@@ -51,6 +51,10 @@ pub(crate) fn handle_key(state: &mut AppState, key: KeyEvent) {
                 state.quit();
                 return;
             }
+            if key.code == KeyCode::Esc && state.preview_widget.take().is_some() {
+                state.dismiss_notice();
+                return;
+            }
             // Direct command-bar shortcuts work regardless of config and
             // replace the old `/` process search.
             if key_str == "ctrl+p" || key_str == "/" {
@@ -120,12 +124,7 @@ pub(crate) fn handle_key(state: &mut AppState, key: KeyEvent) {
             }
             match key.code {
                 KeyCode::Enter => {
-                    if let Some(action) = state.palette_selected_action() {
-                        state.execute_action(&action);
-                        if action.persists() {
-                            save_config(state);
-                        }
-                    }
+                    state.activate_palette_selection();
                 }
                 KeyCode::Down => {
                     state.palette_select_next();
@@ -139,12 +138,33 @@ pub(crate) fn handle_key(state: &mut AppState, key: KeyEvent) {
                 }
                 KeyCode::Backspace => {
                     if state.palette.query.is_empty() && !is_main {
-                        state.palette_navigate_to(PalettePage::Main);
+                        let back = if state.palette.page == PalettePage::AddonActions {
+                            PalettePage::Addons
+                        } else {
+                            PalettePage::Main
+                        };
+                        state.palette_navigate_to(back);
                     } else {
                         state.palette.query.pop();
                         state.palette_filter();
                     }
                 }
+                _ => {}
+            }
+        }
+        InputMode::AddonAction => {
+            if ctrl_c || key.code == KeyCode::Esc {
+                state.addon_input.clear();
+                state.addon_target = None;
+                state.input_mode = InputMode::Normal;
+                return;
+            }
+            match key.code {
+                KeyCode::Enter => state.submit_addon_input(),
+                KeyCode::Backspace => {
+                    state.addon_input.pop();
+                }
+                KeyCode::Char(c) => state.addon_input.push(c),
                 _ => {}
             }
         }

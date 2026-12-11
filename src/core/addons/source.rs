@@ -4,8 +4,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use super::contract::{AddonKind, AddonManifest, AddonProtocol};
 use anyhow::{bail, Context, Result};
-use xtop_addon_api::{AddonKind, AddonManifest, AddonProtocol};
 
 use super::install::{self, temp_path};
 

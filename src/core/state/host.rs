@@ -1,10 +1,13 @@
-//! Kernel-side implementation of the plugin host contract (`xtop-plugin-api`).
+//! Kernel-side implementation of the plugin host contract
+//! (`core::plugin_contract`).
 //!
 //! The live [`AppState`] is what plugins see through [`HostState`], so plugin
 //! code never depends on kernel types.
 
 use super::AppState;
-use xtop_plugin_api::{AlertThresholds, HostState, RuntimeConfig, SystemInfo, SystemSnapshot};
+use crate::core::plugin_contract::{
+    AlertThresholds, HostState, RuntimeConfig, SystemInfo, SystemSnapshot,
+};
 
 impl HostState for AppState {
     fn snapshot(&self) -> SystemSnapshot {

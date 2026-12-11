@@ -1,5 +1,5 @@
+use crate::core::plugin_contract::model::ProcessInfo;
 use sinf::system::{Pid, System};
-use xtop_plugin_api::model::ProcessInfo;
 
 use super::super::processes::collect_process_details;
 

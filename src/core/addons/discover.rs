@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use xtop_addon_api::AddonKind;
+use super::contract::AddonKind;
 
 use crate::core::addons::manifest;
 use crate::core::addons::paths;
@@ -37,4 +37,14 @@ pub(crate) fn list(kind: AddonKind) -> Vec<InstalledAddon> {
     }
     addons.sort_by(|a, b| a.manifest.id.cmp(&b.manifest.id));
     addons
+}
+
+/// Find an installed executable addon by id, searching every runtime kind.
+pub(crate) fn find(id: &str) -> Option<InstalledAddon> {
+    for kind in paths::EXECUTABLE {
+        if let Some(addon) = list(kind).into_iter().find(|addon| addon.manifest.id == id) {
+            return Some(addon);
+        }
+    }
+    None
 }

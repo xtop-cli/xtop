@@ -44,7 +44,6 @@ Commands:
   config                  Manage configuration and paths
   plugin                  Manage compiled plugins
   widget                  Manage compiled widget packs
-  mcp                     Run the MCP server over stdio
 
 Global options:
   --change-theme <theme>  Change the active theme and persist it

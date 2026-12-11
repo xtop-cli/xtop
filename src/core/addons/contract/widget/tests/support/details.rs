@@ -1,0 +1,107 @@
+use crate::core::addons::contract::widget::{
+    Details, DiskDetails, DiskHealth, MemoryDetails, NetworkDetails, Partition, PressureSample,
+    ProcessDetails, Route, Wireless, ZramInfo,
+};
+
+/// Details portion of the golden state.
+pub fn details() -> Details {
+    Details {
+        memory: Some(MemoryDetails {
+            buffers: 100,
+            cached: 200,
+            shared: 300,
+            slab_reclaimable: 400,
+            cpu_pressure: Some(PressureSample {
+                avg10: 0.1,
+                avg60: 0.2,
+                avg300: 0.3,
+            }),
+            memory_pressure: Some(PressureSample {
+                avg10: 1.1,
+                avg60: 1.2,
+                avg300: 1.3,
+            }),
+            io_pressure: Some(PressureSample {
+                avg10: 2.1,
+                avg60: 2.2,
+                avg300: 2.3,
+            }),
+            zram: vec![ZramInfo {
+                name: "zram0".to_string(),
+                disk_size: 4096,
+                orig_data_size: 2048,
+                compr_data_size: 1024,
+                mem_used: 512,
+                algorithm: Some("zstd".to_string()),
+            }],
+            numa_nodes: 1,
+        }),
+        disks: vec![DiskDetails {
+            mount_point: "/".to_string(),
+            kind: "physical".to_string(),
+            inodes_total: Some(1_000_000),
+            inodes_free: Some(400_000),
+            inodes_percent: Some(60.0),
+            health: Some(DiskHealth {
+                healthy: Some(true),
+                temperature_c: Some(40.0),
+                wear_level_percent: Some(3.0),
+                power_on_hours: Some(1000),
+                reallocated_sectors: Some(0),
+                pending_sectors: Some(0),
+                media_errors: Some(0),
+                model: Some("Fixture SSD".to_string()),
+                serial: Some("SN-0001".to_string()),
+                firmware: Some("1.0".to_string()),
+            }),
+            partitions: vec![Partition {
+                name: "nvme0n1p1".to_string(),
+                device: "/dev/nvme0n1p1".to_string(),
+                parent: Some("nvme0n1".to_string()),
+                number: Some(1),
+                size_bytes: 500_000,
+                read_only: false,
+                mount_point: Some("/".to_string()),
+                file_system: Some("ext4".to_string()),
+                mount_options: vec!["rw".to_string(), "relatime".to_string()],
+            }],
+        }],
+        networks: vec![NetworkDetails {
+            name: "eth0".to_string(),
+            mac: "00:11:22:33:44:55".to_string(),
+            wireless: Some(Wireless {
+                ssid: Some("fixture-wifi".to_string()),
+                signal_dbm: Some(-42),
+                link_quality: Some(70),
+                frequency_mhz: Some(5180),
+            }),
+        }],
+        processes: vec![ProcessDetails {
+            pid: 1000,
+            io_read_bytes: 10_000,
+            io_write_bytes: 20_000,
+            read_syscalls: 100,
+            write_syscalls: 200,
+            priority: Some(20),
+            nice: Some(0),
+            affinity: Some(vec![0, 1]),
+            security_context: Some("unconfined".to_string()),
+            cgroup_memory_total: Some(8_000),
+            cgroup_memory_rss: Some(4_000),
+            network_rx_bytes: Some(1_000),
+            network_tx_bytes: Some(2_000),
+            thread_kind: Some("main".to_string()),
+            open_files: vec!["/dev/null".to_string()],
+            namespaces: vec!["mnt".to_string(), "pid".to_string()],
+        }],
+        routes: vec![Route {
+            destination: "0.0.0.0/0".to_string(),
+            gateway: "192.0.2.1".to_string(),
+            interface: "eth0".to_string(),
+            metric: Some(100),
+            prefix_length: Some(0),
+            flags: 3,
+        }],
+        dns_servers: vec!["192.0.2.53".to_string(), "2001:db8::53".to_string()],
+    }
+}

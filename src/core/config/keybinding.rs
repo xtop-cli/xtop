@@ -112,9 +112,17 @@ pub enum Action {
     Cancel,
     SelectTheme(usize),
     SelectLayout(usize),
+    NavigateAddons,
+    NavigateEffects,
+    NavigateWidgets,
     NavigateThemes,
     NavigateLayouts,
     NavigatePlugins,
+    OpenAddon(String, String),
+    RunAddonAction(String, String, String),
+    CustomAddonAction,
+    SelectEffect(Option<String>),
+    PreviewWidget(String),
     TogglePlugin(String),
     Noop,
     KillProcess,
@@ -136,6 +144,7 @@ impl Action {
                 | Action::NextLayout
                 | Action::SelectTheme(_)
                 | Action::SelectLayout(_)
+                | Action::SelectEffect(_)
                 | Action::TogglePlugin(_)
         )
     }

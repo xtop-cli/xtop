@@ -6,8 +6,8 @@
 mod battery;
 mod users;
 
+use crate::core::plugin_contract::model::GpuInfo;
 use std::collections::HashMap;
-use xtop_plugin_api::model::GpuInfo;
 
 pub use battery::read_batteries;
 pub use users::read_process_user_id;

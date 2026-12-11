@@ -1,10 +1,10 @@
 //! CPU section: aggregate title plus the per-core usage/temp/spark rows.
 
+use crate::core::plugin_contract::model::SystemSnapshot;
+use crate::core::render::WidgetState;
 use ratatui::prelude::*;
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
-use xtop_plugin_api::model::SystemSnapshot;
-use xtop_widget_api::WidgetState;
 
 use super::format::{average_usage, spark};
 use super::{section, Palette};

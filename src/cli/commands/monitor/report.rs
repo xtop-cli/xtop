@@ -1,6 +1,6 @@
 //! Derived monitoring metrics shared by more than one command.
 
-use xtop_plugin_api::model::SystemSnapshot;
+use crate::core::plugin_contract::model::SystemSnapshot;
 
 /// Arithmetic mean of the per-core CPU usage percentages.
 pub(crate) fn average_cpu(snapshot: &SystemSnapshot) -> f64 {

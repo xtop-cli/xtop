@@ -2,10 +2,9 @@
 # Installs xtop by building from source (requires Rust/Cargo)
 #
 # Usage:
-#   .\install.ps1                     # default build
-#   .\install.ps1 -RuntimeWidgets     # also enable plugin-wasm + plugin-external
-#                                     # (sandboxed .wasm widgets and helper
-#                                     # processes in any language)
+#   .\install.ps1                     # default build (runtime widget hosts
+#                                     # are built into the kernel)
+#   .\install.ps1 -RuntimeWidgets     # accepted for compatibility
 
 param(
     [switch]$RuntimeWidgets
@@ -52,11 +51,10 @@ if (Test-Path "Cargo.toml") {
 Set-Location "$TempDir\$AppName"
 
 Write-Host "Building $AppName..." -ForegroundColor Cyan
-$FeatureArgs = @()
 if ($RuntimeWidgets) {
-    $FeatureArgs = @("--features", "plugin-wasm,plugin-external")
+    Write-Host "Runtime widget hosts are built in; ignoring -RuntimeWidgets." -ForegroundColor Yellow
 }
-cargo build --release @FeatureArgs
+cargo build --release
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Build failed." -ForegroundColor Red

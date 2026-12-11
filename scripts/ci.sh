@@ -46,8 +46,7 @@ test() {
 }
 
 no_default() {
-    echo "==> check core only (no default features: samurai plugin, mcp"
-    echo "    extension and effects are all excluded)"
+    echo "==> check the base build (no default features)"
     cargo check --locked --no-default-features
 }
 

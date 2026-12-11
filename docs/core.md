@@ -22,8 +22,11 @@ src/
   main.rs                binary entry: xtop::cli::run()
   bootstrap.rs           composition root: providers, themes, layouts, plugins
   core/
+    addons/              runtime addons: manifest/discover, process host,
+                         external WASM host client and draw-list replay
     assets/              default asset seeding and config persistence
     config/              persisted schema, keybindings and platform paths
+    layout/              layout model, JSONC loader and layout modes
     plugins/             plugin manager driven through HostState
     providers/           system sampling and platform probes
     state/               live state, histories, host impls and process query
@@ -46,8 +49,9 @@ or a concrete adapter (and `core::plugins` never references `core::state`);
 
 ## System data providers
 
-`core/providers` produces a `SystemSnapshot` through the
-`SystemDataProvider` contract from `xtop-plugin-api`.
+`core/providers` produces a `SystemSnapshot` through the kernel-local
+`SystemDataProvider` contract in `core/plugin_contract` (the same shapes the
+published `xtop-plugin-api` exposes to external authors).
 
 - `SinfProvider::try_new()` returns a `sinf::Error` when the kernel sources
   cannot be initialized; bootstrap and the CLI propagate it. `new()` is a
@@ -102,7 +106,9 @@ fabricate readings.
 
 ## Snapshot model
 
-The shared model lives in `xtop-plugin-api` and includes:
+The model is defined kernel-locally in `core/plugin_contract::model` and
+mirrors the published `xtop-plugin-api` model for external authors. It
+includes:
 
 - `CpuInfo`, `MemoryInfo`, `SwapInfo`, `DiskInfo`, `DiskIOInfo`,
   `NetworkInfo`, `LoadAvg`, `BatteryInfo`, `GpuInfo` and `SystemInfo`.
@@ -134,8 +140,7 @@ stays flat during long sessions.
 
 `state/process_query.rs` holds the shared process filter/sort/limit used by
 the TUI and the CLI, so both apply the same Unicode case behavior.
-`state/host.rs` and `state/extension_host.rs` implement the plugin and
-extension contracts for `AppState`.
+`state/host.rs` implements the plugin host contract for `AppState`.
 
 The state module also exposes shared view-control types (input mode,
 fullscreen target, command bar state). TUI action dispatch and palette
@@ -173,8 +178,8 @@ See [configuration.md](configuration.md) for the full schema.
 
 ## Layouts
 
-Layout definitions come from the `xtop-layout` crate and the user config
-directory. Only one layout is embedded: `bootstrap::base_layout_defs` builds
+Layout definitions come from the internal `core/layout` module and the user
+config directory. Only one layout is embedded: `bootstrap::base_layout_defs` builds
 `Base`, whose root is the single native `base` widget node. Every other
 layout (including Dashboard and the Detail presets) is a JSONC file in the
 user layouts directory, installed from the catalog with `xtop layout
@@ -182,8 +187,8 @@ download` or added by the user. `bootstrap::load_layout_defs` merges the
 embedded `Base` with those files, with user layouts replacing built-ins by
 exact name and the embedded layout always first/fallback.
 
-The layout model and parser are not part of the kernel core; rendering the
-tree is a TUI concern. `xtop layout check` uses the same parser without
+The layout model and parser live in `core/layout`; rendering the tree is a
+TUI concern. `xtop layout check` uses the same parser without
 starting the TUI. The native `base` renderer resolves through the internal
 pack catalog (`tui/layout/pack_table.rs`); other widget names stay
 unresolved until a widget addon or plugin provides them.
@@ -210,18 +215,18 @@ files. Downloaded metadata is recorded in `assets.json` next to
   `&mut dyn HostState`, so `core::plugins` does not depend on `AppState`.
 - `core/state/host.rs` implements the contract `HostState` for
   `AppState`, so plugins never depend on kernel types.
-- `core/state/extension_host.rs` implements `ExtensionHost` and maps
-  plugin errors to extension errors.
 - Capability checks gate system reads, widget rendering and process
   termination.
 
-Compile-time plugins are registered behind feature flags in
-`src/bootstrap.rs`; none is enabled by default. Plugin-provided widgets keep
+The base build compiles no plugins in. Runtime `process_json_v1` plugin
+addons are registered at startup, and plugin-provided widgets keep
 precedence over every compiled pack, including the native `base` renderer.
 Widget addons are installed under `<config>/widget/<id>/` with a `wasm_v1`
-manifest and are loaded through the default WASM host; the native `base`
-renderer never goes through WASM. The optional helper-process host
-(`plugin-external`) is discovered separately in the user config directory.
+manifest and are loaded through the external `xtop-wasm-host` helper in
+`core/addons/wasm`; their wire contract is the kernel-local
+`core::addons::contract::widget` mirror (guests use `xtop-wasm-contract`
+from the plugins repository), and the native `base` renderer never goes
+through WASM.
 
 ## Runtime addons
 
@@ -236,10 +241,10 @@ installed on demand into the config root:
 
 Layout and theme keep their existing plural asset directories
 (`layouts/`, `themes/`). Every other kind uses the singular directory from
-`xtop-addon-api::AddonKind::dir_name()`.
+the kernel-local `core::addons::contract::AddonKind::dir_name()`.
 
-- `manifest.rs` reads `<addon>/manifest.json`, validates it with
-  `xtop-addon-api`, and resolves the entrypoint relative to the addon
+- `manifest.rs` reads `<addon>/manifest.json`, validates it with the
+  kernel-local addon contract, and resolves the entrypoint relative to the addon
   directory. Missing, non-file or escaping entrypoints are rejected;
   `process_json_v1` entrypoints must also be executable on unix, while
   `wasm_v1` modules are validated as data files.
@@ -250,8 +255,8 @@ Layout and theme keep their existing plural asset directories
   response per line on a reader thread, matches request ids with a
   per-request timeout (5 s by default), kills and restarts the child after
   failures, and shuts it down on `Drop`.
-- `plugin.rs` exposes `AddonPlugin`, which implements
-  `xtop_plugin_api::Plugin`. It maps manifest capabilities, sends `tick`
+- `plugin.rs` exposes `AddonPlugin`, which implements the kernel-local
+  `core::plugin_contract::Plugin`. It maps manifest capabilities, sends `tick`
   with `{unix_time, tick}`, forwards `execute` with `{action, params}` and
   sends `shutdown` on disable. The process starts lazily on the first
   request and restarts after a failure.
@@ -276,17 +281,15 @@ Layout and theme keep their existing plural asset directories
 - `src/bootstrap.rs` discovers plugin-kind addons after the compile-time
   registration and registers each `AddonPlugin`; failures are logged and do
   not abort startup. It then scans widget-kind addons for `wasm_v1`
-  manifests, loads each entrypoint through `xtop_plugin_wasm::load_wasm`
-  and registers the result through the same plugin manager. Plugin-addon and
-  widget-addon loading stay independent. Effect addons are selected by the
-  TUI through the persisted `effect` key. Extension runtime hosting is still
-  pending.
+  manifests, loads each entrypoint through the external
+  `xtop-wasm-host` client (`core::addons::wasm::load_wasm`) and registers the
+  result through the same plugin manager. Plugin-addon and widget-addon
+  loading stay independent. Effect addons are selected by the TUI through the
+  persisted `effect` key. Extension addons execute process actions.
 
-The TUI effect host works in both feature states: without the `effects`
-feature it loads only an installed effect addon; with `effects` enabled,
-`"fade"` stays the built-in compile-time effect and any other name loads the
-matching installed addon. Addon effects apply `EffectPatch` directly to the
-buffer and never import `xtop-effect-api`.
+The TUI effect host always uses runtime effect addons: the persisted
+`effect` key selects the matching installed addon, and effects apply
+`EffectPatch` directly to the buffer. There is no compile-time effect.
 
 ## Assets and composition root
 
@@ -303,8 +306,8 @@ buffer and never import `xtop-effect-api`.
   `layout list`.
 
 `src/bootstrap.rs` is the single assembly point used by the TUI and the
-MCP command. It builds the concrete provider, loads themes and layouts,
-constructs `AppState`, registers plugins and collects plugin providers.
+CLI. It builds the concrete provider, loads themes and layouts, constructs
+`AppState`, registers runtime addons and collects plugin providers.
 
 `core/state/persist.rs` persists the runtime-owned config fields on exit.
 
@@ -347,27 +350,29 @@ frame sees the same snapshot.
 
 ## Feature flags
 
-The base build (`default = ["plugin-wasm"]`) ships the native `base` widget,
-one embedded layout (`Base`), the embedded `x` theme and the WASM
-addon-widget reader. The base renderer itself is native and never executes
-WASM; `plugin-wasm` exists so widget addons can be installed and run without
-rebuilding the kernel. No widget pack crate is linked.
+The base build (`default = []`) ships the native `base` widget, one embedded
+layout (`Base`), the embedded `x` theme, the internal layout loader and the
+external `xtop-wasm-host` client. The base renderer itself is native and never
+executes WASM; the external helper lets widget addons run without rebuilding
+the kernel. No widget pack crate is linked.
 
-Opt-in addons:
+Plugins, effects, widget packs, extra layouts/themes and extensions are
+runtime addons. The kernel keeps internal copies of the data model
+(`core/plugin_contract`), the render contract (`core/render`) and the addon
+manifest/process/widget protocol (`core/addons/contract`). `cargo build` and
+`cargo build --no-default-features` produce the same base build.
 
-```
-plugin-samurai
-mcp-extension
-effects
-plugin-external
-```
-
-Plugins, the MCP extension, effects, the external helper-process host,
-widget packs and extra layouts/themes are addons (features, compiled pack
-installs or runtime addon directories); `plugin-external` is not enabled by
-default. `cargo build` includes the WASM addon-widget host, while
-`cargo build --no-default-features` produces the minimal base without it.
-The core data model and providers are always present.
+The kernel has no `xtop-*` crate dependencies and no `wasmi` dependency. It
+does not depend on `xtop-layout`, `xtop-plugin-wasm`, `xtop-widget-replay`,
+`xtop-wasm-contract`, `xtop-plugin-samurai`, `xtop-plugin-external`,
+`xtop-extension-*` or `xtop-effect-*`, and has no `[patch]` section or git
+dependencies. Layout loading lives in `core/layout`; the external host
+client, plugin adapter and draw-list replay (`client`, `host` and `replay`)
+live in `core/addons/wasm`. The `xtop-wasm-host` binary in the plugins
+repository owns the wasmi sandbox. The published `xtop-plugin-api`,
+`xtop-widget-api`, `xtop-effect-api` and `xtop-extension-api` `0.1.1`
+crates remain the contracts for external authors; the kernel does not
+consume them.
 
 ## Data honesty and safety
 
@@ -375,8 +380,9 @@ The core data model and providers are always present.
   produce empty states.
 - Plugin capability checks return `Result`; denied reads produce a
   recoverable error.
-- External runtime widgets are not sandboxed beyond the process boundary;
-  WASM widgets are sandboxed by fuel, memory and import limits.
+- Process plugin/effect addons are not sandboxed beyond the process
+  boundary; WASM widgets are sandboxed inside the `xtop-wasm-host` helper by
+  fuel, memory and import limits.
 - The kernel `ProcessInfo` includes an `environ` field for native
   consumers; the WASM guest contract does not expose it. Do not log or
   publish environment contents.
@@ -403,6 +409,10 @@ Addon coverage uses committed fixtures for a source `process_json_v1`
 plugin, an effect `frame` patch and a `wasm_v1` widget module that is
 installed, loaded and executed. CI is green; the suite had 118 tests before
 the native-base changes.
+
+The kernel is self-contained: it links no `xtop-*` contract crate and no
+`wasmi`. The published `0.1.1` API crates are for external authors, not kernel
+dependencies.
 
 ## Related documentation
 

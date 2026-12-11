@@ -2,10 +2,10 @@
 
 use crate::bootstrap::load_layout_defs;
 use crate::cli::help;
+use crate::core::addons::contract::AddonKind;
 use crate::core::addons::{self, paths};
 use crate::core::assets::{self, installed_asset, installed_by_name, AssetKind};
 use crate::core::theme::load_all_themes;
-use xtop_addon_api::AddonKind;
 
 use super::download;
 
@@ -57,7 +57,7 @@ pub(crate) fn addon_command(args: &[String]) -> anyhow::Result<()> {
             )?;
             download::print_reports(&reports)
         }
-        "execute" => {
+        "execute" | "run" => {
             if help::wants_help(&args[3..]) {
                 help::show(help::ADDON_EXECUTE);
                 return Ok(());
@@ -73,6 +73,30 @@ pub(crate) fn addon_command(args: &[String]) -> anyhow::Result<()> {
                 help::usage_error(help::ADDON_EXECUTE, "too many arguments");
             }
             cmd_execute(id, action, params)
+        }
+        "inspect" => {
+            if help::wants_help(&args[3..]) {
+                help::show(help::ADDON_INSPECT);
+                return Ok(());
+            }
+            let Some(id) = args.get(3) else {
+                help::usage_error(help::ADDON_INSPECT, "provide an addon id");
+            };
+            if args.len() > 4 {
+                help::usage_error(help::ADDON_INSPECT, "only one addon id may be given");
+            }
+            cmd_inspect(id)
+        }
+        "actions" => {
+            if help::wants_help(&args[3..]) {
+                help::show(help::ADDON_ACTIONS);
+                return Ok(());
+            }
+            let id = args.get(3).map(String::as_str);
+            if args.len() > 4 {
+                help::usage_error(help::ADDON_ACTIONS, "only one addon id may be given");
+            }
+            cmd_actions(id)
         }
         "remove" => {
             if help::wants_help(&args[3..]) {
@@ -211,11 +235,104 @@ fn cmd_list() {
     for kind in paths::EXECUTABLE {
         println!("{}s:", kind.dir_name());
         for addon in addons::list(kind) {
+            let actions = addon_actions_label(&addon);
             println!(
-                "  {} ({}) v{}",
+                "  {} ({}) v{}{actions}",
                 addon.manifest.id, addon.manifest.name, addon.manifest.version
             );
         }
+    }
+}
+
+fn addon_actions_label(addon: &addons::InstalledAddon) -> String {
+    let actions = addons::metadata::actions(addon);
+    if actions.is_empty() {
+        return String::new();
+    }
+    let names: Vec<&str> = actions.iter().map(|action| action.name.as_str()).collect();
+    format!(" [actions: {}]", names.join(", "))
+}
+
+fn cmd_inspect(id: &str) -> anyhow::Result<()> {
+    let addon = addons::find(id).ok_or_else(|| {
+        anyhow::anyhow!("no installed addon with id '{id}' (try `xtop addon list`)")
+    })?;
+    println!("id: {}", addon.manifest.id);
+    println!("name: {}", addon.manifest.name);
+    println!("version: {}", addon.manifest.version);
+    println!("kind: {}", addon.manifest.kind.dir_name());
+    println!("protocol: {}", addon.manifest.protocol.as_str());
+    println!("path: {}", addon.dir.display());
+    if let Some(description) = addon.manifest.description.as_deref() {
+        println!("description: {description}");
+    }
+    if !addon.manifest.capabilities.is_empty() {
+        println!("capabilities: {}", addon.manifest.capabilities.join(", "));
+    }
+    let actions = addons::metadata::actions(&addon);
+    if actions.is_empty() {
+        println!("actions: (none declared; use `xtop addon run {id} <action>`)");
+    } else {
+        println!("actions:");
+        for action in actions {
+            let suffix = if action.description.is_empty() {
+                String::new()
+            } else {
+                format!(" - {}", action.description)
+            };
+            println!("  {}{suffix}", action.name);
+        }
+    }
+    if let Some(entrypoint) = addon.entrypoint.as_deref() {
+        println!("entrypoint: {}", entrypoint.display());
+    }
+    Ok(())
+}
+
+fn cmd_actions(id: Option<&str>) -> anyhow::Result<()> {
+    if let Some(id) = id {
+        let addon = addons::find(id).ok_or_else(|| {
+            anyhow::anyhow!("no installed addon with id '{id}' (try `xtop addon list`)")
+        })?;
+        print_actions(&addon);
+        return Ok(());
+    }
+    let mut any = false;
+    for kind in paths::EXECUTABLE {
+        for addon in addons::list(kind) {
+            any = true;
+            print_actions(&addon);
+        }
+    }
+    if !any {
+        println!("no runtime addons installed (try `xtop addon available`)");
+    }
+    Ok(())
+}
+
+fn print_actions(addon: &addons::InstalledAddon) {
+    let actions = addons::metadata::actions(addon);
+    println!(
+        "{} {} ({})",
+        addon.manifest.kind.dir_name(),
+        addon.manifest.id,
+        addon.manifest.name
+    );
+    if actions.is_empty() {
+        if addon.manifest.kind == AddonKind::Effect {
+            println!("  (effect addons do not expose actions)");
+        } else {
+            println!("  (none declared; custom actions work with `xtop addon run`)");
+        }
+        return;
+    }
+    for action in actions {
+        let suffix = if action.description.is_empty() {
+            String::new()
+        } else {
+            format!(" - {}", action.description)
+        };
+        println!("  {}{suffix}", action.name);
     }
 }
 
@@ -292,6 +409,13 @@ fn cmd_available() -> anyhow::Result<()> {
 }
 
 fn cmd_execute(id: &str, action: &str, params: &str) -> anyhow::Result<()> {
+    if let Some(result) = crate::core::addons::execute_extension(id, action, params) {
+        let output = result.map_err(|error| {
+            anyhow::anyhow!("extension '{id}' action '{action}' failed: {error}")
+        })?;
+        println!("{output}");
+        return Ok(());
+    }
     let cfg_dir = crate::core::config::config_dir();
     let mut state = crate::bootstrap::initialize_state(&cfg_dir)?;
     let output = state

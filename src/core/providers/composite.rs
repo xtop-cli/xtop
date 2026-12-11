@@ -1,6 +1,6 @@
 //! Composite data provider: kernel provider plus plugin providers.
-use xtop_plugin_api::model::*;
-use xtop_plugin_api::SystemDataProvider;
+use crate::core::plugin_contract::model::*;
+use crate::core::plugin_contract::SystemDataProvider;
 
 /// A `SystemDataProvider` that composes a primary provider with plugin-provided extras.
 ///

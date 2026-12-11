@@ -99,7 +99,7 @@ check_budget() {
 
 is_group_dir() {
     case "$1" in
-        "$SRC/core"|"$SRC/cli"|"$SRC/cli/commands") return 0 ;;
+        "$SRC/core"|"$SRC/core/addons"|"$SRC/cli"|"$SRC/cli/commands") return 0 ;;
         *) return 1 ;;
     esac
 }

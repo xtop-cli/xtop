@@ -1,9 +1,9 @@
 //! Alerts, theme and layout selection/apply methods for [`AppState`].
 
 use super::AppState;
+use crate::core::layout::{layout_mode_for_name, LayoutDef, LayoutMode};
+use crate::core::plugin_contract::AlertThresholds;
 use crate::core::state::view::FullScreenWidget;
-use xtop_layout::{layout_mode_for_name, LayoutDef, LayoutMode};
-use xtop_plugin_api::AlertThresholds;
 
 impl AppState {
     /// Set alert thresholds.

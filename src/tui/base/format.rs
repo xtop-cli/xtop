@@ -2,9 +2,9 @@
 
 use std::collections::VecDeque;
 
+use crate::core::plugin_contract::model::{CpuInfo, SystemSnapshot};
+use crate::core::render::WidgetState;
 use ratatui::prelude::*;
-use xtop_plugin_api::model::{CpuInfo, SystemSnapshot};
-use xtop_widget_api::WidgetState;
 
 use super::Palette;
 

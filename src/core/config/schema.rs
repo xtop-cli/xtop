@@ -4,15 +4,15 @@
 //! here; the schema types stay independent of the runtime state.
 
 use crate::core::config::keybinding::Keybindings;
+use crate::core::layout::LayoutMode;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use xtop_layout::LayoutMode;
 // Glyph style enums are shared ecosystem-wide (kernel + widget packs).
-pub use xtop_widget_api::{ChartCharset, WidgetBorders};
+pub use crate::core::render::{ChartCharset, WidgetBorders};
 // Alert thresholds are contract data (DR-1): the plugin-api type is serde
 // compatible under the exact keys this config used before (`cpu_high`,
 // `mem_high`, `disk_high`), so the persisted JSON stays byte-compatible.
-pub use xtop_plugin_api::AlertThresholds;
+pub use crate::core::plugin_contract::AlertThresholds;
 
 // ---------------------------------------------------------------------------
 // Widget glyph style

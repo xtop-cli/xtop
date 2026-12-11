@@ -12,12 +12,8 @@ fn plugin_and_widget_list_read_the_kernel_wiring() {
         .expect("run plugin list");
     assert!(plugins.status.success());
     let plugins = String::from_utf8_lossy(&plugins.stdout);
-    // The base build does not compile samurai in, so only require its
-    // manifest entry when the opt-in addon feature is enabled.
-    #[cfg(feature = "plugin-samurai")]
-    assert!(plugins.contains("xtop-plugin-samurai"));
-    #[cfg(not(feature = "plugin-samurai"))]
-    assert!(plugins.contains("Plugins wired into the kernel"));
+    // The base build compiles no plugins in; everything is a runtime addon.
+    assert!(plugins.contains("No plugins installed."));
 
     let widgets = xtop()
         .args(["widget", "list"])
@@ -31,7 +27,7 @@ fn plugin_and_widget_list_read_the_kernel_wiring() {
 
 #[test]
 fn layout_check_validates_structure_and_exit_codes() {
-    let dir = temp_dir("xtop-layout-test");
+    let dir = temp_dir("xtop-dev-layout-test");
     fs::create_dir_all(&dir).expect("create temp dir");
     let valid = dir.join("valid.jsonc");
     let invalid = dir.join("invalid.jsonc");

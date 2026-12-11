@@ -2,6 +2,7 @@
 
 use super::AppState;
 use crate::core::state::view::{FullScreenWidget, InputMode};
+use std::time::{Duration, Instant};
 
 impl AppState {
     pub fn toggle_fullscreen(&mut self) {
@@ -38,5 +39,26 @@ impl AppState {
 
     pub fn quit(&mut self) {
         self.should_quit = true;
+    }
+
+    /// Show a short feedback message for a few seconds.
+    pub fn notify(&mut self, message: impl Into<String>) {
+        self.notice = Some(message.into());
+        self.notice_until = Some(Instant::now() + Duration::from_secs(5));
+    }
+
+    pub fn dismiss_notice(&mut self) {
+        self.notice = None;
+        self.notice_until = None;
+    }
+
+    /// Drop an expired notice; called from the run loop.
+    pub fn expire_notice(&mut self) {
+        if self
+            .notice_until
+            .is_some_and(|deadline| Instant::now() >= deadline)
+        {
+            self.dismiss_notice();
+        }
     }
 }

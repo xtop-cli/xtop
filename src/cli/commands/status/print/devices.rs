@@ -1,7 +1,7 @@
 //! Battery and GPU output.
 
 use crate::cli::format::format_bytes;
-use xtop_plugin_api::model::SystemSnapshot;
+use crate::core::plugin_contract::model::SystemSnapshot;
 
 pub(super) fn print_batteries(snapshot: &SystemSnapshot) {
     for battery in &snapshot.batteries {
