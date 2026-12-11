@@ -5,11 +5,11 @@
 //! here is headless or source-management tooling.
 
 mod commands;
-mod dev;
 pub(crate) mod format;
 pub(crate) mod help;
 mod platform;
 
+use crate::core::addons::contract::AddonKind;
 use crate::core::assets::ensure_default_assets;
 
 /// Run the CLI. No arguments (or an unrecognized positional command) starts
@@ -22,10 +22,16 @@ pub fn run() -> anyhow::Result<()> {
     if args.len() > 1 {
         match args[1].as_str() {
             "plugin" => {
-                return dev::plugins::plugin_command(&args);
+                return commands::addon::typed_command(AddonKind::Plugin, &args);
             }
-            "widget" => {
-                return dev::widget::widget_command(&args);
+            "effect" | "effects" => {
+                return commands::addon::typed_command(AddonKind::Effect, &args);
+            }
+            "widget" | "widgets" => {
+                return commands::addon::typed_command(AddonKind::Widget, &args);
+            }
+            "extension" | "extensions" => {
+                return commands::addon::typed_command(AddonKind::Extension, &args);
             }
             "status" => {
                 return commands::status::status_command(&args);

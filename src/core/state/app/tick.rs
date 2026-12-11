@@ -60,7 +60,7 @@ impl AppState {
     }
 
     /// Full current snapshot. Prefer [`AppState::snapshot_cache`] in render
-    /// paths; this forces a fresh system sample (used by plugin hosts).
+    /// paths; this forces a fresh system sample (used by plugin processes).
     pub fn snapshot(&self) -> SystemSnapshot {
         self.last_snapshot
             .clone()

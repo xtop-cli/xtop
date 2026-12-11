@@ -214,7 +214,7 @@ mod tests {
     fn actions_persist_theme_layout_and_plugin_changes() {
         assert!(Action::SelectTheme(0).persists());
         assert!(Action::SelectLayout(0).persists());
-        assert!(Action::TogglePlugin("samurai".into()).persists());
+        assert!(Action::TogglePlugin("demo".into()).persists());
         assert!(!Action::Search.persists());
     }
 }

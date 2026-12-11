@@ -2,8 +2,8 @@
 # Installs xtop by building from source (requires Rust/Cargo)
 #
 # Usage:
-#   .\install.ps1                     # default build (runtime widget hosts
-#                                     # are built into the kernel)
+#   .\install.ps1                     # default build (WASM widget addons use
+#                                     # the external xtop-wasm-host helper)
 #   .\install.ps1 -RuntimeWidgets     # accepted for compatibility
 
 param(
@@ -52,7 +52,7 @@ Set-Location "$TempDir\$AppName"
 
 Write-Host "Building $AppName..." -ForegroundColor Cyan
 if ($RuntimeWidgets) {
-    Write-Host "Runtime widget hosts are built in; ignoring -RuntimeWidgets." -ForegroundColor Yellow
+    Write-Host "WASM widget addons use the external xtop-wasm-host helper; ignoring -RuntimeWidgets." -ForegroundColor Yellow
 }
 cargo build --release
 

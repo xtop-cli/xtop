@@ -109,7 +109,7 @@ Usage:
 
 Checks config-directory writability, config.json and assets.json parsing,
 base theme/layout presence, the catalog URL and the external tools used by
-downloads and developer commands. Exits with status 1 only when a check
+downloads and addon installs. Exits with status 1 only when a check
 fails; warnings do not fail.
 
 Options:

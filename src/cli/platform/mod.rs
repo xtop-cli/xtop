@@ -14,4 +14,4 @@ pub(crate) use fallback::reset_sigpipe;
 pub(crate) use unix::reset_sigpipe;
 
 mod paths;
-pub(crate) use paths::{expand_tilde, home_dir, is_local_path};
+pub(crate) use paths::home_dir;

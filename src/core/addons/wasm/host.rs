@@ -1,4 +1,4 @@
-//! Discovery and the plugin adapter for external WASM widget hosts.
+//! Discovery and the plugin adapter for the external WASM widget helper.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};

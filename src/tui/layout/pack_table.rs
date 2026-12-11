@@ -1,22 +1,18 @@
 //! Compile-time widget catalog: one source of truth for the packs the render
-//! engine enumerates (see [`compiled_packs`]) and `xtop widget list` reports.
+//! engine enumerates (see [`compiled_packs`]).
 //!
 //! The base pack is the kernel's native renderer: a single `base` widget
 //! drawn by [`crate::tui::base`] from the sinf snapshot. Optional rows pair a
 //! Cargo `feature` with a pack `label` users write into `style.pack` /
 //! `style.widgets.<name>.pack`; a row joins the `packs` map only when its
-//! feature is enabled. Widget addons and plugins provide every other name:
-//! plugins keep precedence over packs, and unresolved names are reported
-//! once per process by the render engine.
+//! feature is enabled. Runtime widget addons and plugins provide every other
+//! name: plugins keep precedence over packs, and unresolved names are
+//! reported once per process by the render engine.
 //!
-//! `xtop widget install <repo|path>` appends locally installed packs here as
-//! a documented self-edit (the same workflow the plugin installer applies to
-//! the root `Cargo.toml`): one `PACK_TABLE` row directly above the table
-//! marker below and one cfg-gated match arm directly above the arm marker.
-//! Both markers are plain comments whose exact text also lives in
-//! `src/cli/dev/widget/install.rs` (the installer anchors on that text).
-//! Rows and arms are inert data until their feature is enabled, so
-//! installing never changes the default build.
+//! Optional rows are compile-time extension points for kernel developers.
+//! Runtime widget addons are installed under `<config>/widget/<id>/` and
+//! never edit this table or the kernel `Cargo.toml`; `xtop widget install`
+//! installs those runtime addons.
 
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
@@ -31,15 +27,12 @@ pub(crate) struct PackRow {
 }
 
 /// Shipped packs in precedence order (the native base pack first; it is the
-/// fallback for unknown pack choices). Every other row is an addon appended
-/// by `xtop widget install`.
-pub(crate) const PACK_TABLE: &[PackRow] = &[
-    PackRow {
-        feature: "default",
-        label: "default",
-    },
-    // (xtop widget install appends installed-pack rows above this line.)
-];
+/// fallback for unknown pack choices). Optional rows are compile-time packs
+/// wired by kernel developers; runtime widget addons are separate.
+pub(crate) const PACK_TABLE: &[PackRow] = &[PackRow {
+    feature: "default",
+    label: "default",
+}];
 
 /// One compiled-in widget pack: the label from [`PACK_TABLE`] plus the
 /// registry of renderers its crate exposes.
@@ -87,7 +80,6 @@ pub(crate) fn compiled_packs() -> &'static [Pack] {
 #[allow(unused_variables, clippy::ptr_arg, clippy::match_single_binding)]
 fn push_optional_pack(v: &mut Vec<Pack>, row: &PackRow) {
     match row.feature {
-        // (xtop widget install appends installed-pack arms above this line.)
         _ => {}
     }
 }

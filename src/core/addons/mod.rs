@@ -19,6 +19,6 @@ pub(crate) use discover::find;
 pub(crate) use discover::list;
 pub(crate) use effect::AddonEffect;
 pub(crate) use extension::execute as execute_extension;
-pub(crate) use install::{install_binary, install_source, remove};
+pub(crate) use install::{install_binary, install_source, remove, remove_kind};
 pub(crate) use manifest::InstalledAddon;
 pub(crate) use plugin::AddonPlugin;

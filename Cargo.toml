@@ -1,6 +1,6 @@
 [package]
 name = "xtop-cli"
-version = "0.1.2"
+version = "1.0.2"
 edition = "2021"
 rust-version = "1.95"
 license = "GPL-3.0-or-later"
@@ -27,7 +27,6 @@ anyhow = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
-toml = "0.8"
 
 # Plugins, widgets, effects and extensions are runtime addons. The kernel
 # keeps its own plugin/widget contract copies (core::plugin_contract,

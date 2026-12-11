@@ -75,8 +75,8 @@ It is synced automatically with GitHub Issues.
 ## Phase 8: Kernel Refactor <!-- phase:refactor -->
 
 Baseline done: single package (library + binary) with layered `core`,
-`cli` and `tui` areas; plugin and extension hosts over the api contracts;
-samurai lives in its own repo.
+`cli` and `tui` areas; external authors use the published API contracts,
+and runtime addons are installed into the config root.
 Only pending refactor work is listed here (git logistics are handled
 outside this roadmap).
 

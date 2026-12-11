@@ -28,9 +28,17 @@ pub(crate) struct RemovedAddon {
 }
 
 /// Install a local path or git repository as a runtime addon.
-pub(crate) fn install_source(source: &str, force: bool) -> Result<InstallReport> {
+///
+/// When `expected_kind` is set, the manifest must declare that kind; the
+/// check runs before any build or staging so a mismatched source cannot
+/// touch the addon roots.
+pub(crate) fn install_source(
+    source: &str,
+    force: bool,
+    expected_kind: Option<AddonKind>,
+) -> Result<InstallReport> {
     let (root, clone) = source::root(source)?;
-    let result = source::from_source(&root, force);
+    let result = source::from_source(&root, force, expected_kind);
     if let Some(clone) = clone {
         let _ = fs::remove_dir_all(clone);
     }
@@ -43,6 +51,7 @@ pub(crate) fn install_binary(
     sha256: Option<&str>,
     manifest_source: Option<&str>,
     force: bool,
+    expected_kind: Option<AddonKind>,
 ) -> Result<InstallReport> {
     let manifest_source =
         manifest_source.ok_or_else(|| anyhow::anyhow!("--manifest is required with --binary"))?;
@@ -52,6 +61,7 @@ pub(crate) fn install_binary(
     manifest
         .validate()
         .map_err(|error| anyhow::anyhow!(error))?;
+    ensure_kind(&manifest, expected_kind)?;
     match manifest.protocol {
         AddonProtocol::ProcessJsonV1 | AddonProtocol::WasmV1 => {}
         other => bail!(
@@ -70,7 +80,14 @@ pub(crate) fn install_binary(
             bail!("sha256 mismatch: expected {expected}, got {actual}");
         }
     }
-    stage(&manifest, &manifest_bytes, &bytes, relative, force)
+    stage(
+        &manifest,
+        &manifest_bytes,
+        &bytes,
+        relative,
+        force,
+        expected_kind,
+    )
 }
 
 /// Remove an addon by id from every executable kind.
@@ -80,17 +97,50 @@ pub(crate) fn remove(id: &str) -> Result<Vec<RemovedAddon>> {
     }
     let mut removed = Vec::new();
     for kind in paths::EXECUTABLE {
-        let dir = paths::addon_dir(kind, id);
-        if !dir.is_dir() {
-            continue;
+        if let Some(item) = remove_one(kind, id)? {
+            removed.push(item);
         }
-        fs::remove_dir_all(&dir).with_context(|| format!("failed to remove {}", dir.display()))?;
-        removed.push(RemovedAddon { kind, dir });
     }
     if removed.is_empty() {
         bail!("no executable addon named '{id}'");
     }
     Ok(removed)
+}
+
+/// Remove one addon from a single kind, leaving other kinds untouched.
+pub(crate) fn remove_kind(kind: AddonKind, id: &str) -> Result<RemovedAddon> {
+    if !paths::valid_id(id) {
+        bail!("invalid addon id '{id}'");
+    }
+    remove_one(kind, id)?
+        .ok_or_else(|| anyhow::anyhow!("no {} addon named '{id}'", kind.dir_name()))
+}
+
+fn remove_one(kind: AddonKind, id: &str) -> Result<Option<RemovedAddon>> {
+    let dir = paths::addon_dir(kind, id);
+    if !dir.is_dir() {
+        return Ok(None);
+    }
+    fs::remove_dir_all(&dir).with_context(|| format!("failed to remove {}", dir.display()))?;
+    Ok(Some(RemovedAddon { kind, dir }))
+}
+
+/// Reject a manifest whose kind does not match the requested typed install.
+pub(super) fn ensure_kind(
+    manifest: &AddonManifest,
+    expected_kind: Option<AddonKind>,
+) -> Result<()> {
+    let Some(expected) = expected_kind else {
+        return Ok(());
+    };
+    if manifest.kind != expected {
+        bail!(
+            "manifest kind '{}' does not match the requested '{}' install",
+            manifest.kind.dir_name(),
+            expected.dir_name()
+        );
+    }
+    Ok(())
 }
 
 pub(super) fn stage(
@@ -99,7 +149,9 @@ pub(super) fn stage(
     entry_bytes: &[u8],
     relative: &str,
     force: bool,
+    expected_kind: Option<AddonKind>,
 ) -> Result<InstallReport> {
+    ensure_kind(manifest, expected_kind)?;
     if !paths::valid_id(&manifest.id) {
         bail!("invalid addon id '{}'", manifest.id);
     }

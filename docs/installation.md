@@ -48,7 +48,7 @@ the current platform, verify the release <code>SHA256SUMS</code> and, when
 <p>Pin a version, choose a prefix or install system-wide:</p>
 
 <pre><code># Specific version
-curl -fsSL https://raw.githubusercontent.com/xtop-cli/xtop/main/install-prebuilt.sh | bash -s -- --version 0.1.0
+curl -fsSL https://raw.githubusercontent.com/xtop-cli/xtop/main/install-prebuilt.sh | bash -s -- --version 1.0.2
 
 # User prefix (default: ~/.local; binary in ~/.local/bin)
 bash install-prebuilt.sh --prefix "$HOME/.local" --yes
@@ -76,7 +76,7 @@ the line to add to the shell profile.</p>
 user <code>PATH</code> unless <code>-NoPath</code> is given.</p>
 
 <pre><code># Specific version
-.\install-prebuilt.ps1 -Version 0.1.0
+.\install-prebuilt.ps1 -Version 1.0.2
 
 # Custom binary directory
 .\install-prebuilt.ps1 -BinDir C:\tools\bin
@@ -112,13 +112,13 @@ Manual verification:</p>
 
 <pre><code>cosign verify-blob \
   --bundle SHA256SUMS.bundle \
-  --certificate-identity "https://github.com/xtop-cli/xtop/.github/workflows/release.yml@refs/tags/v0.1.0" \
+  --certificate-identity "https://github.com/xtop-cli/xtop/.github/workflows/release.yml@refs/tags/v1.0.2" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
   SHA256SUMS
 sha256sum -c SHA256SUMS
 </code></pre>
 
-<p>The examples use <code>0.1.0</code>, the latest published release. Replace
+<p>The examples use <code>1.0.2</code>, the latest published release. Replace
 the tag with the release you are verifying.</p>
 
 <hr>
@@ -156,7 +156,7 @@ the repository, builds in release mode and installs the binary to
 # Install only dependencies (Rust, build tools)
 ./install.sh --install-deps
 
-# Accepted for compatibility; runtime widget hosts are built in
+# Accepted for compatibility; WASM widget addons use the external helper
 ./install.sh --with-runtime-widgets
 
 # Show help

@@ -2,7 +2,7 @@
 
 This document lists every command, argument and option exposed by the
 `xtop` binary. The interactive TUI is the default mode; the management
-commands configure themes, layouts, plugins and runtime addons.
+commands configure themes, layouts and runtime addons.
 
 Help is layered:
 
@@ -62,8 +62,10 @@ state.
 | `xtop layout ...` | Manage layouts; run `xtop layout --help`. |
 | `xtop addon ...` | Manage catalog assets and runtime addons; run `xtop addon --help`. |
 | `xtop config ...` | Manage configuration and paths; run `xtop config --help`. |
-| `xtop plugin ...` | Manage compiled plugins; run `xtop plugin --help`. |
-| `xtop widget ...` | Manage widget packs; run `xtop widget --help`. |
+| `xtop plugin ...` | Install and manage plugin addons; run `xtop plugin --help`. |
+| `xtop effect ...` | Install and manage effect addons; run `xtop effect --help`. |
+| `xtop widget ...` | Install and manage widget addons; run `xtop widget --help`. |
+| `xtop extension ...` | Install and manage extension addons; run `xtop extension --help`. |
 
 The table lists the top-level commands only; each group prints its own
 leaves with `xtop <group> --help`. Group aliases: `xtop themes` is
@@ -203,7 +205,7 @@ The rest of the state is available from these commands:
 | `xtop config list` | Effective persisted configuration. |
 | `xtop config path` | Config, themes, layouts and installed-assets paths. |
 | `xtop theme current` / `xtop layout current` | Active theme and layout. |
-| `xtop addon list` / `xtop plugin list` / `xtop widget list` | Installed assets and runtime addons, compiled plugins and widget packs. |
+| `xtop addon list` / `xtop plugin list` / `xtop effect list` / `xtop widget list` / `xtop extension list` | Installed assets and runtime addons, or one runtime addon kind. |
 
 For scripting, combine the section output with your JSON tool of choice:
 
@@ -574,8 +576,8 @@ The base build ships the native `base` widget, one embedded layout
 (`Base`), the embedded `x` theme and the external WASM addon-widget helper
 client. The native
 `base` renderer never uses WASM. Widget addons are sandboxed WASM modules;
-plugin and effect addons are helper processes; widget packs, extra
-layouts/themes and extensions are also addons. There are two families:
+plugin, effect and extension addons are helper processes; extra
+layouts/themes are addons too. There are two families:
 
 - **Catalog assets**: themes and JSONC layouts installed with
   `xtop theme download`, `xtop layout download` or `xtop addon install`.
@@ -586,8 +588,8 @@ layouts/themes and extensions are also addons. There are two families:
   `process_json_v1` process protocol, `widget` addons use `wasm_v1`
   modules with the kernel-local widget wire contract (guests use
   `xtop-wasm-contract` from the plugins repository), and the
-  extension addons execute process actions. Layout and theme cache their catalog
-  data in the existing plural `layouts/` and `themes/` directories.
+  extension addons execute process actions. Layout and theme cache their
+  catalog data in the existing plural `layouts/` and `themes/` directories.
 
 ```sh
 xtop addon list
@@ -603,6 +605,12 @@ xtop addon run <id> <action> [params]
 xtop addon execute <id> <action> [params]
 xtop addon remove <id>
 xtop addon path [kind]
+
+# Typed groups: one runtime addon kind at a time
+xtop plugin install|list|remove ...
+xtop effect install|list|remove ...
+xtop widget install|list|remove ...
+xtop extension install|list|remove ...
 ```
 
 `xtop addon run` (alias `execute`) loads an installed plugin, `wasm_v1`
@@ -661,7 +669,10 @@ an existing addon.
 `file://` URLs also work), verifies `--sha256` when given, and requires
 `--manifest <path|url>`. It accepts `process_json_v1` and `wasm_v1`
 manifests; `.wasm` modules are installed without the unix executable bit.
-Both forms install under the manifest `kind`/`id`.
+Both forms install under the manifest `kind`/`id`. The typed
+`xtop <kind> install` groups additionally require the manifest kind to
+match the command and fail before building, downloading or staging a
+mismatched addon.
 
 A runtime plugin manifest declares `schema`, `id`, `name`, `version`,
 `kind`, `protocol`, `entrypoint`, an optional `description` and
@@ -683,8 +694,9 @@ the TUI sends one `frame` request per rendered frame and applies the
 returned patch. Frame requests use a short 200 ms timeout; a timeout or
 protocol error skips that frame and is logged once, then later frames retry
 lazily. Extension addons execute process actions.
-`xtop plugin` and `xtop widget` remain developer tools that edit the kernel
-source and rebuild it.
+The typed groups `xtop plugin`, `xtop effect`, `xtop widget` and
+`xtop extension` install, list and remove one kind at a time without editing
+the kernel source or `Cargo.toml`.
 
 ### Effect frame protocol
 
@@ -702,120 +714,97 @@ is an `EffectPatch`. An empty patch means no change.
 `0..width` / `0..height`; out-of-bounds cells are ignored. Modifier names
 are `Bold`, `Dim`, `Italic`, `Underlined`, `Reversed` and `CrossedOut`.
 
-The plural group names `xtop themes`, `xtop layouts` and `xtop addons` are
-aliases for `xtop theme`, `xtop layout` and `xtop addon`.
+The plural group names `xtop themes`, `xtop layouts`, `xtop addons`,
+`xtop effects`, `xtop widgets` and `xtop extensions` are aliases for
+`xtop theme`, `xtop layout`, `xtop addon`, `xtop effect`, `xtop widget` and
+`xtop extension`.
 
 Process-tree example: once the releases are merged, download the opt-in
 layout with `xtop layout download process_tree` (or `xtop addon install
 process_tree`); it is not part of the embedded default set.
 
-## Plugins
+## Typed addon installers
+
+```
+xtop plugin|effect|widget|extension <command> [arguments]
+```
+
+Each typed group manages runtime addons of exactly one kind. `install`
+accepts the same options as `xtop addon install`, plus a positional path or
+URL as a shortcut for `--source`:
+
+```sh
+xtop plugin install <path|git-url> [--force]
+xtop plugin install --source <path|git-url> [--force]
+xtop plugin install --binary <url> --manifest <path|url> [--sha256 <hex>] [--force]
+xtop effect install <path|git-url>
+xtop widget install <path|git-url>
+xtop extension install <path|git-url>
+xtop plugin list
+xtop plugin remove <id>
+```
+
+`install` parses and validates the manifest before building, downloading or
+staging anything, and fails when `manifest.kind` does not match the command
+(`plugin`, `effect`, `widget` or `extension`). `list` prints only addons of
+that kind; `remove <id>` deletes only that kind's directory, leaving other
+kinds with the same id untouched. The generic `xtop addon
+install/list/remove` interface keeps working across every kind.
+
+### Plugin addons
 
 ```
 xtop plugin <command> [arguments]
 ```
 
-`xtop plugin` is a developer tool: the shipped kernel manifest contains no
-plugin git dependencies and no plugin features (`default = []`). `install`
-and `scaffold` edit the kernel source tree, so they require a checkout of the
-kernel repository and a working `cargo`.
+Plugins are `process_json_v1` helper processes installed under
+`~/.config/xtop/plugin/<id>/`. A plugin manifest declares `schema`, `id`,
+`name`, `version`, `kind`, `protocol`, `entrypoint`, an optional
+`description` and `capabilities` (`ReadSystemInfo`, `KillProcesses`,
+`ModifyConfig`, `RenderWidgets` or a custom string) plus the optional
+`actions` metadata described above. The entrypoint is spawned directly (no
+shell) and exchanges one JSON request/response object per line over
+stdin/stdout.
 
-### `xtop plugin list`
-
-```
+```sh
+xtop plugin install https://github.com/you/xtop-plugin-example
 xtop plugin list
+xtop addon inspect example
+xtop addon run example ping
+xtop plugin remove example
 ```
 
-Reads the kernel `Cargo.toml` and prints plugin dependencies that have a
-matching `dep:<name>` feature entry. Contract crates such as
-`xtop-plugin-api` are excluded.
+Requires `git` for source URLs and `cargo` for sources with a `Cargo.toml`.
 
-### `xtop plugin install`
+### Effect addons
 
-```
-xtop plugin install <name|url>
-```
+Effect addons use the same `process_json_v1` transport and answer `frame`.
+Install them with `xtop effect install <path|git-url>` or `--binary`; the
+persisted `effect` config key selects the matching addon, and the TUI sends
+one `frame` request per rendered frame.
 
-Arguments:
-
-- `<name>`: plugin name from `github.com/xtop-cli/plugins`. The crate is
-  `xtop-plugin-<name>`.
-- `<url>`: git URL containing an `xtop-plugin-<name>` crate at the
-  repository root, under `plugins/`, or under `crates/`.
-
-The command clones the source shallowly, locates the crate, adds an
-optional git dependency and a feature flag to the kernel `Cargo.toml`, and
-runs `cargo check`. The plugin is registered but not enabled in the base
-build. Enable the feature with `--features <feature>` (or add it to a
-custom default list), then add the registration line in `src/bootstrap.rs`
-under the feature guard.
-
-Requires `git` and `cargo`.
-
-### `xtop plugin scaffold`
-
-```
-xtop plugin scaffold <name>
-```
-
-Creates `plugins-dev/xtop-plugin-<name>/` with a `Cargo.toml` and
-`src/lib.rs` template that implements the plugin API. Requires a kernel
-source checkout.
-
-## Widget packs
+### Widget addons
 
 ```
 xtop widget <command> [arguments]
 ```
 
-The base build contains no widget pack crate: `base` is a native renderer
-inside the kernel. Runtime `wasm_v1` widget addons are the supported
-extension path. `xtop widget install` is a developer-only source edit: it
-wires an extra pack as a compile-time crate in the kernel manifest and the
-pack catalog at `src/tui/layout/pack_table.rs`; `install` and `scaffold`
-require a checkout plus `cargo`. Plugin-provided widgets keep precedence,
-and names no pack or plugin provides stay unresolved (the render engine warns
-once per name).
+`base` is the native renderer inside the kernel. Widget addons are
+`wasm_v1` modules installed under `<config>/widget/<id>/` and loaded through
+the external `xtop-wasm-host` helper; they never edit the kernel source or
+`Cargo.toml`. `xtop widget install` accepts a source directory/git URL or a
+precompiled `.wasm` plus manifest; `xtop widget list` and
+`xtop widget remove <id>` operate only on widget addons. Refer to a widget
+addon in layouts by its manifest name. Plugin-provided widgets keep
+precedence, and names no addon provides stay unresolved (the render engine
+warns once per name).
 
-### `xtop widget list`
+### Extension addons
 
-```
-xtop widget list
-```
-
-Reads the kernel `Cargo.toml` and the compile-time pack catalog, then
-prints the packs enabled in this build. The native base pack (`base` widget)
-is always listed; optional addon packs show their feature name.
-
-### `xtop widget install`
-
-```
-xtop widget install <name|url|path>
-```
-
-Arguments:
-
-- `<name>`: pack name from `github.com/xtop-cli/widgets`. The crate is
-  `xtop-widget-<name>`.
-- `<url>`: git URL containing an `xtop-widget-<name>` crate.
-- `<path>`: local directory containing the pack crate.
-
-The command adds an optional dependency and a `widget-<name>` feature,
-appends a row and a registry arm to `src/tui/layout/pack_table.rs`, and runs
-`cargo check`. The pack is not enabled by default. Enable the feature and
-select the pack through `style.pack` or `style.widgets.<name>.pack`.
-
-Requires `cargo`. Git URLs also require `git`.
-
-### `xtop widget scaffold`
-
-```
-xtop widget scaffold <name>
-```
-
-Creates `widgets-dev/xtop-widget-<name>/` with a `Cargo.toml`, a render
-function and the registration boilerplate. Requires a kernel source
-checkout.
+Extensions are `process_json_v1` addons under
+`~/.config/xtop/extension/<id>/`. `xtop extension install`, `list` and
+`remove` manage them; actions run through `xtop addon run <id> <action>
+[params]`.
 
 ## Environment variables
 
@@ -836,7 +825,7 @@ macOS and Windows use their platform configuration directories; see
 | Status | Meaning |
 | --- | --- |
 | 0 | Success, help output, or a clean shutdown. |
-| 1 | Runtime failure, such as an unknown theme, a failed download, an invalid layout, a failed clone or a failed `cargo check`. |
+| 1 | Runtime failure, such as an unknown theme, a failed download, an invalid layout, a failed clone or a failed addon build. |
 | 2 | Usage error, such as a missing argument or an unknown subcommand. |
 
 ## Examples

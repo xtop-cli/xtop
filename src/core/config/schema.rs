@@ -100,7 +100,7 @@ pub struct Config {
     /// the classic look.
     #[serde(default)]
     pub style: UiStyle,
-    /// Frame effect id (e.g. "fade"), consumed by the optional `effects`
+    /// Frame effect id (e.g. "scanlines"), consumed by the optional `effects`
     /// feature. Absent or unknown values disable effects; builds without the
     /// feature ignore this key entirely.
     #[serde(default)]

@@ -40,8 +40,13 @@ Addons may declare actions in manifest.json for discovery:
   \"actions\": [\"ping\", {\"name\": \"summary\", \"description\": \"Show summary\"}]
 
 The TUI exposes the same actions from the command bar (Ctrl+P or /).
-Compiled plugins and widget packs remain developer tooling under
-'xtop plugin' and 'xtop widget'.";
+The typed groups 'xtop plugin', 'xtop effect', 'xtop widget' and
+'xtop extension' install, list and remove one addon kind at a time:
+
+  xtop plugin install <path|git-url>
+  xtop effect install --binary <url> --manifest <path|url>
+  xtop widget list
+  xtop extension remove <id>";
 
 pub(crate) const ADDON_INSPECT: &str = "xtop addon inspect - show one installed addon
 

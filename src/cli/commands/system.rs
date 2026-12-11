@@ -87,8 +87,8 @@ pub(crate) fn doctor_command(args: &[String]) -> anyhow::Result<()> {
         ),
         check_manifest(),
         check_tool("curl (asset downloads)", "curl"),
-        check_tool("git (developer commands)", "git"),
-        check_tool("cargo (developer commands)", "cargo"),
+        check_tool("git (addon installs)", "git"),
+        check_tool("cargo (addon installs)", "cargo"),
         Check::ok("catalog URL", assets::catalog_url()),
     ];
 

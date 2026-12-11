@@ -39,8 +39,8 @@ plugins_state=$(grep -rn 'crate::core::state' "$SRC/core/plugins" 2>/dev/null | 
 echo "plugins -> state references: $plugins_state (must be 0)"
 [ "$plugins_state" -ne 0 ] && fail=1
 
-core_adapters=$(grep -rnE 'xtop_(plugin_samurai|plugin_wasm|plugin_external|extension_mcp|widget_blocks|effect_fade)' "$SRC/core" 2>/dev/null | wc -l)
-echo "core concrete adapter references: $core_adapters (must be 0)"
+core_adapters=$(grep -rnE '\bxtop_(plugin|widget|effect|extension|layout|wasm)[a-z0-9_]*' "$SRC/core" 2>/dev/null | wc -l)
+echo "core external contract references: $core_adapters (must be 0)"
 [ "$core_adapters" -ne 0 ] && fail=1
 
 os_leaks=$(grep -rnE 'cfg\((unix|windows|target_[a-z_]+)\)|std::os::|libc::|windows_sys::|winapi::' "$SRC" 2>/dev/null | grep -v '/platform/' | wc -l)

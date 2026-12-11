@@ -224,7 +224,7 @@ widget authors):</p>
 <ul>
   <li><code>charset</code>: <code>braille</code> (default), <code>dot</code>, <code>block</code>, <code>half_block</code>, <code>bar</code> &mdash; chart markers used by history charts.</li>
   <li><code>borders</code>: <code>native</code> (default, classic single-line frame), <code>rounded</code>, <code>double</code>, <code>plain</code>, <code>ascii</code> (<code>plain</code>/<code>ascii</code> draw a pure ASCII <code>+-|</code> frame).</li>
-  <li><code>pack</code>: widget pack used for every widget without a per-widget override (<code>"default"</code> is the native <code>base</code> renderer; addon pack labels apply when their feature is compiled in).</li>
+  <li><code>pack</code>: widget pack used for every widget without a per-widget override (<code>"default"</code> is the native <code>base</code> renderer; the base build has no compile-time pack features, and runtime widget addons are referenced by their manifest name).</li>
   <li><code>widgets</code>: map of widget-name overrides, each accepting <code>charset</code>, <code>borders</code> and <code>pack</code>.</li>
 </ul>
 

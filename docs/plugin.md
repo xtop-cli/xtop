@@ -1,15 +1,16 @@
 <h1>Plugin System</h1>
 
-<p>xtop hosts <strong>plugins</strong>: extra functionality shipped as separate
-crates or runtime addons. Plugin authors target the published
-<code>xtop-plugin-api</code> contract (the <code>xtop-cli/api</code> repo);
-the kernel keeps an internal copy of the same protocol and no longer links
-the crate. The runtime addon manifest and JSON process protocol are internal
-to the kernel. The base build compiles no plugin in: the normal path is a
-runtime <code>process_json_v1</code> addon installed under
-<code>~/.config/xtop/plugin/&lt;id&gt;/</code>. Developers can still wire a crate
-into the kernel with <code>xtop plugin install</code> (see
-<a href="multi-repo.md">multi-repo.md</a> for the ecosystem layout).</p>
+<p>xtop loads <strong>plugins</strong> as runtime addons: extra functionality
+shipped as a process entrypoint plus a <code>manifest.json</code>. Plugin
+authors target the published <code>xtop-plugin-api</code> contract (the
+<code>xtop-cli/api</code> repo) for the data model and traits; the kernel
+keeps an internal copy of the same protocol and does not link the crate.
+The runtime addon manifest and JSON process protocol are internal to the
+kernel. The base build compiles no plugin in: the normal path is a runtime
+<code>process_json_v1</code> addon installed under
+<code>~/.config/xtop/plugin/&lt;id&gt;/</code> with
+<code>xtop plugin install</code>. See
+<a href="multi-repo.md">multi-repo.md</a> for the ecosystem layout.</p>
 
 <p>The base build needs no plugin or extension:</p>
 
@@ -149,7 +150,7 @@ and draws with plain ratatui:</p>
 
 <pre><code>fn widget(&amp;self) -&gt; Option&lt;PluginWidget&gt; {
     Some(PluginWidget {
-        name: "samurai".to_string(),
+        name: "demo".to_string(),
         render: Arc::new(|f, state, area| {
             // Draw using ratatui; `state` is &amp;dyn HostState.
         }),
@@ -164,7 +165,7 @@ and draws with plain ratatui:</p>
         "direction": "vertical",
         "areas": [
             { "widget": "header", "size": 3 },
-            { "widget": "samurai", "size": "30%" },
+            { "widget": "demo", "size": "30%" },
             { "widget": "processes", "size": "*" }
         ]
     }
@@ -185,48 +186,56 @@ to stderr.</p>
   </thead>
   <tbody>
     <tr>
+      <td><code>xtop plugin install &lt;path|git-url&gt;</code></td>
+      <td>Build and install a runtime plugin addon; the positional argument is a shortcut for <code>--source</code></td>
+    </tr>
+    <tr>
+      <td><code>xtop plugin install --binary &lt;url&gt; --manifest &lt;path|url&gt; [--sha256 &lt;hex&gt;]</code></td>
+      <td>Install a precompiled <code>process_json_v1</code> entrypoint and its manifest</td>
+    </tr>
+    <tr>
       <td><code>xtop plugin list</code></td>
-      <td>List plugins wired into the kernel <code>Cargo.toml</code> (feature entries with <code>dep:&lt;name&gt;</code>)</td>
+      <td>List installed plugin addons and their declared actions</td>
     </tr>
     <tr>
-      <td><code>xtop plugin install &lt;name&gt;</code></td>
-      <td>Install a plugin by name from <code>github.com/xtop-cli/plugins</code></td>
+      <td><code>xtop plugin remove &lt;id&gt;</code></td>
+      <td>Remove one installed plugin addon</td>
     </tr>
     <tr>
-      <td><code>xtop plugin install &lt;url&gt;</code></td>
-      <td>Install a plugin from any git URL</td>
+      <td><code>xtop effect|widget|extension install|list|remove ...</code></td>
+      <td>The same commands scoped to effect, widget or extension addons</td>
     </tr>
     <tr>
-      <td><code>xtop plugin scaffold &lt;name&gt;</code></td>
-      <td>Create a new plugin crate template in <code>plugins-dev/</code> (git-ignored)</td>
+      <td><code>xtop addon ...</code></td>
+      <td>Generic runtime addon interface across every kind</td>
     </tr>
   </tbody>
 </table>
 
 <h3 id="install-flow">Install Flow (real behavior)</h3>
 
-<p><code>xtop plugin install</code> does <strong>not</strong> download a binary and does
-<strong>not</strong> register anything at runtime. It edits the kernel's own
-<code>Cargo.toml</code> (a self-modifying-source workflow):</p>
+<p><code>xtop plugin install</code> installs into the user config root; it
+does <strong>not</strong> edit the kernel source, <code>Cargo.toml</code> or
+the compiled binary:</p>
 
 <ol>
-  <li>Resolves the source repo: <code>github.com/xtop-cli/plugins</code> for a name, or the given URL</li>
-  <li>Clones it (shallow, sparse) into a temp dir</li>
-  <li>Locates the <code>xtop-plugin-&lt;name&gt;</code> crate inside the clone
-      (repo root, or <code>plugins/</code>/<code>crates/</code> subfolders)</li>
-  <li>Adds an optional git dependency + a feature flag to the kernel's root
-      <code>Cargo.toml</code></li>
-  <li>Runs <code>cargo check</code> to verify the manifest resolves, then cleans up</li>
+  <li>Reads <code>manifest.json</code> from the local directory or a shallow git clone</li>
+  <li>Validates schema, id, version and protocol, and verifies <code>kind == plugin</code> before building or staging</li>
+  <li>Runs <code>cargo build --release</code> when the source contains a <code>Cargo.toml</code>, or uses the supplied entrypoint with <code>--binary</code></li>
+  <li>Stages the manifest and entrypoint under <code>~/.config/xtop/plugin/&lt;id&gt;/</code> and renames the directory atomically</li>
+  <li>Marks <code>process_json_v1</code> entrypoints executable on unix; WASM modules stay data files</li>
 </ol>
 
-<p>The plugin is registered but <strong>not enabled by default</strong>. To
-enable it, add its feature to the <code>default</code> list in
-<code>[features]</code> in the kernel <code>Cargo.toml</code> (or build with
-<code>--features &lt;name&gt;</code>) and recompile. Every installed plugin also
-needs a registration line in <code>src/bootstrap.rs</code>.</p>
+<pre><code>xtop plugin install https://github.com/you/xtop-plugin-example
+xtop plugin install ./my-plugin
+xtop plugin install --binary https://example.invalid/tool --manifest ./manifest.json --sha256 &lt;hex&gt;
+xtop plugin list
+xtop plugin remove example</code></pre>
 
-<pre><code># Build xtop with one developer-wired plugin
-cargo build --release --features plugin-mything</code></pre>
+<p><code>--force</code> replaces an existing addon. A manifest whose
+<code>kind</code> is not <code>plugin</code> fails before anything is built
+or staged. The generic <code>xtop addon install/list/remove</code> commands
+keep working across every runtime addon kind.</p>
 
 <hr>
 
@@ -268,9 +277,9 @@ optional params.</p>
 
 <h2 id="runtime-widgets">Runtime Widgets: WASM and Process Addons</h2>
 
-<p>Widget packs are compile-time developer tooling. Normal widgets are runtime
-addons: the external <code>xtop-wasm-host</code> helper loads sandboxed
-<code>.wasm</code> widgets with wasmi (fuel and memory limits, hot reload).
+<p>Widgets are runtime addons: the external <code>xtop-wasm-host</code>
+helper loads sandboxed <code>.wasm</code> widgets with wasmi (fuel and
+memory limits, hot reload).
 The kernel does not link wasmi; it only talks JSON lines to the helper, which
 it discovers through <code>XTOP_WASM_HOST</code>, next to <code>xtop</code>,
 or on <code>PATH</code>. When the helper is missing, WASM widgets are
@@ -278,57 +287,54 @@ skipped and the rest of the base keeps running. Plugins and effects
 use the line-delimited JSON process protocol, so any language with a runtime
 can provide them.</p>
 
-<p>Runtime widgets register through the same plugin widget path as compiled
-plugins, keep precedence over packs, and are referenced in layouts by the
-name in their manifest. See
+<p>Runtime widgets register through the same plugin widget path as
+plugin-provided widgets, keep precedence over packs, and are referenced in
+layouts by the name in their manifest. See
 <a href="customization.md#runtime-widgets">customization.md
 (&ldquo;Runtime Widgets&rdquo;)</a> for directories, examples and the demo;
-<code>xtop addon install</code> installs them.</p>
+<code>xtop widget install</code> installs them and
+<code>xtop widget list</code> scopes the listing to widget addons.</p>
 
 <hr>
 
-<h2 id="adding-a-plugin-manually">Adding a Plugin Manually</h2>
+<h2 id="adding-a-plugin-manually">Authoring and Installing a Plugin</h2>
 
 <ol>
   <li>
-    <p>Scaffold the crate (or write it by hand in your own repo):</p>
-    <pre><code>xtop plugin scaffold mything   # creates plugins-dev/xtop-plugin-mything/</code></pre>
-  </li>
-  <li>
-    <p>Make it a git repo and push it (the crate must live at the repo root or under
-    <code>plugins/</code>/<code>crates/</code>, e.g. <code>github.com/you/xtop-plugin-mything</code>).</p>
-  </li>
-  <li>
-    <p>Install it into the kernel (adds an optional git dependency + feature flag in the root <code>Cargo.toml</code>):</p>
-    <pre><code>xtop plugin install https://github.com/you/xtop-plugin-mything</code></pre>
-    <p>Equivalent manual edit:</p>
-    <pre><code>[dependencies]
-xtop-plugin-mything = { git = "https://github.com/you/xtop-plugin-mything", optional = true }
-
-[features]
-plugin-mything = ["dep:xtop-plugin-mything"]</code></pre>
-  </li>
-  <li>
-    <p>Register it behind the feature flag in <code>src/bootstrap.rs</code>:</p>
-    <pre><code>#[cfg(feature = "plugin-mything")]
-use xtop_plugin_mything::MythingPlugin;
-
-// In build_plugin_manager() (developer wiring):
-#[cfg(feature = "plugin-mything")]
-{
-    let plugin = Box::new(MythingPlugin::new());
-    if let Err(e) = mgr.register(plugin, state) {
-        eprintln!("[xtop] failed to load mything plugin: {e}");
-    }
+    <p>Create a repository with a <code>manifest.json</code> and an
+    executable entrypoint (or a binary built by its <code>Cargo.toml</code>):</p>
+    <pre><code>{
+  "schema": 1,
+  "id": "example",
+  "name": "Example",
+  "version": "0.1.0",
+  "kind": "plugin",
+  "protocol": "process_json_v1",
+  "entrypoint": "entrypoint.sh",
+  "description": "Example runtime plugin",
+  "actions": ["ping"]
 }</code></pre>
+  </li>
+  <li>
+    <p>Install it from the local checkout or its git URL:</p>
+    <pre><code>xtop plugin install ./example
+xtop plugin install https://github.com/you/xtop-plugin-example</code></pre>
+    <p>For a precompiled entrypoint use
+    <code>--binary &lt;url&gt; --manifest &lt;path|url&gt; [--sha256 &lt;hex&gt;]</code>.
+    The command rejects a manifest whose <code>kind</code> is not
+    <code>plugin</code> before installing anything.</p>
+  </li>
+  <li>
+    <p>Verify and run it:</p>
+    <pre><code>xtop plugin list
+xtop addon inspect example
+xtop addon run example ping</code></pre>
   </li>
 </ol>
 
 <p>Contract details for plugin authors (manifest, capabilities, error types,
-widgets) live in the api repo docs; the samurai plugin in
-<code>xtop-cli/plugins</code> is the reference implementation.</p>
-
-<hr>
+widgets) live in the api repo docs. The kernel does not link those crates;
+the published contracts and the runtime JSON protocol are the interface.</p>
 
 <p align="center">
   <a href="../README.md">Back to README</a>

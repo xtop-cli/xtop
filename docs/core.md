@@ -207,7 +207,7 @@ files. Downloaded metadata is recorded in `assets.json` next to
 
 ## Plugins and extensions
 
-`core/plugins` hosts the plugin lifecycle.
+`core/plugins` owns the plugin lifecycle.
 
 - `PluginManager` registers plugins, creates per-plugin data directories,
   ticks them, dispatches keys, collects data providers and widgets,
@@ -243,6 +243,12 @@ Layout and theme keep their existing plural asset directories
 (`layouts/`, `themes/`). Every other kind uses the singular directory from
 the kernel-local `core::addons::contract::AddonKind::dir_name()`.
 
+The CLI exposes the generic `xtop addon` interface plus one typed group per
+executable kind (`xtop plugin`, `xtop effect`, `xtop widget`, `xtop
+extension`). `install` accepts `--source`/`--binary` or a positional
+path/URL and rejects a manifest whose kind differs from the command before
+staging; `list` and `remove <id>` operate only on that kind.
+
 - `manifest.rs` reads `<addon>/manifest.json`, validates it with the
   kernel-local addon contract, and resolves the entrypoint relative to the addon
   directory. Missing, non-file or escaping entrypoints are rejected;
@@ -270,7 +276,10 @@ the kernel-local `core::addons::contract::AddonKind::dir_name()`.
   staged in a temporary directory, renamed into place and, on unix, chmod
   `0755` only for `process_json_v1` entrypoints; WASM modules are stored as
   data. `--binary` verifies the optional SHA-256 and accepts
-  `process_json_v1` or `wasm_v1` manifests.
+  `process_json_v1` or `wasm_v1` manifests. Typed installs pass an expected
+  `AddonKind`; `source.rs` checks it right after parsing the manifest and
+  `install.rs` checks it again in `stage`, so a mismatch never builds,
+  downloads or registers anything.
 - `effect.rs` loads the installed effect addon whose manifest id matches
   the persisted `effect` config key, sends `frame` requests on every
   rendered frame and applies the returned `EffectPatch`. It uses a 200 ms
@@ -278,9 +287,8 @@ the kernel-local `core::addons::contract::AddonKind::dir_name()`.
   frames. `frame.rs` converts a ratatui `Buffer` to `EffectFrame` and back,
   mapping symbols, reset/indexed/RGB colors and the Bold, Dim, Italic,
   Underlined, Reversed and CrossedOut modifiers.
-- `src/bootstrap.rs` discovers plugin-kind addons after the compile-time
-  registration and registers each `AddonPlugin`; failures are logged and do
-  not abort startup. It then scans widget-kind addons for `wasm_v1`
+- `src/bootstrap.rs` discovers plugin-kind addons at startup and registers
+  each `AddonPlugin`; failures are logged and do not abort startup. It then scans widget-kind addons for `wasm_v1`
   manifests, loads each entrypoint through the external
   `xtop-wasm-host` client (`core::addons::wasm::load_wasm`) and registers the
   result through the same plugin manager. Plugin-addon and widget-addon
@@ -356,17 +364,15 @@ external `xtop-wasm-host` client. The base renderer itself is native and never
 executes WASM; the external helper lets widget addons run without rebuilding
 the kernel. No widget pack crate is linked.
 
-Plugins, effects, widget packs, extra layouts/themes and extensions are
-runtime addons. The kernel keeps internal copies of the data model
+Plugins, effects, widgets, extra layouts/themes and extensions are runtime
+addons. The kernel keeps internal copies of the data model
 (`core/plugin_contract`), the render contract (`core/render`) and the addon
 manifest/process/widget protocol (`core/addons/contract`). `cargo build` and
 `cargo build --no-default-features` produce the same base build.
 
 The kernel has no `xtop-*` crate dependencies and no `wasmi` dependency. It
-does not depend on `xtop-layout`, `xtop-plugin-wasm`, `xtop-widget-replay`,
-`xtop-wasm-contract`, `xtop-plugin-samurai`, `xtop-plugin-external`,
-`xtop-extension-*` or `xtop-effect-*`, and has no `[patch]` section or git
-dependencies. Layout loading lives in `core/layout`; the external host
+links no ecosystem contract or implementation crate, and has no `[patch]`
+section or git dependencies. Layout loading lives in `core/layout`; the external host
 client, plugin adapter and draw-list replay (`client`, `host` and `replay`)
 live in `core/addons/wasm`. The `xtop-wasm-host` binary in the plugins
 repository owns the wasmi sandbox. The published `xtop-plugin-api`,
@@ -405,10 +411,11 @@ above 500), markers, re-exports, per-area line budgets, the
 `core`/`cli`/`tui` dependency direction, `plugins → state = 0`, concrete
 adapters in `core = 0` and OS api/cfg outside `platform/` trees = 0.
 
-Addon coverage uses committed fixtures for a source `process_json_v1`
-plugin, an effect `frame` patch and a `wasm_v1` widget module that is
-installed, loaded and executed. CI is green; the suite had 118 tests before
-the native-base changes.
+Addon coverage uses committed fixtures for source `process_json_v1`
+plugin, effect and extension addons, binary installs, and a `wasm_v1`
+widget module that is installed, loaded and executed. The typed
+`plugin`/`effect`/`widget`/`extension` groups are covered for kind-scoped
+install, list and remove, including the pre-install kind mismatch check.
 
 The kernel is self-contained: it links no `xtop-*` contract crate and no
 `wasmi`. The published `0.1.1` API crates are for external authors, not kernel

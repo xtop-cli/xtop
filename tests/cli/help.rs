@@ -22,7 +22,9 @@ fn global_help_lists_only_top_level_commands() {
         "addon",
         "config",
         "plugin",
+        "effect",
         "widget",
+        "extension",
         "--change-theme <theme>",
         "--gen-config",
         "--version",
@@ -80,9 +82,16 @@ fn group_help_is_scoped_to_the_group() {
     assert!(plural.status.success());
     assert!(String::from_utf8_lossy(&plural.stdout).contains("xtop layout - "));
 
-    let plugin = help(&["plugin", "--help"]);
-    assert!(plugin.status.success());
-    assert!(String::from_utf8_lossy(&plugin.stdout).contains("install <name|url>"));
+    for kind in ["plugin", "effect", "widget", "extension"] {
+        let group = help(&[kind, "--help"]);
+        assert!(group.status.success());
+        let group = String::from_utf8_lossy(&group.stdout);
+        assert!(group.contains(&format!(
+            "xtop {kind} - install and manage runtime {kind} addons"
+        )));
+        assert!(group.contains("install <path|git-url>"));
+        assert!(group.contains("remove <id>"));
+    }
 }
 
 #[test]
@@ -144,7 +153,16 @@ fn subcommand_help_lists_its_own_arguments() {
         (vec!["update", "--help"], "xtop update"),
         (
             vec!["plugin", "install", "--help"],
-            "xtop plugin install <name|url>",
+            "xtop plugin install <path|git-url>",
+        ),
+        (
+            vec!["effect", "install", "--help"],
+            "xtop effect install <path|git-url>",
+        ),
+        (vec!["widget", "list", "--help"], "xtop widget list"),
+        (
+            vec!["extension", "remove", "--help"],
+            "xtop extension remove <id>",
         ),
     ] {
         let out = help(&args);
@@ -181,7 +199,9 @@ fn unknown_flags_are_usage_errors_not_tui() {
 fn usage_errors_exit_with_status_two() {
     for args in [
         vec!["plugin", "install"],
-        vec!["widget", "scaffold"],
+        vec!["effect", "install"],
+        vec!["widget", "unknown"],
+        vec!["extension", "remove"],
         vec!["layout", "check"],
         vec!["layout", "unknown"],
         vec!["theme", "set"],

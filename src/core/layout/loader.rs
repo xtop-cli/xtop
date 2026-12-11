@@ -421,7 +421,7 @@ mod tests {
                 );
             }
         }
-        // The full-monitor preset hosts both new dense widgets.
+        // The full-monitor preset includes both new dense widgets.
         let dashboard = collect_names(&presets[0].root);
         for required in ["header", "cpu", "summary", "sensors", "processes"] {
             assert!(

@@ -1,7 +1,7 @@
 //! Wire contract for runtime widget addons (`wasm_v1`).
 //!
 //! Guests receive a [`State`] snapshot as JSON and answer with a [`DrawList`].
-//! Coordinates are relative to the widget area, so hosts replay ops without
+//! Coordinates are relative to the widget area, so consumers replay ops without
 //! guests depending on the kernel or a TUI stack.
 
 mod details;

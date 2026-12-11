@@ -75,7 +75,7 @@
 <h3 id="battery">Battery</h3>
 
 <ul>
-  <li>Battery charge level gauges: real data on Linux (<code>/sys/class/power_supply</code>), macOS (<code>pmset</code>) and Windows (<code>GetSystemPowerStatus</code>, aggregate battery). Hosts without a battery show the honest empty state.</li>
+  <li>Battery charge level gauges: real data on Linux (<code>/sys/class/power_supply</code>), macOS (<code>pmset</code>) and Windows (<code>GetSystemPowerStatus</code>, aggregate battery). Machines without a battery show the honest empty state.</li>
 </ul>
 
 <hr>

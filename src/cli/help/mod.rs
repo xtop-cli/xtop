@@ -6,17 +6,17 @@
 
 mod addon;
 mod config;
-mod dev;
 mod layout;
 mod system;
 mod theme;
+mod typed;
 
 pub(crate) use addon::*;
 pub(crate) use config::*;
-pub(crate) use dev::*;
 pub(crate) use layout::*;
 pub(crate) use system::*;
 pub(crate) use theme::*;
+pub(crate) use typed::*;
 
 pub(crate) const GLOBAL: &str = "\
 xtop - cross-platform TUI system monitor and kernel CLI
@@ -42,8 +42,10 @@ Commands:
   layout                  Manage layouts (layout --help)
   addon                   Manage catalog assets and runtime addons
   config                  Manage configuration and paths
-  plugin                  Manage compiled plugins
-  widget                  Manage compiled widget packs
+  plugin                  Install and manage plugin addons (plugin --help)
+  effect                  Install and manage effect addons (effect --help)
+  widget                  Install and manage widget addons (widget --help)
+  extension               Install and manage extension addons (extension --help)
 
 Global options:
   --change-theme <theme>  Change the active theme and persist it

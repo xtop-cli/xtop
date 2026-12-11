@@ -146,7 +146,7 @@ actions and pages: <strong>Main</strong>
 (themes/layouts/plugins/processes, full-screen, help, sort, random theme,
 exit), <strong>Themes</strong>, <strong>Layouts</strong> and
 <strong>Plugins</strong>. The Processes entry enters the interactive process
-filter. The Plugins page toggles each compiled plugin on or off with
+filter. The Plugins page toggles each enabled plugin on or off with
 <kbd>Enter</kbd>; the choice is persisted in <code>config.json</code>.</p>
 
 <p>The command bar is also the addon surface. <strong>Addons</strong> lists
@@ -242,19 +242,22 @@ for the complete reference.</p>
     <tr><td><code>xtop layout ...</code></td><td>Manage installed and downloadable layouts; run <code>xtop layout --help</code></td></tr>
     <tr><td><code>xtop addon ...</code></td><td>Manage installable themes and layouts; run <code>xtop addon --help</code></td></tr>
     <tr><td><code>xtop config ...</code></td><td>Manage configuration and asset paths; run <code>xtop config --help</code></td></tr>
-    <tr><td><code>xtop plugin ...</code></td><td>Manage compiled plugins; run <code>xtop plugin --help</code></td></tr>
-    <tr><td><code>xtop widget ...</code></td><td>Manage compiled widget packs; run <code>xtop widget --help</code></td></tr>
+    <tr><td><code>xtop plugin ...</code></td><td>Install and manage plugin addons; run <code>xtop plugin --help</code></td></tr>
+    <tr><td><code>xtop effect ...</code></td><td>Install and manage effect addons; run <code>xtop effect --help</code></td></tr>
+    <tr><td><code>xtop widget ...</code></td><td>Install and manage widget addons; run <code>xtop widget --help</code></td></tr>
+    <tr><td><code>xtop extension ...</code></td><td>Install and manage extension addons; run <code>xtop extension --help</code></td></tr>
   </tbody>
 </table>
 
-<p>Plugins and widget packs are developer tooling: the commands register
-crates and feature flags in the kernel's sources; enable a feature in the
-<code>[features]</code> default list (or build with
-<code>--features &lt;name&gt;</code>) and rebuild to include it. Normal
-extensions are runtime addons. Widget-pack details live in <a href="customization.md#widget-packs">customization.md
+<p>Plugins, effects, widgets and extensions are runtime addons installed
+under the config directory; the typed groups never edit the kernel sources or
+<code>Cargo.toml</code>. Use <code>xtop plugin install &lt;path|git-url&gt;</code> or
+<code>--binary</code> (and the matching <code>effect</code>,
+<code>widget</code> or <code>extension</code> group); <code>xtop addon</code>
+is the generic interface across every kind. Widget details live in
+<a href="customization.md#widget-packs">customization.md
 (&ldquo;Widget Packs&rdquo;)</a>, plugin details in
-<a href="plugin.md">plugin.md</a>. Widgets can also be provided at runtime,
-without recompiling the kernel: the base build loads <code>wasm_v1</code>
+<a href="plugin.md">plugin.md</a>. The base build loads <code>wasm_v1</code>
 widget addons from the config dir — see
 <a href="customization.md#runtime-widgets">customization.md
 (&ldquo;Runtime Widgets&rdquo;)</a>.</p>

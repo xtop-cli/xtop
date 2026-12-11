@@ -34,7 +34,14 @@ pub(super) fn root(source: &str) -> Result<(PathBuf, Option<PathBuf>)> {
 }
 
 /// Build when needed, resolve the entrypoint and stage the addon.
-pub(super) fn from_source(root: &Path, force: bool) -> Result<install::InstallReport> {
+///
+/// `expected_kind` is checked right after the manifest is parsed, before any
+/// build or staging, so typed commands cannot install the wrong kind.
+pub(super) fn from_source(
+    root: &Path,
+    force: bool,
+    expected_kind: Option<AddonKind>,
+) -> Result<install::InstallReport> {
     let manifest_path = root.join("manifest.json");
     let manifest_bytes = fs::read(&manifest_path)
         .with_context(|| format!("failed to read {}", manifest_path.display()))?;
@@ -43,6 +50,7 @@ pub(super) fn from_source(root: &Path, force: bool) -> Result<install::InstallRe
     manifest
         .validate()
         .map_err(|error| anyhow::anyhow!(error))?;
+    install::ensure_kind(&manifest, expected_kind)?;
     let relative = manifest
         .entrypoint
         .as_deref()
@@ -78,7 +86,14 @@ pub(super) fn from_source(root: &Path, force: bool) -> Result<install::InstallRe
     };
     let entry_bytes =
         fs::read(&entry).with_context(|| format!("failed to read {}", entry.display()))?;
-    install::stage(&manifest, &manifest_bytes, &entry_bytes, relative, force)
+    install::stage(
+        &manifest,
+        &manifest_bytes,
+        &entry_bytes,
+        relative,
+        force,
+        expected_kind,
+    )
 }
 
 fn is_git_url(value: &str) -> bool {

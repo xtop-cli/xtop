@@ -46,7 +46,7 @@
   <li>Battery monitoring (real probes on Linux, macOS and Windows)</li>
   <li>GPU monitoring through <code>sinf</code>, with Linux sysfs and <code>nvidia-smi</code> fallbacks</li>
   <li>Hardware inventory: BIOS/board/chassis, RAM modules, PCI/USB devices, sensors and displays</li>
-  <li>Minimal base build: a native sinf-backed <code>base</code> widget, one embedded layout (<code>Base</code>) and the embedded <code>x</code> theme; widget packs, plugins, effects, extra layouts and themes are addons</li>
+  <li>Minimal base build: a native sinf-backed <code>base</code> widget, one embedded layout (<code>Base</code>) and the embedded <code>x</code> theme; plugins, effects, widgets, extra layouts and themes are runtime addons</li>
   <li>12 color themes, with <code>x</code> embedded and the other eleven installable from the official catalog</li>
   <li>Layout modes and Detail presets as addons, with the native <code>Base</code> layout embedded and the rest installable from the official catalog</li>
   <li>Full-screen mode for any widget</li>
@@ -54,7 +54,7 @@
   <li>Persistent configuration</li>
   <li>Native base view: the <code>base</code> widget draws header, CPU, memory/swap, network, disks and top processes directly from sinf data, with no widget pack compiled in</li>
   <li>Runtime widgets: widget addons ship sandboxed WASM modules served by the external <code>xtop-wasm-host</code> helper (wasmi fuel and memory limits stay outside the kernel); plugin and effect addons run as helper processes</li>
-  <li>Runtime addons: install source or precompiled code under <code>~/.config/xtop/{plugin,effect,widget,layout,theme,extension}</code> with <code>xtop addon install --source</code> / <code>--binary</code>; plugin and effect addons run as processes, widget addons run as sandboxed WASM modules through <code>xtop-wasm-host</code>, and the extension addons execute process actions</li>
+  <li>Runtime addons: install source or precompiled code under <code>~/.config/xtop/{plugin,effect,widget,layout,theme,extension}</code> with <code>xtop addon install</code> or the typed <code>xtop plugin|effect|widget|extension install</code> groups; typed installs verify the manifest kind before staging. Plugin, effect and extension addons run as processes, and widget addons run as sandboxed WASM modules through <code>xtop-wasm-host</code></li>
   <li>Discoverable addon actions: manifests declare an optional <code>actions</code> list; <code>xtop addon inspect</code>, <code>actions</code> and <code>run</code> expose them, and the clickable TUI command bar runs plugin/extension actions, applies effects live and previews widgets</li>
   <li>Self-update through the detected installation medium: <code>xtop update</code></li>
   <li>Headless CLI monitoring: <code>status</code> (full or per-section, including routes/DNS), <code>processes</code>, <code>watch</code>, <code>hardware</code>, <code>connections</code>, <code>info</code> and <code>doctor</code> with JSON output</li>
@@ -128,7 +128,7 @@
 
 <pre><code>irm https://raw.githubusercontent.com/xtop-cli/xtop/main/install-prebuilt.ps1 | iex</code></pre>
 
-<p>Pin a published version with <code>--version 0.1.2</code> (or <code>-Version 0.1.2</code> on Windows). The installers verify the release <code>SHA256SUMS</code> and, when cosign is available, the keyless signature. See <a href="docs/installation.md">docs/installation.md</a> for prefixes and verification flags.</p>
+<p>Pin a published version with <code>--version 1.0.2</code> (or <code>-Version 1.0.2</code> on Windows). The installers verify the release <code>SHA256SUMS</code> and, when cosign is available, the keyless signature. See <a href="docs/installation.md">docs/installation.md</a> for prefixes and verification flags.</p>
 
 <h3>From source</h3>
 

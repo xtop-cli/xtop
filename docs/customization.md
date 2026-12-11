@@ -536,19 +536,13 @@ data. The layout format accepts it on widget nodes as an opaque passthrough
 
 <h2 id="widget-packs">Widget Packs</h2>
 
-<p>Widget packs are the installable unit of widget code: each pack is a
-separate crate (<code>xtop-widget-&lt;name&gt;</code>) that registers
-renderers by widget name against the published
-<code>xtop-widget-api</code> contract (the kernel keeps an internal copy).
-The kernel ships no widget pack crate: its only compiled-in pack is the
-internal <code>default</code> label for the native <code>base</code>
-renderer. Installed packs are addons gated by their own Cargo feature and
-listed in the compile-time catalog
-(<code>src/tui/layout/pack_table.rs</code>, one <code>(feature, label)</code>
-row per pack), which the render engine and <code>xtop widget list</code>
-share.</p>
-
-<p>Widget-pack management mirrors the plugin workflow:</p>
+<p>Widget packs are runtime addons: each pack ships a sandboxed
+<code>.wasm</code> module (or an entrypoint) plus a <code>manifest.json</code>
+with <code>"kind": "widget"</code>. The renderer contract for authors is the
+published <code>xtop-widget-api</code> (the kernel keeps an internal copy).
+The kernel ships only the native <code>base</code> renderer; every other
+widget name comes from a runtime widget addon or a plugin, and the base build
+does not link a pack crate.</p>
 
 <table>
   <thead>
@@ -556,46 +550,45 @@ share.</p>
   </thead>
   <tbody>
     <tr>
+      <td><code>xtop widget install &lt;path|git-url&gt;</code></td>
+      <td>Build and install a widget addon from a local directory or git repository</td>
+    </tr>
+    <tr>
+      <td><code>xtop widget install --binary &lt;url&gt; --manifest &lt;path|url&gt; [--sha256 &lt;hex&gt;]</code></td>
+      <td>Install a precompiled <code>wasm_v1</code> module and its manifest</td>
+    </tr>
+    <tr>
       <td><code>xtop widget list</code></td>
-      <td>List the widget packs wired into the kernel (pack-table rows whose Cargo feature is declared in the root <code>Cargo.toml</code>)</td>
+      <td>List installed widget addons</td>
     </tr>
     <tr>
-      <td><code>xtop widget scaffold &lt;name&gt;</code></td>
-      <td>Create a compiling single-widget pack template in <code>widgets-dev/xtop-widget-&lt;name&gt;/</code> (git-ignored)</td>
-    </tr>
-    <tr>
-      <td><code>xtop widget install &lt;name&gt;</code></td>
-      <td>Install a pack by name from <code>github.com/xtop-cli/widgets</code></td>
-    </tr>
-    <tr>
-      <td><code>xtop widget install &lt;url|path&gt;</code></td>
-      <td>Install a pack from any git URL or a local crate directory</td>
+      <td><code>xtop widget remove &lt;id&gt;</code></td>
+      <td>Remove one installed widget addon</td>
     </tr>
   </tbody>
 </table>
 
-<p><code>xtop widget install</code> is a self-modifying-source workflow (the
-same spirit as <code>xtop plugin install</code>): it adds an optional
-dependency + a <code>widget-&lt;name&gt;</code> feature flag to the root
-<code>Cargo.toml</code>, appends one <code>(feature, label)</code> row and
-its registry-linking arm to the pack catalog in
-<code>src/tui/layout/pack_table.rs</code>, and runs <code>cargo check</code>.
-The pack is <strong>not enabled by default</strong>: add
-<code>widget-&lt;name&gt;</code> to the <code>[features]</code> default list
-(or build with <code>--features widget-&lt;name&gt;</code>) and rebuild.
-Once enabled, select the pack per widget with <code>style.pack</code> (all
-widgets) or <code>style.widgets.&lt;name&gt;.pack</code> (one widget), then
-place its widget names in a layout file. Authoring guidance (the pack
-contract, how packs register renderers, the renderers' options) lives in the
-widgets repo docs (<code>docs/authoring.md</code>, <code>docs/widgets.md</code>).</p>
+<p><code>xtop widget install</code> validates the manifest and rejects a
+<code>kind</code> other than <code>widget</code> before building or staging.
+A source with a root <code>Cargo.toml</code> builds for
+<code>wasm32-unknown-unknown</code>; sources without one must already contain
+the manifest and module. The addon is installed under
+<code>~/.config/xtop/widget/&lt;id&gt;/</code>; the kernel never edits its own
+<code>Cargo.toml</code> or pack table. Place the widget names from the guest
+manifest in a layout file; <code>style.pack</code> /
+<code>style.widgets.&lt;name&gt;.pack</code> resolve the native <code>base</code>
+renderer, and runtime widget addons are referenced by their manifest name.
+Authoring guidance (the pack contract, renderer
+registration and options) lives in the widgets repo docs
+(<code>docs/authoring.md</code>, <code>docs/widgets.md</code>).</p>
 
 <hr>
 
 <h2 id="runtime-widgets">Runtime Widgets (WASM / Process Addons)</h2>
 
-<p>Besides compiled-in packs, xtop can host <strong>runtime widgets</strong>:
-code that is not compiled into the kernel and is loaded from the user config
-directory at startup. The WASM sandbox lives in the external
+<p>Besides the native <code>base</code> renderer, xtop loads
+<strong>runtime widgets</strong>: code that is not compiled into the kernel
+and is loaded from the user config directory at startup. The WASM sandbox lives in the external
 <code>xtop-wasm-host</code> binary from the plugins repository; the kernel
 contains only the JSON-lines client and does not link wasmi. Plugin and
 effect addons use the helper-process protocol. The native <code>base</code>
@@ -621,9 +614,11 @@ widget never uses WASM.</p>
   </tbody>
 </table>
 
-<p>Install a widget addon with <code>xtop addon install --source</code> (a
-root <code>Cargo.toml</code> builds for
-<code>wasm32-unknown-unknown</code>) or <code>--binary</code>.</p>
+<p>Install a widget addon with
+<code>xtop widget install &lt;path|git-url&gt;</code> (a root
+<code>Cargo.toml</code> builds for <code>wasm32-unknown-unknown</code>) or
+<code>xtop widget install --binary &lt;url&gt; --manifest &lt;path|url&gt;</code>.
+<code>xtop addon install --source/--binary</code> remains the generic form.</p>
 
 <p>Build the helper from the plugins repository with
 <code>cargo build --release -p xtop-plugin-wasm</code>, then install

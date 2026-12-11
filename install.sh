@@ -345,8 +345,8 @@ show_help() {
     echo "  --help, -h        Show this help message"
     echo "  --check-deps      Check if all dependencies are installed"
     echo "  --install-deps    Install all required dependencies"
-    echo "  --with-runtime-widgets  Accepted for compatibility; the runtime"
-    echo "                    widget hosts are built into the kernel"
+    echo "  --with-runtime-widgets  Accepted for compatibility; WASM widget"
+    echo "                    addons use the external xtop-wasm-host helper"
     echo "  --uninstall       Uninstall $APP_NAME"
     echo "  --version, -v     Show installer version"
     echo ""
@@ -380,7 +380,7 @@ main() {
             install_all_deps
             ;;
         --with-runtime-widgets)
-            log_info "Runtime widget hosts are built in; no extra features needed."
+            log_info "WASM widget addons use the external xtop-wasm-host helper; no extra features needed."
             do_install
             ;;
         --uninstall)

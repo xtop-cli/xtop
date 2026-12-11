@@ -176,7 +176,7 @@ fn fix_dim(dim: [u8; 3], bg: [u8; 3], fg: [u8; 3], toward_white: bool) -> [u8; 3
     }
     // Pass 2: zebra text still below its floor (dim too close to the
     // foreground) — move the stripe toward the background until the text
-    // clears it (the stripe may fade; glyphs never do).
+    // clears it (the stripe may dim; glyphs never do).
     if contrast_ratio(fg, c) < ZEBRA_FLOOR {
         c = move_until(c, bg, |x| contrast_ratio(fg, x) >= ZEBRA_FLOOR);
     }
