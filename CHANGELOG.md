@@ -1,7 +1,13 @@
 # Changelog
 
-## [0.1.2] - 2026-12-09
+## [0.1.2] - 2026-12-11
 
+- Release 0.1.2 is self-contained: `xtop-cli` has no `xtop-*` dependencies
+  and uses `sinf 0.1.1` instead of `sysinfo`. The base interface is native;
+  plugins, effects, widgets and extensions install at runtime with
+  `xtop plugin|effect|widget|extension install`. The runtime JSON contract is
+  internal and no addon API crate is published; the four author APIs remain
+  independent. WASM widgets use the external `xtop-wasm-host` helper.
 - Addon actions are now discoverable and usable without MCP. Manifests may
   declare an optional `actions` array; `xtop addon inspect`, `xtop addon
   actions` and `xtop addon run` (alias `execute`) expose and run them, and
