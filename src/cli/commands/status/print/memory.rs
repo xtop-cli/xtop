@@ -1,7 +1,7 @@
 //! Memory and swap output.
 
 use crate::cli::format::format_bytes;
-use xtop_plugin_api::model::SystemSnapshot;
+use crate::core::plugin_contract::model::SystemSnapshot;
 
 pub(super) fn print_memory(snapshot: &SystemSnapshot) {
     println!(

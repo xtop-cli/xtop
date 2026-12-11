@@ -6,12 +6,12 @@ use xtop::tui::base::render;
 
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
-use xtop_plugin_api::model::{
+use xtop::core::plugin_contract::model::{
     CpuInfo, DiskInfo, LoadAvg, MemoryInfo, NetworkInfo, ProcessInfo, SwapInfo, SystemInfo,
     SystemSnapshot,
 };
-use xtop_plugin_api::AlertThresholds;
-use xtop_widget_api::{ChartCharset, WidgetBorders, WidgetState};
+use xtop::core::plugin_contract::AlertThresholds;
+use xtop::core::render::{ChartCharset, WidgetBorders, WidgetState};
 
 struct TestState {
     snap: Option<SystemSnapshot>,

@@ -1,7 +1,7 @@
 //! CPU snapshot mapping.
 
 use super::super::SinfProvider;
-use xtop_plugin_api::model::CpuInfo;
+use crate::core::plugin_contract::model::CpuInfo;
 
 pub(super) fn cpus(provider: &SinfProvider) -> Vec<CpuInfo> {
     provider

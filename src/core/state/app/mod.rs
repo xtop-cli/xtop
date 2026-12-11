@@ -7,6 +7,9 @@
 
 use crate::core::config::keybinding::Keybindings;
 use crate::core::config::{Config, UiStyle};
+use crate::core::layout::{layout_index_from_mode, LayoutDef, LayoutMode};
+use crate::core::plugin_contract::model::SystemInfo;
+use crate::core::plugin_contract::{AlertThresholds, PluginWidget, SystemDataProvider};
 use crate::core::plugins::PluginManager;
 use crate::core::state::history::MetricsHistory;
 use crate::core::state::proc_history::ProcessCpuHistory;
@@ -15,9 +18,7 @@ use crate::core::state::view::{
     FullScreenWidget, InputMode, PalettePage, PaletteState, ProcessSortBy,
 };
 use crate::core::theme::Theme;
-use xtop_layout::{layout_index_from_mode, LayoutDef, LayoutMode};
-use xtop_plugin_api::model::SystemInfo;
-use xtop_plugin_api::{AlertThresholds, PluginWidget, SystemDataProvider};
+use std::time::Instant;
 
 mod plugins;
 mod processes;
@@ -51,6 +52,17 @@ pub struct AppState {
     /// Widget glyph style (chart charset, borders); from the user config.
     pub style: UiStyle,
     pub palette: PaletteState,
+    /// Active frame effect id; applied live by the TUI effect host.
+    pub effect: Option<String>,
+    /// Installed widget being previewed fullscreen, if any.
+    pub preview_widget: Option<String>,
+    /// Short feedback message shown after a CLI-style TUI action.
+    pub notice: Option<String>,
+    pub(crate) notice_until: Option<Instant>,
+    /// Line typed in [`InputMode::AddonAction`].
+    pub addon_input: String,
+    /// Addon targeted by the custom action prompt, as (kind, id).
+    pub addon_target: Option<(String, String)>,
     pub keybindings: Keybindings,
     pub process_sort: ProcessSortBy,
     /// Direction of the active process sort: `true` = descending (largest
@@ -63,7 +75,7 @@ pub struct AppState {
     pub sys_info: SystemInfo,
     /// Latest full system sample, computed once per tick and shared by every
     /// widget/action in that frame (avoids N samples per frame).
-    last_snapshot: Option<xtop_plugin_api::model::SystemSnapshot>,
+    last_snapshot: Option<crate::core::plugin_contract::model::SystemSnapshot>,
     pub plugin_manager: Option<PluginManager>,
     pub plugin_widgets: Vec<PluginWidget>,
     /// Plugin ids disabled by the user; persisted in `config.json`.
@@ -72,7 +84,7 @@ pub struct AppState {
     ///
     /// The render engine sets this right before each pack-widget render call
     /// (from the layout node that named the widget) and resets it to `None`
-    /// right after; the `xtop_widget_api::WidgetState::widget_options`
+    /// right after; the `crate::core::render::WidgetState::widget_options`
     /// implementation reads it. It is `None` outside a render call and for
     /// widget instances whose layout node carries no `options` object, so
     /// behavior is byte-identical to the pre-DR-UX1 rendering. Plugin widget
@@ -129,7 +141,15 @@ impl AppState {
                 entries: Vec::new(),
                 filtered: Vec::new(),
                 page: PalettePage::Main,
+                addon: None,
+                pressed: None,
             },
+            effect: config.effect.clone(),
+            preview_widget: None,
+            notice: None,
+            notice_until: None,
+            addon_input: String::new(),
+            addon_target: None,
             keybindings: config.keybindings,
             process_sort: ProcessSortBy::Cpu,
             process_sort_desc: true,

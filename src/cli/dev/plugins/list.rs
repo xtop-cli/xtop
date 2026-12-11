@@ -9,8 +9,7 @@ pub(crate) fn cmd_plugin_list() {
         .expect("kernel Cargo.toml should exist next to the binary");
 
     // A plugin counts as "installed" when it has a matching `dep:<name>`
-    // feature entry (like the built-in xtop-plugin-samurai). Contract crates
-    // (xtop-plugin-api) are excluded.
+    // feature entry. Contract crates (xtop-plugin-api) are excluded.
     let in_features = manifest
         .lines()
         .skip_while(|l| !l.trim().starts_with("[features]"))

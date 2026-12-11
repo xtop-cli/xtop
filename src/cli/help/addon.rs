@@ -15,8 +15,11 @@ Commands:
   install --binary <url> --manifest <path|url> [--sha256 <hex>] [--force]
                           Install a precompiled addon
   download <name|--all>   Install a theme or layout
-  execute <id> <action> [params]
-                          Run one action on an installed plugin addon
+  inspect <id>            Show an addon manifest, path and declared actions
+  actions [id]            List declared actions (all addons when no id)
+  run <id> <action> [params]
+                          Run one action on an installed addon
+                          (alias: execute)
   remove <id>             Remove an installed runtime addon
   path [kind]             Print addon directories (plugin, effect, widget,
                           layout, theme, extension)
@@ -29,10 +32,38 @@ Options:
 Themes and layouts are catalog assets; plugin, effect, widget and extension
 addons are runtime directories under the config root. Plugin and effect
 addons run through the process_json_v1 host; widget addons run as wasm_v1
-modules through the default WASM host. The extension runtime is still
-pending. Effect addons answer `frame` with an EffectPatch and are selected
-by the persisted `effect` config key. Compiled plugins and widget packs
-remain developer tooling under 'xtop plugin' and 'xtop widget'.";
+modules through the external xtop-wasm-host helper. Extension addons execute process
+actions; server hosting is still pending. Effect addons answer `frame`
+with an EffectPatch and are selected by the persisted `effect` config key.
+Addons may declare actions in manifest.json for discovery:
+
+  \"actions\": [\"ping\", {\"name\": \"summary\", \"description\": \"Show summary\"}]
+
+The TUI exposes the same actions from the command bar (Ctrl+P or /).
+Compiled plugins and widget packs remain developer tooling under
+'xtop plugin' and 'xtop widget'.";
+
+pub(crate) const ADDON_INSPECT: &str = "xtop addon inspect - show one installed addon
+
+Usage:
+  xtop addon inspect <id>
+
+Prints the manifest fields, install path, entrypoint and declared actions.
+
+Options:
+  -h, --help    Show this help and exit";
+
+pub(crate) const ADDON_ACTIONS: &str = "xtop addon actions - list declared addon actions
+
+Usage:
+  xtop addon actions [id]
+
+Without an id, lists the actions of every installed plugin, effect, widget
+and extension addon. Addons declare actions with an optional `actions` array
+in manifest.json.
+
+Options:
+  -h, --help    Show this help and exit";
 
 pub(crate) const ADDON_LIST: &str = "\
 xtop addon list - list installed assets and runtime addons
@@ -101,14 +132,15 @@ Options:
   -h, --help    Show this help and exit";
 
 pub(crate) const ADDON_EXECUTE: &str = "\
-xtop addon execute - run a plugin addon action
+xtop addon execute - run an addon action
 
 Usage:
   xtop addon execute <id> <action> [params]
+  xtop addon run <id> <action> [params]
 
-Starts the installed process addon, sends one execute request and prints the
-result. params is passed as a raw string. The addon must be a
-process_json_v1 plugin.
+Runs one action on an installed plugin, wasm_v1 widget or extension addon
+and prints the result. params is passed as a raw string. `run` is the
+friendly alias; both forms are identical.
 
 Options:
   -h, --help    Show this help and exit";

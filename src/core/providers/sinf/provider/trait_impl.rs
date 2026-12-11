@@ -1,9 +1,9 @@
 //! SystemDataProvider implementation.
 
 use super::SinfProvider;
+use crate::core::plugin_contract::model::*;
+use crate::core::plugin_contract::SystemDataProvider;
 use sinf::system::{get_current_pid, Pid, Signal};
-use xtop_plugin_api::model::*;
-use xtop_plugin_api::SystemDataProvider;
 
 impl SystemDataProvider for SinfProvider {
     fn refresh_all(&mut self) {

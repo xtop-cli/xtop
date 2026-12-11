@@ -21,17 +21,6 @@ pub fn run() -> anyhow::Result<()> {
 
     if args.len() > 1 {
         match args[1].as_str() {
-            "mcp" => {
-                if help::wants_help(&args[2..]) {
-                    help::show(help::MCP);
-                    return Ok(());
-                }
-                if args.len() > 2 {
-                    help::usage_error(help::MCP, "Usage: xtop mcp");
-                }
-                ensure_default_assets();
-                return commands::mcp::run_mcp_server();
-            }
             "plugin" => {
                 return dev::plugins::plugin_command(&args);
             }

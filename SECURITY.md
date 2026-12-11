@@ -18,17 +18,20 @@ the impact. Do not include secrets, tokens, private keys or personal data.
 
 ## Security model
 
-- Plugins are compile-time Rust crates. Reads and writes go through
-  `PluginContext`, which enforces the capabilities declared in the plugin
-  manifest. A bypass of these checks is a security defect.
-- The MCP server (`xtop mcp`) is a local stdio process. It opens no network
-  port and has no authentication layer; do not expose it to untrusted
-  clients.
-- External runtime widgets run helper processes with the user's privileges.
-  The process boundary is the only isolation; they are not sandboxed.
-- WASM runtime widgets are constrained by wasmi fuel, a memory cap, a single
-  allowed host import and rectangle clipping, but they still share the host
-  process.
+- The kernel is self-contained: it links no `xtop-*` contract crate and no
+  `wasmi`. The data model, render contract and addon JSON protocol are
+  kernel-local copies; external authors use the published `0.1.1` API
+  crates.
+- Plugin and effect addons are helper processes with the user's privileges.
+  Reads and writes go through the kernel's capability-checked
+  `PluginContext`; a bypass of these checks is a security defect. The
+  process boundary is the isolation, not a sandbox.
+- WASM runtime widgets run in an external `xtop-wasm-host` helper process
+  constrained by wasmi fuel, a memory cap, a single allowed host import and
+  rectangle clipping. The kernel does not link wasmi, but the helper runs with
+  the user's privileges. The kernel discovers the helper through
+  `XTOP_WASM_HOST`, next to `xtop`, or on `PATH`; when it is missing, WASM
+  widgets are skipped.
 - Process termination is limited to processes owned by the current user.
 - Hardware data is never fabricated; unavailable sources produce honest
   empty states.

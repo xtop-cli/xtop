@@ -1,6 +1,6 @@
 //! GPU probe via the `nvidia-smi` CLI, shared by Linux and Windows.
 
-use xtop_plugin_api::model::GpuInfo;
+use crate::core::plugin_contract::model::GpuInfo;
 
 /// Query NVIDIA GPUs through `nvidia-smi` when available.
 pub fn read_gpu_info_nvidia_smi() -> Vec<GpuInfo> {

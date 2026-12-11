@@ -2,9 +2,9 @@
 
 use std::time::Duration;
 
+use crate::core::plugin_contract::model::{SystemInfo, SystemSnapshot};
+use crate::core::plugin_contract::SystemDataProvider;
 use crate::core::providers::sinf::SinfProvider;
-use xtop_plugin_api::model::{SystemInfo, SystemSnapshot};
-use xtop_plugin_api::SystemDataProvider;
 
 mod format;
 mod processes_json;

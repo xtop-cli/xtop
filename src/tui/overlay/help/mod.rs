@@ -7,11 +7,11 @@
 //! secondary notes the dim role, and the block border follows the user's
 //! global `style.borders` choice — same look as widget frames.
 
+use crate::core::render::glyph::{border_for, to_color};
 use crate::core::state::AppState;
 use ratatui::prelude::*;
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap};
 use ratatui::Frame;
-use xtop_widget_api::glyph::{border_for, to_color};
 
 pub fn render(f: &mut Frame, state: &AppState, area: Rect) {
     let fg = to_color(*state.current_theme.fg());

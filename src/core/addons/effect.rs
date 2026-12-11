@@ -3,8 +3,8 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use super::contract::{AddonKind, AddonProtocol, EffectPatch};
 use ratatui::buffer::Buffer;
-use xtop_addon_api::{AddonKind, AddonProtocol, EffectPatch};
 
 use crate::core::addons::host::ProcessHost;
 use crate::core::addons::{discover, frame};
@@ -48,6 +48,10 @@ impl AddonEffect {
             started: Instant::now(),
             warned: false,
         }
+    }
+
+    pub(crate) fn id(&self) -> &str {
+        &self.id
     }
 
     /// Send this frame to the addon and apply its patch when it answers.

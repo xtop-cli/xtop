@@ -2,8 +2,8 @@
 //!
 //! Since the kernel became a monocrate, plugins live in their own repos
 //! (`xtop-cli/plugins`) and are integrated through Cargo git dependencies +
-//! feature flags, exactly like the built-in `xtop-plugin-samurai`. These
-//! commands edit the kernel's own `Cargo.toml` accordingly.
+//! feature flags. The base build compiles no plugins in; these commands edit
+//! the kernel's own `Cargo.toml` for developers who wire one in.
 
 use std::path::Path;
 

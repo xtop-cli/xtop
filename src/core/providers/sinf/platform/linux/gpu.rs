@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use xtop_plugin_api::model::GpuInfo;
+use crate::core::plugin_contract::model::GpuInfo;
 
 /// Extra GPU detection from `/sys/class/drm`.
 pub fn read_gpu_info_from_sysfs() -> Vec<GpuInfo> {

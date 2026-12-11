@@ -4,9 +4,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use super::contract::{AddonKind, AddonManifest, AddonProtocol};
 use anyhow::{bail, Context, Result};
 use sha2::{Digest, Sha256};
-use xtop_addon_api::{AddonKind, AddonManifest, AddonProtocol};
 
 use crate::core::addons::manifest::safe_relative;
 use crate::core::addons::{paths, platform, source};

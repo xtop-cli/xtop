@@ -6,7 +6,10 @@
 pub(crate) mod addons;
 pub mod assets;
 pub mod config;
+pub mod layout;
+pub mod plugin_contract;
 pub mod plugins;
 pub mod providers;
+pub mod render;
 pub mod state;
 pub mod theme;

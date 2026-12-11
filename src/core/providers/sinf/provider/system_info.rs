@@ -1,8 +1,8 @@
 //! Initial SystemInfo capture.
 
 use super::super::platform::shared::{desktop_env, shell};
+use crate::core::plugin_contract::model::SystemInfo;
 use sinf::system::{CpuDetails, System};
-use xtop_plugin_api::model::SystemInfo;
 
 pub(super) fn initial_system_info(sys: &System, cpu_details: &CpuDetails) -> SystemInfo {
     SystemInfo {

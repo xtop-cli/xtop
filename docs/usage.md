@@ -63,6 +63,10 @@
       <td>Filter processes</td>
     </tr>
     <tr>
+      <td>Click</td>
+      <td>Open the command bar; click rows to run/select; scroll to navigate</td>
+    </tr>
+    <tr>
       <td><kbd>Enter</kbd></td>
       <td>Confirm filter / select command</td>
     </tr>
@@ -145,9 +149,19 @@ exit), <strong>Themes</strong>, <strong>Layouts</strong> and
 filter. The Plugins page toggles each compiled plugin on or off with
 <kbd>Enter</kbd>; the choice is persisted in <code>config.json</code>.</p>
 
-<p>Type to filter the current page, use <kbd>up</kbd>/<kbd>down</kbd> to
-move, <kbd>Enter</kbd> to run or select, <kbd>Backspace</kbd> on an empty
-filter to return to the main page, and <kbd>Esc</kbd> to close.</p>
+<p>The command bar is also the addon surface. <strong>Addons</strong> lists
+installed runtime addons: plugins and extensions open their declared action
+list, effects apply immediately, and widgets open a fullscreen preview.
+<strong>Effects</strong> switches the active frame effect live and persists
+it; <strong>Widgets</strong> previews any installed widget. Use the
+<strong>Custom action…</strong> row to type any action name (and optional
+params) for a plugin or extension.</p>
+
+<p>Type to filter the current page, use <kbd>up</kbd>/<kbd>down</kbd> or
+the mouse wheel to move, <kbd>Enter</kbd> or a click to run or select,
+<kbd>Backspace</kbd> on an empty filter to return to the previous page,
+and <kbd>Esc</kbd> to close. A click outside the command bar closes it; a
+click on a widget preview or a notice dismisses it.</p>
 
 <hr>
 
@@ -228,22 +242,20 @@ for the complete reference.</p>
     <tr><td><code>xtop layout ...</code></td><td>Manage installed and downloadable layouts; run <code>xtop layout --help</code></td></tr>
     <tr><td><code>xtop addon ...</code></td><td>Manage installable themes and layouts; run <code>xtop addon --help</code></td></tr>
     <tr><td><code>xtop config ...</code></td><td>Manage configuration and asset paths; run <code>xtop config --help</code></td></tr>
-    <tr><td><code>xtop mcp</code></td><td>Start the MCP server (stdio transport) for AI agents</td></tr>
     <tr><td><code>xtop plugin ...</code></td><td>Manage compiled plugins; run <code>xtop plugin --help</code></td></tr>
     <tr><td><code>xtop widget ...</code></td><td>Manage compiled widget packs; run <code>xtop widget --help</code></td></tr>
   </tbody>
 </table>
 
-<p>Plugins and widget packs are compile-time: the commands register crates
-and feature flags in the kernel's sources; enable a feature in the
+<p>Plugins and widget packs are developer tooling: the commands register
+crates and feature flags in the kernel's sources; enable a feature in the
 <code>[features]</code> default list (or build with
-<code>--features &lt;name&gt;</code>) and rebuild to include it. Widget-pack
-details live in <a href="customization.md#widget-packs">customization.md
+<code>--features &lt;name&gt;</code>) and rebuild to include it. Normal
+extensions are runtime addons. Widget-pack details live in <a href="customization.md#widget-packs">customization.md
 (&ldquo;Widget Packs&rdquo;)</a>, plugin details in
 <a href="plugin.md">plugin.md</a>. Widgets can also be provided at runtime,
-without recompiling the kernel: the default build loads <code>wasm_v1</code>
-widget addons from the config dir (the external helper-process host needs
-<code>--features plugin-external</code>) — see
+without recompiling the kernel: the base build loads <code>wasm_v1</code>
+widget addons from the config dir — see
 <a href="customization.md#runtime-widgets">customization.md
 (&ldquo;Runtime Widgets&rdquo;)</a>.</p>
 

@@ -1,11 +1,11 @@
 //! Line-delimited JSON process host for `process_json_v1` addons.
+use super::contract::{ProcessRequest, ProcessResponse};
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
-use xtop_addon_api::{ProcessRequest, ProcessResponse};
 
 #[derive(Debug)]
 pub(crate) struct ProcessHost {
@@ -68,12 +68,29 @@ impl ProcessHost {
     }
     pub(super) fn start(&mut self) -> Result<(), String> {
         self.stop();
-        let mut child = Command::new(&self.entrypoint)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
-            .spawn()
-            .map_err(|error| format!("failed to start {}: {error}", self.entrypoint.display()))?;
+        let mut attempts = 0;
+        let mut child = loop {
+            match Command::new(&self.entrypoint)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::inherit())
+                .spawn()
+            {
+                Ok(child) => break child,
+                Err(error)
+                    if error.kind() == std::io::ErrorKind::ExecutableFileBusy && attempts < 20 =>
+                {
+                    attempts += 1;
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                Err(error) => {
+                    return Err(format!(
+                        "failed to start {}: {error}",
+                        self.entrypoint.display()
+                    ))
+                }
+            }
+        };
         let stdin = child.stdin.take().ok_or("addon stdin unavailable")?;
         let stdout = child.stdout.take().ok_or("addon stdout unavailable")?;
         let (sender, receiver) = mpsc::channel();

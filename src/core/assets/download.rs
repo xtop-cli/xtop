@@ -174,7 +174,7 @@ fn validate_content(kind: AssetKind, bytes: &[u8]) -> anyhow::Result<()> {
                 .ok_or_else(|| anyhow::anyhow!("downloaded theme is not a valid JSONC theme"))?;
         }
         AssetKind::Layout => {
-            xtop_layout::parse_layout_err(source)
+            crate::core::layout::parse_layout_err(source)
                 .map_err(|error| anyhow::anyhow!("downloaded layout is invalid: {error}"))?;
         }
     }

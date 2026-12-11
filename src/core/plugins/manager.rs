@@ -2,8 +2,8 @@
 use std::fmt::Debug;
 use std::path::PathBuf;
 
-use xtop_plugin_api::SystemDataProvider;
-use xtop_plugin_api::{
+use crate::core::plugin_contract::SystemDataProvider;
+use crate::core::plugin_contract::{
     HostState, Plugin, PluginCapability, PluginContext, PluginError, PluginWidget,
 };
 
@@ -58,8 +58,7 @@ impl PluginManager {
     /// Register and enable a plugin.
     ///
     /// This calls `on_enable` on the plugin. If it fails, the plugin is not added
-    /// and the error is logged. Only reachable when a plugin is compiled in.
-    #[cfg_attr(not(feature = "plugin-samurai"), allow(dead_code))]
+    /// and the error is logged.
     pub fn register(
         &mut self,
         mut plugin: Box<dyn Plugin>,

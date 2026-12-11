@@ -4,24 +4,12 @@
 //! the border glyph set follows the global `style.borders` choice, so the
 //! palette keeps the same look as widget frames and the help overlay.
 
+use crate::core::render::glyph::{border_for, to_color};
+use crate::core::state::palette::popup_area;
 use crate::core::state::{AppState, PalettePage};
 use ratatui::prelude::*;
 use ratatui::widgets::{Block, Borders, Clear, List, ListItem, ListState, Paragraph};
 use ratatui::Frame;
-use xtop_widget_api::glyph::{border_for, to_color};
-
-/// Centered frame used by the command bar. Kept separate so the renderer and
-/// the regression test agree on the cleared region.
-pub(crate) fn popup_area(area: Rect) -> Rect {
-    let width = (area.width as f64 * 0.6).min(60.0) as u16;
-    let height = (area.height as f64 * 0.6).min(30.0) as u16;
-    Rect {
-        x: area.x + area.width.saturating_sub(width) / 2,
-        y: area.y + area.height.saturating_sub(height) / 2,
-        width,
-        height,
-    }
-}
 
 pub fn render(f: &mut Frame, state: &AppState, area: Rect) {
     let fg = to_color(*state.current_theme.fg());
@@ -46,12 +34,20 @@ pub fn render(f: &mut Frame, state: &AppState, area: Rect) {
     f.render_widget(block, popup);
 
     let hint = match state.palette.page {
-        PalettePage::Main => " Command bar · filter: type · ↑↓ navigate · Enter select",
+        PalettePage::Main => " Command bar · type to filter · ↑↓ · Enter · Esc closes",
+        PalettePage::Addons => " Addons · Enter open/apply/preview · click a row · Esc back",
+        PalettePage::AddonActions => " Actions · Enter run · type to filter · custom at end",
+        PalettePage::Effects => " Effects apply live · Enter select · Esc back",
+        PalettePage::Widgets => " Widgets · Enter preview fullscreen · Esc back",
         PalettePage::Plugins => " Plugins · Enter enable/disable · Esc/Bksp back",
         PalettePage::Themes | PalettePage::Layouts => " Filter · Enter select · Esc/Bksp back",
     };
     let input_label = match state.palette.page {
         PalettePage::Main => "Command",
+        PalettePage::Addons => "Addon",
+        PalettePage::AddonActions => "Action",
+        PalettePage::Effects => "Effect",
+        PalettePage::Widgets => "Widget",
         PalettePage::Themes => "Theme",
         PalettePage::Layouts => "Layout",
         PalettePage::Plugins => "Plugin",

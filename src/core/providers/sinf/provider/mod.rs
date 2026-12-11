@@ -1,5 +1,6 @@
 //! sinf-backed system data provider.
 
+use crate::core::plugin_contract::model::{BatteryInfo, DiskDetails, GpuInfo, SystemInfo};
 use sinf::component::Components;
 use sinf::disk::Disks;
 use sinf::gpu::Gpus;
@@ -7,7 +8,6 @@ use sinf::network::Networks;
 use sinf::system::{CpuDetails, MemoryDetails, System};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
-use xtop_plugin_api::model::{BatteryInfo, DiskDetails, GpuInfo, SystemInfo};
 
 pub const DEFAULT_MAX_PROCESSES: usize = 200;
 

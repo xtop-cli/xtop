@@ -1,14 +1,14 @@
 //! Kernel implementation of the widget renderer contract
-//! ([`xtop_widget_api::WidgetState`]).
+//! ([`crate::core::render::WidgetState`]).
 //!
 //! This is the single door widget packs cross: they render against this view
 //! and never touch kernel types.
 
+use crate::core::plugin_contract::model::{ProcessInfo, SystemSnapshot};
 use crate::core::state::app::AppState;
 use crate::core::state::view::{FullScreenWidget, InputMode};
-use xtop_plugin_api::model::{ProcessInfo, SystemSnapshot};
 
-impl xtop_widget_api::WidgetState for AppState {
+impl crate::core::render::WidgetState for AppState {
     fn snapshot(&self) -> Option<&SystemSnapshot> {
         self.snapshot_cache()
     }
@@ -29,15 +29,15 @@ impl xtop_widget_api::WidgetState for AppState {
         &self.current_theme.palette
     }
 
-    fn alerts(&self) -> xtop_plugin_api::AlertThresholds {
+    fn alerts(&self) -> crate::core::plugin_contract::AlertThresholds {
         self.alerts.clone()
     }
 
-    fn charset(&self, widget: &str) -> xtop_widget_api::ChartCharset {
+    fn charset(&self, widget: &str) -> crate::core::render::ChartCharset {
         self.style.charset_for(widget)
     }
 
-    fn borders(&self, widget: &str) -> xtop_widget_api::WidgetBorders {
+    fn borders(&self, widget: &str) -> crate::core::render::WidgetBorders {
         self.style.borders_for(widget)
     }
 
@@ -103,7 +103,7 @@ impl xtop_widget_api::WidgetState for AppState {
         }
     }
 
-    fn sys_info(&self) -> xtop_plugin_api::SystemInfo {
+    fn sys_info(&self) -> crate::core::plugin_contract::SystemInfo {
         self.sys_info.clone()
     }
 

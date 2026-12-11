@@ -23,7 +23,6 @@ fn global_help_lists_only_top_level_commands() {
         "config",
         "plugin",
         "widget",
-        "mcp",
         "--change-theme <theme>",
         "--gen-config",
         "--version",
@@ -71,7 +70,11 @@ fn group_help_is_scoped_to_the_group() {
 
     let addon = help(&["addon", "--help"]);
     assert!(addon.status.success());
-    assert!(String::from_utf8_lossy(&addon.stdout).contains("install <name|--all>"));
+    let addon = String::from_utf8_lossy(&addon.stdout);
+    assert!(addon.contains("install <name|--all>"));
+    assert!(addon.contains("inspect <id>"));
+    assert!(addon.contains("actions [id]"));
+    assert!(addon.contains("run <id> <action>"));
 
     let plural = help(&["layouts", "--help"]);
     assert!(plural.status.success());
@@ -102,6 +105,18 @@ fn subcommand_help_lists_its_own_arguments() {
         (
             vec!["addon", "install", "--help"],
             "xtop addon install <name>",
+        ),
+        (
+            vec!["addon", "inspect", "--help"],
+            "xtop addon inspect <id>",
+        ),
+        (
+            vec!["addon", "actions", "--help"],
+            "xtop addon actions [id]",
+        ),
+        (
+            vec!["addon", "run", "--help"],
+            "xtop addon run <id> <action>",
         ),
         (
             vec!["config", "download", "--help"],
@@ -139,10 +154,6 @@ fn subcommand_help_lists_its_own_arguments() {
             "missing '{expected}' in help for {args:?}"
         );
     }
-
-    let mcp = help(&["mcp", "--help"]);
-    assert!(mcp.status.success());
-    assert!(String::from_utf8_lossy(&mcp.stdout).contains("xtop mcp"));
 
     let theme = help(&["--change-theme", "--help"]);
     assert!(theme.status.success());

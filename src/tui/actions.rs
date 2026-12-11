@@ -37,6 +37,47 @@ impl AppState {
                     self.full_screen_widget = FullScreenWidget::None;
                 }
             }
+            Action::NavigateAddons => {
+                self.palette_navigate_to(PalettePage::Addons);
+                return;
+            }
+            Action::NavigateEffects => {
+                self.palette_navigate_to(PalettePage::Effects);
+                return;
+            }
+            Action::NavigateWidgets => {
+                self.palette_navigate_to(PalettePage::Widgets);
+                return;
+            }
+            Action::OpenAddon(kind, id) => {
+                self.palette.addon = Some((kind.clone(), id.clone()));
+                self.palette_navigate_to(PalettePage::AddonActions);
+                return;
+            }
+            Action::RunAddonAction(kind, id, action) => {
+                let params = self.addon_action_params(id, action);
+                self.run_addon_action_notice(kind, id, action, &params);
+            }
+            Action::CustomAddonAction => {
+                if let Some(target) = self.palette.addon.clone() {
+                    self.addon_target = Some(target);
+                    self.addon_input.clear();
+                    self.close_palette();
+                    self.input_mode = InputMode::AddonAction;
+                }
+                return;
+            }
+            Action::SelectEffect(name) => {
+                self.effect = name.clone();
+                self.notify(match name {
+                    Some(name) => format!("Effect: {name}"),
+                    None => "Effect: disabled".to_string(),
+                });
+            }
+            Action::PreviewWidget(name) => {
+                self.preview_widget = Some(name.clone());
+                self.notify(format!("Previewing widget {name} · Esc or click to close"));
+            }
             Action::NavigateThemes => {
                 self.palette_navigate_to(PalettePage::Themes);
                 return;

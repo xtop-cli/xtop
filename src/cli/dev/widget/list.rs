@@ -97,8 +97,7 @@ mod tests {
          xtop-widget-spark = { git = \"https://github.com/xtop-cli/widgets\", optional = true }\n\
          \n\
          [features]\n\
-         default = [\"plugin-samurai\", \"mcp-extension\"]\n\
-         plugin-samurai = [\"dep:xtop-plugin-samurai\"]\n\
+         default = []\n\
          widget-spark = [\"dep:xtop-widget-spark\"]\n"
     }
 

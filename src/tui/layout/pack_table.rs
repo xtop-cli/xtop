@@ -21,7 +21,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
-use xtop_widget_api::WidgetRenderer;
+use crate::core::render::WidgetRenderer;
 
 /// One catalog row: `feature` gates the pack crate (`"default"` = always
 /// on), `label` is the pack name used in the user config.

@@ -1,6 +1,6 @@
 //! Human-readable `xtop status` rendering, split by section group.
 
-use xtop_plugin_api::model::{SystemInfo, SystemSnapshot};
+use crate::core::plugin_contract::model::{SystemInfo, SystemSnapshot};
 
 use super::section::StatusSection;
 

@@ -6,10 +6,12 @@ use crate::bootstrap::{initialize_state, load_layout_defs};
 use crate::core::config::{config_dir, load_config, persisted_selection};
 use crate::core::state::{AppState, InputMode};
 use crate::core::theme::load_all_themes;
-use crossterm::event::{self, Event, KeyEventKind, MouseEventKind};
+use crossterm::event::{self, Event, KeyEventKind};
+use ratatui::layout::Rect;
 
 use super::effects::EffectHost;
 use super::input::handle_key;
+use super::mouse::handle_mouse;
 use super::screen;
 use super::terminal;
 
@@ -31,21 +33,30 @@ fn run_session(terminal: &mut terminal::Tui) -> anyhow::Result<()> {
     let mut state = initialize_state(&cfg_dir)?;
 
     // Frame effects read the persisted `effect` key once at startup (same
-    // config file `initialize_state` already loaded). The host is
-    // feature-agnostic: without `--features effects` it is an idle no-op.
-    let mut effect_host = EffectHost::from_config(load_config().effect.as_deref());
+    // config file `initialize_state` already loaded). The host is an idle
+    // no-op unless an installed effect addon matches the configured name.
+    let mut effect_requested = load_config().effect.clone();
+    let mut effect_host = EffectHost::from_config(effect_requested.as_deref());
 
     // Sample once before the first frame so the UI never shows an empty
     // snapshot and every widget shares the same per-tick data.
     state.on_tick();
     let mut last_tick = Instant::now();
+    let mut frame_area = Rect::default();
 
     loop {
+        if state.effect != effect_requested {
+            effect_requested = state.effect.clone();
+            effect_host = EffectHost::from_config(effect_requested.as_deref());
+        }
+        state.expire_notice();
+
         let tick_rate = Duration::from_millis(state.update_interval_ms.max(100));
         terminal.draw(|f| {
+            frame_area = f.area();
             screen::render(f, &mut state);
             // Effects transform the fully rendered frame (after layout,
-            // before flush); see the `xtop-effect-api` host contract.
+            // before flush) by the installed effect addon.
             effect_host.apply(f.buffer_mut());
         })?;
 
@@ -70,20 +81,13 @@ fn run_session(terminal: &mut terminal::Tui) -> anyhow::Result<()> {
                             state.palette.query.push_str(&text);
                             state.palette_filter();
                         }
+                        InputMode::AddonAction => {
+                            state.addon_input.push_str(&text);
+                        }
                         InputMode::Normal => {}
                     }
                 }
-                Event::Mouse(mouse)
-                    if state.input_mode == InputMode::Normal && !state.show_help =>
-                {
-                    // Mouse capture is enabled mainly for wheel scrolling of
-                    // the process list in Normal mode.
-                    match mouse.kind {
-                        MouseEventKind::ScrollUp => state.process_select_prev(),
-                        MouseEventKind::ScrollDown => state.process_select_next(),
-                        _ => {}
-                    }
-                }
+                Event::Mouse(mouse) => handle_mouse(&mut state, mouse, frame_area),
                 // Resize triggers a redraw on the next loop iteration
                 // (ratatui re-measures inside `draw`).
                 _ => {}

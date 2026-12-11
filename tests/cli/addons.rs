@@ -16,6 +16,28 @@ fn fixture() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/addon")
 }
 
+/// A tiny external WASM host fixture for tests that execute widget addons.
+fn wasm_host_fixture(dir: &Path) -> PathBuf {
+    fs::create_dir_all(dir).expect("create test dir");
+    let host = dir.join("xtop-wasm-host");
+    fs::write(
+        &host,
+        r#"#!/bin/sh
+while IFS= read -r line; do
+  case "$line" in
+    *'"type":"manifest"'*) printf '%s\n' '{"type":"manifest","manifest":{"name":"widget-fixture","version":"0.1.0","max_processes":7}}' ;;
+    *'"type":"shutdown"'*) exit 0 ;;
+    *) printf '%s\n' '{"type":"draw","ops":[]}' ;;
+  esac
+done
+"#,
+    )
+    .expect("write wasm host fixture");
+    fs::set_permissions(&host, fs::Permissions::from_mode(0o755))
+        .expect("make wasm host fixture executable");
+    host
+}
+
 #[test]
 fn source_addon_installs_lists_and_removes() {
     let dir = temp_dir("xtop-addon-source");
@@ -73,6 +95,42 @@ fn source_addon_installs_lists_and_removes() {
     let list = String::from_utf8_lossy(&list.stdout);
     assert!(list.contains("plugins:"));
     assert!(list.contains("fixture"));
+    assert!(list.contains("actions: ping"));
+
+    let inspect = xtop()
+        .env("XDG_CONFIG_HOME", &config_home)
+        .args(["addon", "inspect", "fixture"])
+        .output()
+        .expect("run addon inspect");
+    assert!(
+        inspect.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&inspect.stderr)
+    );
+    let inspect = String::from_utf8_lossy(&inspect.stdout);
+    assert!(inspect.contains("kind: plugin"));
+    assert!(inspect.contains("actions:"));
+    assert!(inspect.contains("ping"));
+
+    let actions = xtop()
+        .env("XDG_CONFIG_HOME", &config_home)
+        .args(["addon", "actions", "fixture"])
+        .output()
+        .expect("run addon actions");
+    assert!(actions.status.success());
+    assert!(String::from_utf8_lossy(&actions.stdout).contains("Health check"));
+
+    let run = xtop()
+        .env("XDG_CONFIG_HOME", &config_home)
+        .args(["addon", "run", "fixture", "ping"])
+        .output()
+        .expect("run addon run");
+    assert!(
+        run.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    assert!(String::from_utf8_lossy(&run.stdout).contains("pong"));
 
     let path = xtop()
         .env("XDG_CONFIG_HOME", &config_home)
@@ -119,6 +177,7 @@ fn widget_wasm_addon_installs_and_copies_the_module_without_exec_bits() {
     let dir = temp_dir("xtop-addon-widget");
     let config_home = dir.join("config");
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/addon-widget");
+    let host = wasm_host_fixture(&dir);
 
     let install = xtop()
         .env("XDG_CONFIG_HOME", &config_home)
@@ -157,6 +216,7 @@ fn widget_wasm_addon_installs_and_copies_the_module_without_exec_bits() {
 
     let status = xtop()
         .env("XDG_CONFIG_HOME", &config_home)
+        .env("XTOP_WASM_HOST", &host)
         .args(["addon", "execute", "widget-fixture", "status"])
         .output()
         .expect("run the installed widget addon");
@@ -418,4 +478,44 @@ fn effect_addon_installs_lists_and_answers_frame() {
     assert!(!addon.exists());
 
     let _ = fs::remove_dir_all(&dir);
+}
+
+fn fixture_extension() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/addon-extension")
+}
+
+#[test]
+fn extension_addon_installs_and_executes_actions() {
+    let dir = temp_dir("xtop-addon-extension");
+    let config_home = dir.join("config");
+    let source = fixture_extension();
+    let install = xtop()
+        .env("XDG_CONFIG_HOME", &config_home)
+        .args(["addon", "install", "--source"])
+        .arg(&source)
+        .output()
+        .expect("run addon install --source");
+    assert!(
+        install.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&install.stderr)
+    );
+    let list = xtop()
+        .env("XDG_CONFIG_HOME", &config_home)
+        .args(["addon", "list"])
+        .output()
+        .expect("run addon list");
+    assert!(list.status.success());
+    assert!(String::from_utf8_lossy(&list.stdout).contains("ext-fixture"));
+    let run = xtop()
+        .env("XDG_CONFIG_HOME", &config_home)
+        .args(["addon", "execute", "ext-fixture", "ping"])
+        .output()
+        .expect("run addon execute");
+    assert!(
+        run.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "ext-ok");
 }

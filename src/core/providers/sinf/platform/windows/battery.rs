@@ -3,7 +3,7 @@
 //! Windows reports one aggregate battery through this API (a single
 //! `BatteryInfo` when present; desktops legitimately return an empty list).
 
-use xtop_plugin_api::model::BatteryInfo;
+use crate::core::plugin_contract::model::BatteryInfo;
 
 use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 

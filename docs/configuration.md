@@ -86,7 +86,7 @@ metadata.</p>
       <td><code>effect</code></td>
       <td>string (optional)</td>
       <td>absent</td>
-      <td>Frame effect applied to every rendered frame: <code>"fade"</code> activates the built-in fade-in (only in builds compiled with the <code>effects</code> feature). Any other value disables effects.</td>
+      <td>Frame effect applied to every rendered frame: the value selects the installed effect addon with that manifest id. An absent or unknown value disables effects.</td>
     </tr>
     <tr>
       <td><code>disabled_plugins</code></td>
@@ -218,7 +218,8 @@ shifted characters (<code>"T"</code>, <code>"F"</code>), modified keys
 <h2 id="style">Style</h2>
 
 <p>The <code>style</code> object controls widget glyphs. Values are the
-ecosystem-wide enums from <code>xtop-widget-api</code>:</p>
+kernel-local render enums (published as <code>xtop-widget-api</code> for
+widget authors):</p>
 
 <ul>
   <li><code>charset</code>: <code>braille</code> (default), <code>dot</code>, <code>block</code>, <code>half_block</code>, <code>bar</code> &mdash; chart markers used by history charts.</li>

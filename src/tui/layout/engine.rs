@@ -7,15 +7,15 @@
 //! process (see [`warn_unknown_widget`]).
 
 use super::pack_table::resolve_pack;
+use crate::core::layout::{Direction, LayoutArea, LayoutConstraint, LayoutDef, LayoutNode};
+use crate::core::plugin_contract::PluginWidget;
+use crate::core::render::WidgetRenderer;
 use crate::core::state::AppState;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::Frame;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::sync::{Mutex, OnceLock};
-use xtop_layout::{Direction, LayoutArea, LayoutConstraint, LayoutDef, LayoutNode};
-use xtop_plugin_api::PluginWidget;
-use xtop_widget_api::WidgetRenderer;
 
 /// Resolve the renderer for a widget name following the user's pack choice
 /// (`style.pack` global or per-widget `style.widgets.<name>.pack`). Unknown

@@ -30,7 +30,7 @@
     </ul>
   </li>
   <li><a href="#widget-packs">Widget Packs</a></li>
-  <li><a href="#runtime-widgets">Runtime Widgets (WASM / External Processes)</a></li>
+  <li><a href="#runtime-widgets">Runtime Widgets (WASM / Process Addons)</a></li>
 </ul>
 
 <hr>
@@ -538,7 +538,8 @@ data. The layout format accepts it on widget nodes as an opaque passthrough
 
 <p>Widget packs are the installable unit of widget code: each pack is a
 separate crate (<code>xtop-widget-&lt;name&gt;</code>) that registers
-renderers by widget name against the <code>xtop-widget-api</code> contract.
+renderers by widget name against the published
+<code>xtop-widget-api</code> contract (the kernel keeps an internal copy).
 The kernel ships no widget pack crate: its only compiled-in pack is the
 internal <code>default</code> label for the native <code>base</code>
 renderer. Installed packs are addons gated by their own Cargo feature and
@@ -590,12 +591,14 @@ widgets repo docs (<code>docs/authoring.md</code>, <code>docs/widgets.md</code>)
 
 <hr>
 
-<h2 id="runtime-widgets">Runtime Widgets (WASM / External Processes)</h2>
+<h2 id="runtime-widgets">Runtime Widgets (WASM / Process Addons)</h2>
 
 <p>Besides compiled-in packs, xtop can host <strong>runtime widgets</strong>:
 code that is not compiled into the kernel and is loaded from the user config
-directory at startup. The WASM addon-widget host is part of the default
-build; the helper-process host is opt-in. The native <code>base</code>
+directory at startup. The WASM sandbox lives in the external
+<code>xtop-wasm-host</code> binary from the plugins repository; the kernel
+contains only the JSON-lines client and does not link wasmi. Plugin and
+effect addons use the helper-process protocol. The native <code>base</code>
 widget never uses WASM.</p>
 
 <table>
@@ -604,33 +607,38 @@ widget never uses WASM.</p>
   </thead>
   <tbody>
     <tr>
-      <td><code>plugin-wasm</code> (default)</td>
+      <td>WASM widget host (external helper)</td>
       <td>Widget addons with <code>kind = widget</code>, <code>protocol = wasm_v1</code></td>
       <td><code>widget/&lt;id&gt;/</code>; legacy bare <code>wasm/</code> (override <code>XTOP_WASM_DIR</code>)</td>
-      <td>In-process sandbox: fuel budget per call, 64&nbsp;MiB memory cap, no host imports except <code>host.log</code></td>
+      <td><code>xtop-wasm-host</code> process: in-helper fuel budget per call, 64&nbsp;MiB memory cap, no host imports except <code>host.log</code></td>
     </tr>
     <tr>
-      <td><code>plugin-external</code></td>
-      <td>One helper process per widget (Lua, Python, Node, any language)</td>
-      <td><code>external/</code> (override <code>XTOP_EXTERNAL_DIR</code>)</td>
-      <td>The process boundary itself (user permissions); every response is bounded by <code>timeout_ms</code></td>
+      <td>Process addons</td>
+      <td>Plugin and effect addons over line-delimited JSON</td>
+      <td><code>plugin/&lt;id&gt;/</code>, <code>effect/&lt;id&gt;/</code></td>
+      <td>The process boundary itself (user permissions); requests use per-call timeouts</td>
     </tr>
   </tbody>
 </table>
 
 <p>Install a widget addon with <code>xtop addon install --source</code> (a
 root <code>Cargo.toml</code> builds for
-<code>wasm32-unknown-unknown</code>) or <code>--binary</code>. Add the
-optional helper-process host with:</p>
+<code>wasm32-unknown-unknown</code>) or <code>--binary</code>.</p>
 
-<pre><code>cargo build --release --features plugin-external</code></pre>
+<p>Build the helper from the plugins repository with
+<code>cargo build --release -p xtop-plugin-wasm</code>, then install
+<code>target/release/xtop-wasm-host</code> next to the <code>xtop</code>
+binary or on <code>PATH</code>. <code>XTOP_WASM_HOST</code> overrides the
+path. Discovery order is the environment variable, the directory of the
+running <code>xtop</code> binary, then <code>PATH</code>. If no helper is
+found, WASM widgets are skipped with one warning and the base keeps running.</p>
 
 <p>Runtime widgets register through the plugin widget path, so they keep
 precedence over every pack and can replace any widget name. Layouts reference
 them by the <code>name</code> in the guest manifest (for example
 <code>wasm-clock</code>). A guest is called once per tick and its draw list
 is cached and replayed at render time, so a slow guest can never stall a
-frame; WASM modules hot-reload when their file changes and helper processes
+frame; WASM modules hot-reload when their file changes and process addons
 keep their last good frame when they time out or fail.</p>
 
 <p>Working examples ship in the plugins repo: Rust WASM guests under

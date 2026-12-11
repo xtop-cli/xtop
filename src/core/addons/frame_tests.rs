@@ -1,9 +1,9 @@
 //! Effect frame conversion and patch application tests.
 
+use crate::core::addons::contract::{EffectCell, EffectColor, EffectPatch};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier};
-use xtop_addon_api::{EffectCell, EffectColor, EffectPatch};
 
 use super::{apply_patch, to_frame};
 

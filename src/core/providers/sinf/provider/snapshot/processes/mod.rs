@@ -4,7 +4,7 @@ mod row;
 
 use super::super::details;
 use super::super::SinfProvider;
-use xtop_plugin_api::model::{ProcessDetails, ProcessInfo};
+use crate::core::plugin_contract::model::{ProcessDetails, ProcessInfo};
 
 pub(super) fn processes(provider: &SinfProvider) -> (Vec<ProcessInfo>, Vec<ProcessDetails>) {
     let now = std::time::SystemTime::now()
