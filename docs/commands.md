@@ -719,9 +719,9 @@ The plural group names `xtop themes`, `xtop layouts`, `xtop addons`,
 `xtop theme`, `xtop layout`, `xtop addon`, `xtop effect`, `xtop widget` and
 `xtop extension`.
 
-Process-tree example: once the releases are merged, download the opt-in
-layout with `xtop layout download process_tree` (or `xtop addon install
-process_tree`); it is not part of the embedded default set.
+Process-tree example: download the opt-in layout with
+`xtop layout download process_tree` (or `xtop addon install process_tree`);
+it is not part of the embedded default set.
 
 ## Typed addon installers
 

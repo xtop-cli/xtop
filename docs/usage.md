@@ -44,7 +44,7 @@
     </tr>
     <tr>
       <td><kbd>l</kbd></td>
-      <td>Next layout (cycles through the layout modes, the Detail presets, then custom layouts)</td>
+      <td>Next layout (cycles through the installed layouts: the embedded Base, then any mode/preset/custom files)</td>
     </tr>
     <tr>
       <td><kbd>f</kbd></td>
@@ -240,7 +240,7 @@ for the complete reference.</p>
     <tr><td><code>xtop --change-theme &lt;theme&gt;</code></td><td>Change the active theme (persists; running instances follow within one tick)</td></tr>
     <tr><td><code>xtop theme ...</code></td><td>Manage installed and downloadable themes; run <code>xtop theme --help</code></td></tr>
     <tr><td><code>xtop layout ...</code></td><td>Manage installed and downloadable layouts; run <code>xtop layout --help</code></td></tr>
-    <tr><td><code>xtop addon ...</code></td><td>Manage installable themes and layouts; run <code>xtop addon --help</code></td></tr>
+    <tr><td><code>xtop addon ...</code></td><td>Manage catalog assets and runtime addons; run <code>xtop addon --help</code></td></tr>
     <tr><td><code>xtop config ...</code></td><td>Manage configuration and asset paths; run <code>xtop config --help</code></td></tr>
     <tr><td><code>xtop plugin ...</code></td><td>Install and manage plugin addons; run <code>xtop plugin --help</code></td></tr>
     <tr><td><code>xtop effect ...</code></td><td>Install and manage effect addons; run <code>xtop effect --help</code></td></tr>
@@ -256,7 +256,7 @@ under the config directory; the typed groups never edit the kernel sources or
 <code>widget</code> or <code>extension</code> group); <code>xtop addon</code>
 is the generic interface across every kind. Widget details live in
 <a href="customization.md#widget-packs">customization.md
-(&ldquo;Widget Packs&rdquo;)</a>, plugin details in
+(&ldquo;Widget Addons&rdquo;)</a>, plugin details in
 <a href="plugin.md">plugin.md</a>. The base build loads <code>wasm_v1</code>
 widget addons from the config dir — see
 <a href="customization.md#runtime-widgets">customization.md

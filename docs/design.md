@@ -1,13 +1,15 @@
 # Xtop design language
 
 Scope note for readers: this document states the visual design rules xtop
-renders by (the kernel + the widget packs in their UX working state,
-2026-09-04): theme roles, glyph sets, per-widget display options,
-minimum-width fallbacks and chart color rules. Widget-side claims are
-cross-checked against the widgets repo working tree of the same date; the
-widgets agent's final report (`tmp/ux2-4-widgets-report.md`, if present) is
-authoritative for per-widget details and takes precedence over the summary
-claims here.
+renders by in their 2026-09-04 UX working state: theme roles, glyph sets,
+per-widget display options, minimum-width fallbacks and chart color rules.
+It is a **historical design snapshot** for the compile-time widget-pack
+working tree; the standard kernel now links no widget pack, ships only the
+native `base` renderer and loads runtime `wasm_v1` widget addons. Widget-side
+claims are cross-checked against the widgets repo working tree of the same
+date; the widgets agent's final report (`tmp/ux2-4-widgets-report.md`, if
+present) is authoritative for per-widget details and takes precedence over
+the summary claims here.
 
 The language is informed by btop-class resource monitors; the reference
 notes collected during the UX0 research live under `tmp/` in the workspace

@@ -4,8 +4,7 @@
 > architecture RFC location: it describes how the xtop-cli organization is
 > split into repos, how the pieces depend on each other, and where the design
 > is headed. Detailed per-area docs live in each repo's `docs/` folder; the
-> push order and milestone state live in the root `ROADMAP.md` of the
-> workspace.
+> push order and milestone state live in the kernel repo's `ROADMAP.md`.
 
 ## Organization
 
@@ -13,17 +12,17 @@
 |---|---|---|
 | `api` | **Contracts** | workspace with the four author-facing contract crates: `xtop-plugin-api` (data model, plugin/host traits, `AlertThresholds`, `PluginWidget`), `xtop-widget-api` (pack registration + glyph helpers), `xtop-effect-api` (frame effects) and `xtop-extension-api` (extension protocol). All are published at `0.1.1`; the runtime addon protocol no longer lives here |
 | `xtop` | **Kernel** | the app: one library plus one binary, `src/` split into `core` (config, providers, state, theme, plugins, internal layout and the external `xtop-wasm-host` client), `cli` (dispatch and commands) and `tui` (rendering, input, platform terminal backends). Self-contained: no `xtop-*` crate dependencies and no `wasmi` |
-| `widgets` | **Renderers** | addon packs of widget renderers against `xtop-widget-api` (the kernel's `base` widget is native; packs such as the per-widget crates and `custom/` community are installed addons) |
-| `layouts` | **Arrangement** | layout JSONC assets: `layouts/default/` (10 JSONC files, catalog addons) and `layouts/custom/` (community catalog assets); the model, JSONC loader and layout modes now live in the kernel's `core/layout`, which embeds only its native `Base` layout |
-| `plugins` | **Functionality** | plugin implementations against `xtop-plugin-api`, the external `xtop-wasm-host` helper, the guest SDK (`xtop-wasm-guest`) and the shared `xtop-wasm-contract`/`xtop-widget-replay` crates. The kernel keeps a local client and replay copy |
-| `extensions` | **Kernel hooks** | extensions against `xtop-extension-api`; process actions run; server-style hosting is pending |
-| `effects` | **Animation** | frame effects against `xtop-effect-api`; the kernel selects runtime effect addons only |
+| `widgets` | **Renderers** | compile-time reference packs against `xtop-widget-api` (legacy host embedding; the standard kernel links no pack and ships only the native `base` renderer). Runtime widget addons are `wasm_v1` modules installed with `xtop widget install` |
+| `layouts` | **Arrangement** | layout JSONC assets: `layouts/default/` (10 JSONC files, catalog addons) and `layouts/custom/` (community catalog assets); the historical `xtop-layout` crate is unpublished and not a public API. The model, JSONC loader and layout modes live in the kernel's `core/layout`, which embeds only its native `Base` layout |
+| `plugins` | **Functionality** | legacy compile-time plugin implementations against `xtop-plugin-api` (samurai), the external `xtop-wasm-host` helper source (`xtop-plugin-wasm`), the legacy helper-process host (`xtop-plugin-external`), the guest SDK (`xtop-wasm-guest`) and the shared `xtop-wasm-contract`/`xtop-widget-replay` crates. The kernel keeps a local client and replay copy |
+| `extensions` | **Kernel hooks** | the legacy standalone MCP server against `xtop-extension-api`; runtime extension addons are `process_json_v1` processes installed with `xtop extension install`. The kernel does not host server-style extensions |
+| `effects` | **Animation** | the legacy compile-time fade reference against `xtop-effect-api`; the kernel selects runtime `process_json_v1` effect addons installed with `xtop effect install` only |
 
 Local development layout (sibling checkouts in one folder, as in this
 workspace):
 
 ```
-/home/x/xtop-cli/
+<workspace>/
   api/  xtop/  widgets/  layouts/  plugins/  extensions/  effects/
 ```
 
@@ -66,17 +65,18 @@ of the same shapes and does not link the api crates:
 
 | Level | Mechanism | Use |
 |---|---|---|
-| Runtime install | `xtop plugin install <path|git-url>` (builds and installs under the config root; `--binary` for precompiled entrypoints) | First steps with a plugin repo |
-| Runtime addons (today) | `process_json_v1` plugin/effect addons in `plugin/<id>/` and `effect/<id>/`; external `xtop-wasm-host` helper for `wasm_v1` widget addons in `widget/<id>/` (legacy bare `wasm/`) | Third-party code without recompiling the kernel — see `customization.md` ("Runtime Widgets") |
-| Runtime (future, RFC) | extension hosting and binary/ABI discovery of `xtop-plugin-*` / `xtop-effect-*` / `xtop-extension-*` in config dirs + `XTOP_*_DEV_DIR` | Third parties without recompiling — see the root ROADMAP §7 deferred list |
+| Runtime install | the typed `xtop plugin` / `xtop effect` / `xtop widget` / `xtop extension` `install` groups (build and install under the config root; `--binary` for precompiled entrypoints; validate the manifest kind) | First steps with a plugin, effect, widget or extension repo |
+| Runtime addons (today) | `process_json_v1` plugin/effect/extension addons in `plugin/<id>/`, `effect/<id>/` and `extension/<id>/`; external `xtop-wasm-host` helper for `wasm_v1` widget addons in `widget/<id>/` (legacy bare `wasm/`) | Third-party code without recompiling the kernel — see `customization.md` ("Runtime Widgets") |
+| Runtime (future, RFC) | extension hosting and binary/ABI discovery of `xtop-plugin-*` / `xtop-effect-*` / `xtop-extension-*` in config dirs + `XTOP_*_DEV_DIR` | Third parties without recompiling — see the kernel ROADMAP §7 deferred list |
 
 The kernel never requires any external repo at runtime. It links no
 `xtop-*` crate and no implementation crate; the data model, render contract
 and addon JSON protocol are kernel-local copies. A clean build has no git
 dependencies or local patches; the internal layout loader and the external
 `xtop-wasm-host` helper replace the former `xtop-layout`, `xtop-plugin-wasm`
-and `xtop-widget-replay` dependencies. Widget pack crates are addons and
-never part of the base build.
+and `xtop-widget-replay` dependencies. Widget pack crates are compile-time
+reference sources and never part of the base build; runtime widgets are
+`wasm_v1` addons.
 
 ## Development flow
 
@@ -93,8 +93,8 @@ its current single-package layout keeps the same separation as module
 layers (`core`/`cli`/`tui`) without splitting the Cargo package.
 Each customization axis grew into its own repo so that:
 
-- a contributor can ship a widget pack, layout, plugin, extension or effect
-  without touching the kernel code base;
+- a contributor can ship a runtime widget addon, layout, plugin, extension
+  or effect without touching the kernel code base;
 - every sibling repo compiles against the api contracts alone (testable in
   isolation, no kernel import);
 - the kernel stays a thin host: its internal copies define the host side,
@@ -126,8 +126,11 @@ server-style extensions moved to `extensions`.
    the external `xtop-wasm-host` helper. All compile-time ecosystem
    dependencies, features and patches are removed, and the kernel links no
    `xtop-*` crate.
-7. **F6 (partial)**: the four api crates are published at `0.1.1`; per-repo
-   CI and kernel releases remain pending (see the root ROADMAP §6/§7).
+7. **F6 (done for releases)**: the four api crates are published at `0.1.1`
+   and the kernel package `xtop-cli 0.1.2` is published on crates.io
+   (branch `release/v0.1.2`, 2026-12-11; `release/v0.1.1` is the historical
+   base). Remaining API pinning and CI items stay tracked in the kernel
+   ROADMAP §6/§7.
 
 ## Open RFC topics
 

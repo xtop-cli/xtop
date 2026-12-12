@@ -56,9 +56,10 @@ published `xtop-plugin-api` exposes to external authors).
 - `SinfProvider::try_new()` returns a `sinf::Error` when the kernel sources
   cannot be initialized; bootstrap and the CLI propagate it. `new()` is a
   test-only convenience that expects success.
-- `SinfProvider` is the primary provider. It samples CPU, memory, swap,
-  disks and disk I/O, network interfaces, processes, load average and
-  uptime with `sinf`, including its extended data:
+- `SinfProvider` is the primary provider (`sinf 0.1.1`, the full provider with
+  the extended details). It samples CPU, memory, swap, disks and disk I/O,
+  network interfaces, processes, load average and uptime with `sinf`,
+  including its extended data:
   - `System::cpu_details()`: governor, min/max frequency, per-core
     temperature and package power.
   - `System::memory_details()`: buffers, page cache, shared memory,
@@ -220,7 +221,7 @@ files. Downloaded metadata is recorded in `assets.json` next to
 
 The base build compiles no plugins in. Runtime `process_json_v1` plugin
 addons are registered at startup, and plugin-provided widgets keep
-precedence over every compiled pack, including the native `base` renderer.
+precedence over the internal native `base` renderer.
 Widget addons are installed under `<config>/widget/<id>/` with a `wasm_v1`
 manifest and are loaded through the external `xtop-wasm-host` helper in
 `core/addons/wasm`; their wire contract is the kernel-local

@@ -44,7 +44,7 @@ metadata.</p>
       <td><code>layout_mode</code></td>
       <td>string</td>
       <td><code>"Dashboard"</code></td>
-      <td>Built-in layout mode. One of <code>Dashboard</code>, <code>Vertical</code>, <code>Horizontal</code>, <code>CpuFocus</code>, <code>MemoryFocus</code>, <code>NetworkFocus</code>, <code>ProcessFocus</code>. Ignored while <code>layout_name</code> names a valid custom layout.</td>
+      <td>Built-in layout mode (an internal responsive arrangement, not an embedded JSONC layout file). One of <code>Dashboard</code>, <code>Vertical</code>, <code>Horizontal</code>, <code>CpuFocus</code>, <code>MemoryFocus</code>, <code>NetworkFocus</code>, <code>ProcessFocus</code>. Ignored while <code>layout_name</code> names a valid custom layout.</td>
     </tr>
     <tr>
       <td><code>layout_name</code></td>

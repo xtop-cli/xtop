@@ -8,7 +8,7 @@
 ![Platform](https://img.shields.io/badge/platform-linux%20%7C%20macos%20%7C%20windows-lightgrey)
 ![ratatui](https://img.shields.io/badge/built%20with-ratatui-red)
 
-*A cross-platform TUI system monitor written in Rust. Uses ratatui for the terminal interface and sinf for real-time system metrics.*
+*A cross-platform TUI system monitor written in Rust. Uses ratatui for the terminal interface and sinf 0.1.1 for real-time system metrics.*
 
 <p align="center">
   <a href="https://xtop-cli.github.io/web/img/previews/preview1.webp">
@@ -118,7 +118,7 @@
 
 <h2 id="quick-install">Quick Install</h2>
 
-<p>Prebuilt binaries are published for Linux (x86_64 glibc/musl and aarch64 glibc), macOS (x86_64 and aarch64) and Windows (x86_64). No Rust toolchain is required.</p>
+<p>Prebuilt binaries are published for Linux (x86_64 glibc/musl and aarch64 glibc), macOS (x86_64 and aarch64) and Windows (x86_64). No Rust toolchain is required. The kernel crate is published on crates.io as <code>xtop-cli</code> <code>0.1.2</code> (branch <code>release/v0.1.2</code>, 2026-12-11); <code>release/v0.1.1</code> is its historical base.</p>
 
 <h3>Linux / macOS (prebuilt)</h3>
 
@@ -140,7 +140,7 @@
 
 <pre><code>irm https://raw.githubusercontent.com/xtop-cli/xtop/main/install.ps1 | iex</code></pre>
 
-<p>macOS from source: <code>cargo install --git https://github.com/xtop-cli/xtop</code> includes the native base and the runtime addon host. WASM widget addons need the external <code>xtop-wasm-host</code> helper built from the plugins repository; without it those widgets are skipped and the base keeps working. Plugins, effects and extra widgets are installed as runtime addons.</p>
+<p>macOS from source: <code>cargo install xtop-cli</code> (or <code>cargo install --git https://github.com/xtop-cli/xtop</code>) includes the native base and the runtime process-addon host. WASM widget addons need the external <code>xtop-wasm-host</code> helper built from the plugins repository; without it those widgets are skipped and the base keeps working. Plugins, effects, widgets and extensions are installed as runtime addons with the typed <code>xtop plugin|effect|widget|extension</code> groups.</p>
 
 <p>The kernel is self-contained: it has no <code>xtop-*</code> crate
 dependencies and does not link <code>wasmi</code>. The data model, render

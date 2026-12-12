@@ -29,7 +29,7 @@
       <li><a href="#layout-notes">Notes</a></li>
     </ul>
   </li>
-  <li><a href="#widget-packs">Widget Packs</a></li>
+  <li><a href="#widget-packs">Widget Addons</a></li>
   <li><a href="#runtime-widgets">Runtime Widgets (WASM / Process Addons)</a></li>
 </ul>
 
@@ -476,14 +476,17 @@ you can change in <code>config.json</code> under the <code>style</code> key (see
       use: <code>header</code>, <code>cpu</code>, <code>memory</code>, <code>storage</code>,
       <code>network</code>, <code>processes</code>, <code>disk_io</code>, <code>battery</code>, <code>gpu</code>.
       Each entry accepts <code>charset</code>, <code>borders</code> and an optional
-      <code>pack</code> (widget pack to render that name with, e.g. <code>"blocks"</code>).
+      <code>pack</code> (pack name to render that name with; the standard
+      kernel resolves only <code>base</code>, while runtime widget addons are
+      referenced by their manifest name).
       A global <code>style.pack</code> sets the pack for every widget without a
       per-widget override.</li>
 </ul>
 
 <p>Glyph styles only change the look: the data behind each widget is drawn by
-the widget packs (see <a href="plugin.md">plugin.md</a> for how a plugin adds
-completely new renderers, which take precedence over packs).</p>
+the native <code>base</code> renderer or by a runtime widget addon (see
+<a href="plugin.md">plugin.md</a> for how a plugin adds completely new
+renderers, which take precedence over the internal renderer).</p>
 
 <h3 id="per-widget-display-options">Per-widget display options</h3>
 
@@ -534,15 +537,16 @@ data. The layout format accepts it on widget nodes as an opaque passthrough
 
 <hr>
 
-<h2 id="widget-packs">Widget Packs</h2>
+<h2 id="widget-packs">Widget Addons (runtime packs)</h2>
 
-<p>Widget packs are runtime addons: each pack ships a sandboxed
-<code>.wasm</code> module (or an entrypoint) plus a <code>manifest.json</code>
-with <code>"kind": "widget"</code>. The renderer contract for authors is the
-published <code>xtop-widget-api</code> (the kernel keeps an internal copy).
-The kernel ships only the native <code>base</code> renderer; every other
-widget name comes from a runtime widget addon or a plugin, and the base build
-does not link a pack crate.</p>
+<p>Runtime widget addons are installed as a sandboxed <code>.wasm</code>
+module plus a <code>manifest.json</code> with <code>"kind": "widget"</code>.
+The compile-time renderer contract for pack authors is the published
+<code>xtop-widget-api</code> (the kernel keeps an internal copy); runtime
+guests use <code>xtop-wasm-contract</code>/<code>xtop-wasm-guest</code> from
+the plugins repository. The kernel ships only the native <code>base</code>
+renderer; every other widget name comes from a runtime widget addon or a
+plugin, and the base build does not link a pack crate.</p>
 
 <table>
   <thead>
@@ -590,9 +594,9 @@ registration and options) lives in the widgets repo docs
 <strong>runtime widgets</strong>: code that is not compiled into the kernel
 and is loaded from the user config directory at startup. The WASM sandbox lives in the external
 <code>xtop-wasm-host</code> binary from the plugins repository; the kernel
-contains only the JSON-lines client and does not link wasmi. Plugin and
-effect addons use the helper-process protocol. The native <code>base</code>
-widget never uses WASM.</p>
+contains only the JSON-lines client and does not link wasmi. Plugin, effect
+and extension addons use the helper-process protocol. The native
+<code>base</code> widget never uses WASM.</p>
 
 <table>
   <thead>
@@ -607,8 +611,8 @@ widget never uses WASM.</p>
     </tr>
     <tr>
       <td>Process addons</td>
-      <td>Plugin and effect addons over line-delimited JSON</td>
-      <td><code>plugin/&lt;id&gt;/</code>, <code>effect/&lt;id&gt;/</code></td>
+      <td>Plugin, effect and extension addons over line-delimited JSON</td>
+      <td><code>plugin/&lt;id&gt;/</code>, <code>effect/&lt;id&gt;/</code>, <code>extension/&lt;id&gt;/</code></td>
       <td>The process boundary itself (user permissions); requests use per-call timeouts</td>
     </tr>
   </tbody>
@@ -629,22 +633,22 @@ running <code>xtop</code> binary, then <code>PATH</code>. If no helper is
 found, WASM widgets are skipped with one warning and the base keeps running.</p>
 
 <p>Runtime widgets register through the plugin widget path, so they keep
-precedence over every pack and can replace any widget name. Layouts reference
+precedence over the internal renderer and can replace any widget name. Layouts reference
 them by the <code>name</code> in the guest manifest (for example
 <code>wasm-clock</code>). A guest is called once per tick and its draw list
 is cached and replayed at render time, so a slow guest can never stall a
 frame; WASM modules hot-reload when their file changes and process addons
 keep their last good frame when they time out or fail.</p>
 
-<p>Working examples ship in the plugins repo: Rust WASM guests under
-<code>examples/wasm/</code> (clock, CPU gauge + sparkline, process table) and
-Lua/Python/Node helper widgets under <code>examples/external/</code>. The
-full contracts — guest ABI, draw-list operations, state snapshot fields and
-the external descriptor format — live in <code>docs/wasm-widgets.md</code>
-and <code>docs/external-widgets.md</code> of that repo. The workspace ships a
-self-contained demo that builds and installs everything into
-<code>temp/xtop-demo/</code> and launches xtop against it:
-<code>./temp/xtop-demo/run-demo.sh</code>.</p>
+<p>Working examples ship in the plugins repo: Rust and C WASM guests under
+<code>examples/wasm/</code> (clock, CPU gauge + sparkline, process table,
+load statistics) and Lua/Python/Node helper widgets under
+<code>examples/external/</code>. The external examples target the legacy
+<code>xtop-plugin-external</code> helper host, which the standard kernel does
+not link; WASM guests are the supported runtime widget path. The full
+contracts — guest ABI, draw-list operations, state snapshot fields and the
+external descriptor format — live in <code>docs/wasm-widgets.md</code> and
+<code>docs/external-widgets.md</code> of that repo.</p>
 
 <hr>
 

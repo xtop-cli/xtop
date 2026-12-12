@@ -8,6 +8,10 @@
   `xtop plugin|effect|widget|extension install`. The runtime JSON contract is
   internal and no addon API crate is published; the four author APIs remain
   independent. WASM widgets use the external `xtop-wasm-host` helper.
+- Published to crates.io as `xtop-cli 0.1.2` on 2026-12-11.
+- The bullets below record the development path; intermediate references to
+  `xtop-addon-api`, an internal WASM sandbox or linked API crates were
+  superseded by the final self-contained release described above.
 - Addon actions are now discoverable and usable without MCP. Manifests may
   declare an optional `actions` array; `xtop addon inspect`, `xtop addon
   actions` and `xtop addon run` (alias `execute`) expose and run them, and

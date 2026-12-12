@@ -125,8 +125,8 @@
 <h2 id="extensibility">Extensibility</h2>
 
 <ul>
-  <li>Plugins, widget packs, extensions and effects are addons; the base build links none of their implementation crates.</li>
-  <li>Runtime widgets are addons, not compiled-in packs: the external <code>xtop-wasm-host</code> helper runs widget addons as sandboxed <code>.wasm</code> modules (wasmi, fuel and memory limits), while plugin and effect addons run as line-delimited JSON helper processes. The kernel does not link wasmi; it discovers the helper through <code>XTOP_WASM_HOST</code>, next to <code>xtop</code>, or on <code>PATH</code>, and skips WASM widgets when it is missing. Runtime widgets register through the plugin path, keep precedence over packs, and are referenced in layouts by name — see <a href="customization.md#runtime-widgets">customization.md</a>.</li>
+  <li>Plugins, runtime widgets, extensions and effects are addons installed with the typed <code>xtop plugin|widget|extension|effect install</code> groups; the base build links none of their implementation crates.</li>
+  <li>Runtime widgets are addons, not compiled-in packs: the external <code>xtop-wasm-host</code> helper runs widget addons as sandboxed <code>.wasm</code> modules (wasmi, fuel and memory limits), while plugin and effect addons run as line-delimited JSON helper processes. The kernel does not link wasmi; it discovers the helper through <code>XTOP_WASM_HOST</code>, next to <code>xtop</code>, or on <code>PATH</code>, and skips WASM widgets when it is missing. Runtime widgets register through the plugin path, keep precedence over the internal renderer, and are referenced in layouts by name — see <a href="customization.md#runtime-widgets">customization.md</a>.</li>
   <li>External themers can switch the active theme with <code>xtop --change-theme &lt;theme&gt;</code>; running instances follow the persisted change within one tick.</li>
 </ul>
 

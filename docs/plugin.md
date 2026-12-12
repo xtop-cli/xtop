@@ -171,10 +171,10 @@ and draws with plain ratatui:</p>
     }
 }</code></pre>
 
-<p>Plugin widgets take precedence over widget-pack widgets with the same name
-(the kernel resolves plugin widgets first at render time). A layout
-referencing a name no pack and no plugin provides prints a one-time warning
-to stderr.</p>
+<p>Plugin widgets take precedence over the internal renderer with the same
+name (the kernel resolves plugin widgets first at render time). A layout
+referencing a name no renderer and no plugin provides prints a one-time
+warning to stderr.</p>
 
 <hr>
 
@@ -241,9 +241,11 @@ keep working across every runtime addon kind.</p>
 
 <h2 id="extensions">Extensions</h2>
 
-<p>Extensions are addons installed under
-<code>~/.config/xtop/extension/</code>. Process actions run through
-<code>xtop addon run</code>; server-style hosting is still pending.</p>
+<p>Extensions are <code>process_json_v1</code> addons installed under
+<code>~/.config/xtop/extension/</code> with
+<code>xtop extension install</code>. Process actions run through
+<code>xtop addon run</code>; the standard kernel does not provide server-style
+hosting (the server-style contract remains for external hosts).</p>
 
 <h3 id="addon-actions">Addon Actions</h3>
 
@@ -288,10 +290,10 @@ use the line-delimited JSON process protocol, so any language with a runtime
 can provide them.</p>
 
 <p>Runtime widgets register through the same plugin widget path as
-plugin-provided widgets, keep precedence over packs, and are referenced in
-layouts by the name in their manifest. See
+plugin-provided widgets, keep precedence over the internal renderer, and are
+referenced in layouts by the name in their manifest. See
 <a href="customization.md#runtime-widgets">customization.md
-(&ldquo;Runtime Widgets&rdquo;)</a> for directories, examples and the demo;
+(&ldquo;Runtime Widgets&rdquo;)</a> for directories and examples;
 <code>xtop widget install</code> installs them and
 <code>xtop widget list</code> scopes the listing to widget addons.</p>
 
