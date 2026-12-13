@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Added a native Rust widget pack under `src/tui/packs/` that compiles in the
+  historical `header`, `cpu`, `memory`, `storage`, `network`, `processes`,
+  `summary`, `disk_io` and `sensors` renderers alongside `base`. The pack is
+  the default and needs no WASM, addon API or `xtop-*` dependency, so the
+  historical layouts render without runtime widgets. WASM and plugin widgets
+  remain available as optional overrides by name and keep precedence.
+- This work lands after the published `0.1.2` release; publishing it requires
+  a new release version. No release is published by this entry.
+
 ## [0.1.2] - 2026-12-11
 
 - Release 0.1.2 is self-contained: `xtop-cli` has no `xtop-*` dependencies

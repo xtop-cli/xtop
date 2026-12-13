@@ -257,8 +257,9 @@ under the config directory; the typed groups never edit the kernel sources or
 is the generic interface across every kind. Widget details live in
 <a href="customization.md#widget-packs">customization.md
 (&ldquo;Widget Addons&rdquo;)</a>, plugin details in
-<a href="plugin.md">plugin.md</a>. The base build loads <code>wasm_v1</code>
-widget addons from the config dir — see
+<a href="plugin.md">plugin.md</a>. The base build renders the historical
+widgets through its compiled-in native pack; it also loads <code>wasm_v1</code>
+widget addons from the config dir as optional overrides — see
 <a href="customization.md#runtime-widgets">customization.md
 (&ldquo;Runtime Widgets&rdquo;)</a>.</p>
 

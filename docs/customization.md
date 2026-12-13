@@ -347,15 +347,30 @@ names fail with the list of installed themes and a download hint.</p>
       <td>Disk read/write speeds</td>
     </tr>
     <tr>
+      <td><code>summary</code></td>
+      <td>Compact aggregate panel: load, CPU/memory gauges, process counts and uptime</td>
+    </tr>
+    <tr>
+      <td><code>sensors</code></td>
+      <td>Per-core temperature grid with load history</td>
+    </tr>
+    <tr>
       <td><code>battery</code></td>
-      <td>Battery charge gauges</td>
+      <td>Battery charge gauges (runtime widget or plugin)</td>
     </tr>
     <tr>
       <td><code>gpu</code></td>
-      <td>GPU usage gauges</td>
+      <td>GPU usage gauges (runtime widget or plugin)</td>
     </tr>
   </tbody>
 </table>
+
+<p>The native pack ships <code>header</code>, <code>cpu</code>,
+<code>memory</code>, <code>storage</code>, <code>network</code>,
+<code>processes</code>, <code>summary</code>, <code>sensors</code> and
+<code>disk_io</code> as plain Rust with no WASM, addon API or
+<code>xtop-*</code> dependency. <code>battery</code> and <code>gpu</code>
+require a runtime widget addon or plugin.</p>
 
 <h3 id="layout-examples">Examples</h3>
 
@@ -417,7 +432,9 @@ catalog assets under <code>github.com/xtop-cli/layouts</code>. Install them with
 href="#layout-location">Location</a>) with version, author and license
 metadata. <code>xtop layout install &lt;name&gt;</code> is an alias for
 <code>download</code>. Validate a local file with <code>xtop layout check
-&lt;file&gt;</code>.</p>
+&lt;file&gt;</code>. Their historical widget names resolve through the
+compiled-in native pack, so they render without WASM; runtime widgets are
+optional overrides.</p>
 
 <p>A layout file whose <code>name</code> matches an installed layout <strong>overrides it</strong> (e.g.
 edit <code>base.jsonc</code> to customize the embedded Base layout). Files with new names show up as
@@ -445,7 +462,7 @@ extra layouts.</p>
 <h3 id="layout-notes">Notes</h3>
 
 <ul>
-  <li>If a widget name in your layout doesn't match any available widget, that area is skipped and xtop prints a one-time warning to stderr (<code>xtop: layout '&lt;layout&gt;' references unknown widget '&lt;name&gt;'</code>).</li>
+  <li>If a widget name in your layout is not provided by the native pack or a runtime widget addon/plugin, that area is skipped and xtop prints a one-time warning to stderr (<code>xtop: layout '&lt;layout&gt;' references unknown widget '&lt;name&gt;'</code>).</li>
   <li>Nested splits can be arbitrarily deep, but very deep nesting may overflow small terminals.</li>
   <li>The terminal must be at least 40×8 for any layout to render; smaller terminals show a warning.</li>
   <li>Very small terminals (under 60×14) fall back to a minimal hardcoded layout (CPU + Memory gauges + process list).</li>
@@ -474,19 +491,21 @@ you can change in <code>config.json</code> under the <code>style</code> key (see
   <li><code>borders</code>: <code>native</code> (default; the classic single-line box-drawing frame), <code>rounded</code>, <code>double</code>, <code>plain</code> and <code>ascii</code> (both plain and ascii draw a pure ASCII <code>+-|</code> frame).</li>
   <li><code>widgets</code>: per-widget overrides. Keys are the widget names layouts
       use: <code>header</code>, <code>cpu</code>, <code>memory</code>, <code>storage</code>,
-      <code>network</code>, <code>processes</code>, <code>disk_io</code>, <code>battery</code>, <code>gpu</code>.
+      <code>network</code>, <code>processes</code>, <code>disk_io</code>,
+      <code>summary</code>, <code>sensors</code>, <code>battery</code>, <code>gpu</code>.
       Each entry accepts <code>charset</code>, <code>borders</code> and an optional
-      <code>pack</code> (pack name to render that name with; the standard
-      kernel resolves only <code>base</code>, while runtime widget addons are
-      referenced by their manifest name).
+      <code>pack</code> (pack name to render that name with; <code>"default"</code>
+      or an unknown label resolves the compiled-in native pack, which provides
+      <code>base</code> and the historical widget names). Runtime widget addons
+      register by manifest name and override pack renderers by name.
       A global <code>style.pack</code> sets the pack for every widget without a
       per-widget override.</li>
 </ul>
 
 <p>Glyph styles only change the look: the data behind each widget is drawn by
-the native <code>base</code> renderer or by a runtime widget addon (see
+the native pack renderers or by a runtime widget addon (see
 <a href="plugin.md">plugin.md</a> for how a plugin adds completely new
-renderers, which take precedence over the internal renderer).</p>
+renderers, which take precedence over the native pack).</p>
 
 <h3 id="per-widget-display-options">Per-widget display options</h3>
 
@@ -544,9 +563,11 @@ module plus a <code>manifest.json</code> with <code>"kind": "widget"</code>.
 The compile-time renderer contract for pack authors is the published
 <code>xtop-widget-api</code> (the kernel keeps an internal copy); runtime
 guests use <code>xtop-wasm-contract</code>/<code>xtop-wasm-guest</code> from
-the plugins repository. The kernel ships only the native <code>base</code>
-renderer; every other widget name comes from a runtime widget addon or a
-plugin, and the base build does not link a pack crate.</p>
+the plugins repository. The kernel ships a compiled-in native pack with
+<code>base</code> and the historical widget renderers, written in plain Rust
+without WASM, addon APIs or <code>xtop-*</code> dependencies. Runtime widget
+addons and plugins are optional and override pack renderers by name; the
+base build does not link a separate pack crate.</p>
 
 <table>
   <thead>
@@ -580,8 +601,9 @@ the manifest and module. The addon is installed under
 <code>~/.config/xtop/widget/&lt;id&gt;/</code>; the kernel never edits its own
 <code>Cargo.toml</code> or pack table. Place the widget names from the guest
 manifest in a layout file; <code>style.pack</code> /
-<code>style.widgets.&lt;name&gt;.pack</code> resolve the native <code>base</code>
-renderer, and runtime widget addons are referenced by their manifest name.
+<code>style.widgets.&lt;name&gt;.pack</code> select a compiled pack label
+(<code>"default"</code> is the native pack), and runtime widget addons are
+referenced by their manifest name and override pack renderers by name.
 Authoring guidance (the pack contract, renderer
 registration and options) lives in the widgets repo docs
 (<code>docs/authoring.md</code>, <code>docs/widgets.md</code>).</p>
@@ -590,13 +612,13 @@ registration and options) lives in the widgets repo docs
 
 <h2 id="runtime-widgets">Runtime Widgets (WASM / Process Addons)</h2>
 
-<p>Besides the native <code>base</code> renderer, xtop loads
+<p>Besides the compiled-in native pack, xtop loads
 <strong>runtime widgets</strong>: code that is not compiled into the kernel
 and is loaded from the user config directory at startup. The WASM sandbox lives in the external
 <code>xtop-wasm-host</code> binary from the plugins repository; the kernel
 contains only the JSON-lines client and does not link wasmi. Plugin, effect
 and extension addons use the helper-process protocol. The native
-<code>base</code> widget never uses WASM.</p>
+pack renderers never use WASM.</p>
 
 <table>
   <thead>
@@ -630,10 +652,10 @@ and extension addons use the helper-process protocol. The native
 binary or on <code>PATH</code>. <code>XTOP_WASM_HOST</code> overrides the
 path. Discovery order is the environment variable, the directory of the
 running <code>xtop</code> binary, then <code>PATH</code>. If no helper is
-found, WASM widgets are skipped with one warning and the base keeps running.</p>
+found, WASM widgets are skipped with one warning and the native pack keeps running.</p>
 
 <p>Runtime widgets register through the plugin widget path, so they keep
-precedence over the internal renderer and can replace any widget name. Layouts reference
+precedence over the native pack renderers and can replace any widget name. Layouts reference
 them by the <code>name</code> in the guest manifest (for example
 <code>wasm-clock</code>). A guest is called once per tick and its draw list
 is cached and replayed at render time, so a slow guest can never stall a

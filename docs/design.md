@@ -4,8 +4,9 @@ Scope note for readers: this document states the visual design rules xtop
 renders by in their 2026-09-04 UX working state: theme roles, glyph sets,
 per-widget display options, minimum-width fallbacks and chart color rules.
 It is a **historical design snapshot** for the compile-time widget-pack
-working tree; the standard kernel now links no widget pack, ships only the
-native `base` renderer and loads runtime `wasm_v1` widget addons. Widget-side
+working tree; the standard kernel now compiles in its native pack (`base`
+plus the nine historical widget renderers) and loads runtime `wasm_v1`
+widget addons that override pack renderers by name. Widget-side
 claims are cross-checked against the widgets repo working tree of the same
 date; the widgets agent's final report (`tmp/ux2-4-widgets-report.md`, if
 present) is authoritative for per-widget details and takes precedence over
@@ -82,9 +83,10 @@ states the data or architecture reason, so nothing here is stubbed:
 
 ## Where xtop goes further
 
-- Widget packs are swappable per widget name and per layout instance
-  (`style.widgets.<name>.pack`), so a single binary ships multiple visual
-  languages for the same metric.
+- The compiled-in native pack gives every historical widget name a default
+  renderer, while runtime widget addons can override any name
+  (`style.widgets.<name>.pack` selects a compiled pack label when one
+  exists), so a single binary ships a complete default visual language.
 - Display discrimination is data-driven from the layout file (`options` on
   widget nodes), not from global config only — two instances of the same
   widget in one screen can render differently.

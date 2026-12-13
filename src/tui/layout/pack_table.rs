@@ -43,9 +43,10 @@ pub(crate) struct Pack {
 
 static BASE_PACK: OnceLock<HashMap<&'static str, WidgetRenderer>> = OnceLock::new();
 
-/// Registry of the native base pack: exactly one widget, `base`.
+/// Registry of the native default pack: the `base` widget plus the bundled
+/// Rust renderers for the historical layout names.
 fn base_registry() -> HashMap<&'static str, WidgetRenderer> {
-    let mut renderers: HashMap<&'static str, WidgetRenderer> = HashMap::new();
+    let mut renderers = crate::tui::packs::registry();
     renderers.insert("base", Arc::new(crate::tui::base::render));
     renderers
 }

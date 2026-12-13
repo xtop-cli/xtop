@@ -46,14 +46,14 @@
   <li>Battery monitoring (real probes on Linux, macOS and Windows)</li>
   <li>GPU monitoring through <code>sinf</code>, with Linux sysfs and <code>nvidia-smi</code> fallbacks</li>
   <li>Hardware inventory: BIOS/board/chassis, RAM modules, PCI/USB devices, sensors and displays</li>
-  <li>Minimal base build: a native sinf-backed <code>base</code> widget, one embedded layout (<code>Base</code>) and the embedded <code>x</code> theme; plugins, effects, widgets, extra layouts and themes are runtime addons</li>
+  <li>Native widget pack: the kernel compiles in the sinf-backed <code>base</code> widget plus the historical <code>header</code>, <code>cpu</code>, <code>memory</code>, <code>storage</code>, <code>network</code>, <code>processes</code>, <code>summary</code>, <code>disk_io</code> and <code>sensors</code> renderers as plain Rust, with no WASM, addon API or <code>xtop-*</code> dependency; one embedded layout (<code>Base</code>) and the embedded <code>x</code> theme ship alongside it, while extra layouts and themes remain runtime addons</li>
   <li>12 color themes, with <code>x</code> embedded and the other eleven installable from the official catalog</li>
   <li>Layout modes and Detail presets as addons, with the native <code>Base</code> layout embedded and the rest installable from the official catalog</li>
   <li>Full-screen mode for any widget</li>
   <li>Configurable alert thresholds</li>
   <li>Persistent configuration</li>
-  <li>Native base view: the <code>base</code> widget draws header, CPU, memory/swap, network, disks and top processes directly from sinf data, with no widget pack compiled in</li>
-  <li>Runtime widgets: widget addons ship sandboxed WASM modules served by the external <code>xtop-wasm-host</code> helper (wasmi fuel and memory limits stay outside the kernel); plugin and effect addons run as helper processes</li>
+  <li>Native views: the default pack renders <code>base</code> and the historical widget names (<code>header</code>, <code>cpu</code>, <code>memory</code>, <code>storage</code>, <code>network</code>, <code>processes</code>, <code>summary</code>, <code>disk_io</code>, <code>sensors</code>) directly from sinf data, so historical layouts work without WASM</li>
+  <li>Runtime widgets: optional widget addons override the native pack by name and ship sandboxed WASM modules served by the external <code>xtop-wasm-host</code> helper (wasmi fuel and memory limits stay outside the kernel); plugin and effect addons run as helper processes</li>
   <li>Runtime addons: install source or precompiled code under <code>~/.config/xtop/{plugin,effect,widget,layout,theme,extension}</code> with <code>xtop addon install</code> or the typed <code>xtop plugin|effect|widget|extension install</code> groups; typed installs verify the manifest kind before staging. Plugin, effect and extension addons run as processes, and widget addons run as sandboxed WASM modules through <code>xtop-wasm-host</code></li>
   <li>Discoverable addon actions: manifests declare an optional <code>actions</code> list; <code>xtop addon inspect</code>, <code>actions</code> and <code>run</code> expose them, and the clickable TUI command bar runs plugin/extension actions, applies effects live and previews widgets</li>
   <li>Self-update through the detected installation medium: <code>xtop update</code></li>
@@ -140,7 +140,7 @@
 
 <pre><code>irm https://raw.githubusercontent.com/xtop-cli/xtop/main/install.ps1 | iex</code></pre>
 
-<p>macOS from source: <code>cargo install xtop-cli</code> (or <code>cargo install --git https://github.com/xtop-cli/xtop</code>) includes the native base and the runtime process-addon host. WASM widget addons need the external <code>xtop-wasm-host</code> helper built from the plugins repository; without it those widgets are skipped and the base keeps working. Plugins, effects, widgets and extensions are installed as runtime addons with the typed <code>xtop plugin|effect|widget|extension</code> groups.</p>
+<p>macOS from source: <code>cargo install xtop-cli</code> (or <code>cargo install --git https://github.com/xtop-cli/xtop</code>) includes the native widget pack (<code>base</code> plus the historical widget renderers) and the runtime process-addon host. WASM widget addons need the external <code>xtop-wasm-host</code> helper built from the plugins repository; without it those widgets are skipped and the native pack keeps working. Plugins, effects, widgets and extensions are installed as runtime addons with the typed <code>xtop plugin|effect|widget|extension</code> groups.</p>
 
 <p>The kernel is self-contained: it has no <code>xtop-*</code> crate
 dependencies and does not link <code>wasmi</code>. The data model, render

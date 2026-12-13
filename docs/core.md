@@ -35,10 +35,13 @@ src/
   tui/                   run loop, input, rendering and terminal backends
 ```
 
-The TUI ships one native widget renderer, `src/tui/base/` (`base`), drawn
-directly from the sinf-backed `WidgetState` snapshot; only the `base` widget
-name is built in, and every other widget name comes from a runtime widget
-addon or plugin. It never uses WASM and does not link a widget pack.
+The TUI ships a compiled-in native widget pack under `src/tui/packs/`,
+drawn directly from the sinf-backed `WidgetState` snapshot. The pack is the
+default and provides `base` plus the historical `header`, `cpu`, `memory`,
+`storage`, `network`, `processes`, `summary`, `disk_io` and `sensors`
+renderers, so historical layouts work without WASM. It is plain Rust in the
+kernel: no addon API, `xtop-*` dependency or WASM. Runtime widget addons and
+plugins remain optional overrides by name and keep precedence over the pack.
 
 `src/bootstrap.rs` is the only module that names concrete providers,
 plugins, extensions and effects. `core` is frontend-agnostic and
@@ -190,9 +193,10 @@ exact name and the embedded layout always first/fallback.
 
 The layout model and parser live in `core/layout`; rendering the tree is a
 TUI concern. `xtop layout check` uses the same parser without
-starting the TUI. The native `base` renderer resolves through the internal
-pack catalog (`tui/layout/pack_table.rs`); other widget names stay
-unresolved until a widget addon or plugin provides them.
+starting the TUI. The native pack (`src/tui/packs/`) resolves `base` and the
+historical widget names through the internal pack catalog
+(`tui/layout/pack_table.rs`); names outside the pack stay unresolved until a
+widget addon or plugin provides them.
 
 ## External asset catalog
 
@@ -221,18 +225,19 @@ files. Downloaded metadata is recorded in `assets.json` next to
 
 The base build compiles no plugins in. Runtime `process_json_v1` plugin
 addons are registered at startup, and plugin-provided widgets keep
-precedence over the internal native `base` renderer.
+precedence over the compiled-in native pack renderers.
 Widget addons are installed under `<config>/widget/<id>/` with a `wasm_v1`
 manifest and are loaded through the external `xtop-wasm-host` helper in
 `core/addons/wasm`; their wire contract is the kernel-local
 `core::addons::contract::widget` mirror (guests use `xtop-wasm-contract`
-from the plugins repository), and the native `base` renderer never goes
+from the plugins repository), and the native pack renderers never go
 through WASM.
 
 ## Runtime addons
 
 `core/addons` is the first runtime addon system. The base build ships one
-layout (`Base`), one theme (`x`) and the native `base` widget; runtime
+layout (`Base`), one theme (`x`) and the compiled-in native widget pack
+(`base` plus the historical widget renderers); runtime
 addons (including widget addons that provide extra widget names) are
 installed on demand into the config root:
 
@@ -359,11 +364,13 @@ frame sees the same snapshot.
 
 ## Feature flags
 
-The base build (`default = []`) ships the native `base` widget, one embedded
-layout (`Base`), the embedded `x` theme, the internal layout loader and the
-external `xtop-wasm-host` client. The base renderer itself is native and never
-executes WASM; the external helper lets widget addons run without rebuilding
-the kernel. No widget pack crate is linked.
+The base build (`default = []`) ships the compiled-in native widget pack
+(`base` plus the historical widget renderers), one embedded layout (`Base`),
+the embedded `x` theme, the internal layout loader and the external
+`xtop-wasm-host` client. The native pack is plain Rust in the kernel: it
+needs no pack crate, feature, addon API or WASM. The external helper lets
+WASM widget addons override pack renderers by name without rebuilding the
+kernel.
 
 Plugins, effects, widgets, extra layouts/themes and extensions are runtime
 addons. The kernel keeps internal copies of the data model

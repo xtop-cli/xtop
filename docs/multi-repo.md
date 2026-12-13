@@ -12,7 +12,7 @@
 |---|---|---|
 | `api` | **Contracts** | workspace with the four author-facing contract crates: `xtop-plugin-api` (data model, plugin/host traits, `AlertThresholds`, `PluginWidget`), `xtop-widget-api` (pack registration + glyph helpers), `xtop-effect-api` (frame effects) and `xtop-extension-api` (extension protocol). All are published at `0.1.1`; the runtime addon protocol no longer lives here |
 | `xtop` | **Kernel** | the app: one library plus one binary, `src/` split into `core` (config, providers, state, theme, plugins, internal layout and the external `xtop-wasm-host` client), `cli` (dispatch and commands) and `tui` (rendering, input, platform terminal backends). Self-contained: no `xtop-*` crate dependencies and no `wasmi` |
-| `widgets` | **Renderers** | compile-time reference packs against `xtop-widget-api` (legacy host embedding; the standard kernel links no pack and ships only the native `base` renderer). Runtime widget addons are `wasm_v1` modules installed with `xtop widget install` |
+| `widgets` | **Renderers** | compile-time reference packs against `xtop-widget-api` (legacy host embedding; the standard kernel does not link these crates and compiles its own native pack with `base` plus the nine historical renderers). Runtime widget addons are `wasm_v1` modules installed with `xtop widget install` and override pack renderers by name |
 | `layouts` | **Arrangement** | layout JSONC assets: `layouts/default/` (10 JSONC files, catalog addons) and `layouts/custom/` (community catalog assets); the historical `xtop-layout` crate is unpublished and not a public API. The model, JSONC loader and layout modes live in the kernel's `core/layout`, which embeds only its native `Base` layout |
 | `plugins` | **Functionality** | legacy compile-time plugin implementations against `xtop-plugin-api` (samurai), the external `xtop-wasm-host` helper source (`xtop-plugin-wasm`), the legacy helper-process host (`xtop-plugin-external`), the guest SDK (`xtop-wasm-guest`) and the shared `xtop-wasm-contract`/`xtop-widget-replay` crates. The kernel keeps a local client and replay copy |
 | `extensions` | **Kernel hooks** | the legacy standalone MCP server against `xtop-extension-api`; runtime extension addons are `process_json_v1` processes installed with `xtop extension install`. The kernel does not host server-style extensions |
@@ -55,7 +55,8 @@ of the same shapes and does not link the api crates:
 - **`xtop` kernel**: runs the ecosystem — implements the internal
   `HostState` / `WidgetState` copies for its live state, runs
   `PluginManager` and the composite provider, renders layouts by resolving
-  widget names, drives the external `xtop-wasm-host` helper and runtime
+  widget names through its compiled-in native pack (runtime widgets and
+  plugins override by name), drives the external `xtop-wasm-host` helper and runtime
   effect addons. It links no `xtop-*` crate and no implementation crate.
 - **`widgets` / `layouts` / `plugins` / `extensions` / `effects`**: consume
   the `api` types; each repo compiles standalone and never depends on the
@@ -75,8 +76,9 @@ and addon JSON protocol are kernel-local copies. A clean build has no git
 dependencies or local patches; the internal layout loader and the external
 `xtop-wasm-host` helper replace the former `xtop-layout`, `xtop-plugin-wasm`
 and `xtop-widget-replay` dependencies. Widget pack crates are compile-time
-reference sources and never part of the base build; runtime widgets are
-`wasm_v1` addons.
+reference sources and never part of the base build; the kernel's native pack
+lives in its own `src/tui/packs/` tree, and runtime widgets are `wasm_v1`
+addons that override pack renderers by name.
 
 ## Development flow
 
@@ -98,7 +100,8 @@ Each customization axis grew into its own repo so that:
 - every sibling repo compiles against the api contracts alone (testable in
   isolation, no kernel import);
 - the kernel stays a thin host: its internal copies define the host side,
-  while widget renderers, layouts and addons come from the ecosystem.
+  while its native pack renders the historical widget names and optional
+  runtime widget addons, layouts and other addons come from the ecosystem.
 
 Single-source rules that keep the split honest (see the root ROADMAP
 "decisions" section):

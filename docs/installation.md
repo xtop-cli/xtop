@@ -150,10 +150,15 @@ plus <code>LICENSE</code>, <code>README.md</code> and
 
 <pre><code>cargo install xtop-cli</code></pre>
 
-<p>The build includes the native <code>base</code> widget, the embedded
-<code>Base</code> layout and <code>x</code> theme, and the runtime
-process-addon host. WASM widget addons need the external
-<code>xtop-wasm-host</code> helper from the plugins repository.</p>
+<p>The build includes the compiled-in native widget pack (<code>base</code>
+plus the historical widget renderers), the embedded <code>Base</code> layout
+and <code>x</code> theme, and the runtime process-addon host. WASM widget
+addons need the external <code>xtop-wasm-host</code> helper from the plugins
+repository.</p>
+
+<p>The native pack is newer than the published <code>0.1.2</code> crate;
+installing that published version does not include it, and shipping the pack
+requires a new release version.</p>
 
 <h3>Linux</h3>
 
@@ -191,7 +196,7 @@ the repository, builds in release mode and installs the binary to
 # or: cargo install --git https://github.com/xtop-cli/xtop</code></pre>
 
 <p>The binary lands in <code>~/.cargo/bin</code>; make sure it is on your
-PATH. The build includes the native base and the runtime process-addon host;
+PATH. The build includes the native widget pack and the runtime process-addon host;
 it does not embed a WASM engine. WASM widget addons are served by the external
 <code>xtop-wasm-host</code> helper built from the plugins repository. Plugins,
 effects, widgets and extensions are installed as runtime addons with

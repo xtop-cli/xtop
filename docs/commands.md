@@ -338,9 +338,10 @@ xtop layout <command> [arguments]
 
 Layouts are JSONC trees of splits and widget leaves. The base build embeds
 exactly one built-in layout (`Base`), whose root is the native `base` widget
-drawn from sinf data; every other layout is an external catalog asset or a
-user file in the user layouts directory. User layouts are merged on top of
-the embedded one and override it by name.
+drawn from sinf data; widget names such as `header`, `cpu` or `network`
+resolve through the compiled-in native pack. Every other layout is an
+external catalog asset or a user file in the user layouts directory. User
+layouts are merged on top of the embedded one and override it by name.
 
 ### `xtop layout list`
 
@@ -572,12 +573,14 @@ the kernel does not consume them.
 xtop addon <command> [arguments]
 ```
 
-The base build ships the native `base` widget, one embedded layout
-(`Base`), the embedded `x` theme and the external WASM addon-widget helper
-client. The native
-`base` renderer never uses WASM. Widget addons are sandboxed WASM modules;
-plugin, effect and extension addons are helper processes; extra
-layouts/themes are addons too. There are two families:
+The base build ships the compiled-in native widget pack (`base` plus the
+historical `header`, `cpu`, `memory`, `storage`, `network`, `processes`,
+`summary`, `disk_io` and `sensors` renderers), one embedded layout (`Base`),
+the embedded `x` theme and the external WASM addon-widget helper client. The
+native pack renderers never use WASM. Widget addons are sandboxed WASM
+modules that override pack renderers by name; plugin, effect and extension
+addons are helper processes; extra layouts/themes are addons too. There are
+two families:
 
 - **Catalog assets**: themes and JSONC layouts installed with
   `xtop theme download`, `xtop layout download` or `xtop addon install`.
@@ -687,7 +690,7 @@ are scanned under `<config>/widget/<id>/`, loaded with the external
 `xtop-wasm-host` helper and registered the same way; invalid manifests or modules are logged and
 skipped. The helper is discovered through `XTOP_WASM_HOST`, next to the
 `xtop` binary, or on `PATH`; when it is missing, WASM widgets are skipped and
-the rest of the base keeps running. The legacy bare `wasm/` directory remains
+the rest of the native pack keeps running. The legacy bare `wasm/` directory remains
 a fallback. Effect addons
 execute when the persisted `effect` config key matches their manifest id:
 the TUI sends one `frame` request per rendered frame and applies the
@@ -789,14 +792,17 @@ one `frame` request per rendered frame.
 xtop widget <command> [arguments]
 ```
 
-`base` is the native renderer inside the kernel. Widget addons are
-`wasm_v1` modules installed under `<config>/widget/<id>/` and loaded through
-the external `xtop-wasm-host` helper; they never edit the kernel source or
+The kernel's compiled-in native pack provides `base` plus the historical
+`header`, `cpu`, `memory`, `storage`, `network`, `processes`, `summary`,
+`disk_io` and `sensors` renderers. Widget addons are optional `wasm_v1`
+modules installed under `<config>/widget/<id>/` and loaded through the
+external `xtop-wasm-host` helper; they never edit the kernel source or
 `Cargo.toml`. `xtop widget install` accepts a source directory/git URL or a
 precompiled `.wasm` plus manifest; `xtop widget list` and
 `xtop widget remove <id>` operate only on widget addons. Refer to a widget
-addon in layouts by its manifest name. Plugin-provided widgets keep
-precedence, and names no addon provides stay unresolved (the render engine
+addon in layouts by its manifest name. Widget addons and plugin-provided
+widgets override native pack renderers by name; names outside the pack that
+no addon provides stay unresolved (the render engine
 warns once per name).
 
 ### Extension addons
