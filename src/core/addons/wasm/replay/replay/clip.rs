@@ -1,7 +1,7 @@
 //! Clipping of relative contract rects into the widget area.
 
-use crate::core::addons::contract::widget as c;
 use ratatui::prelude::Rect;
+use xtop_addon_api::widget as c;
 
 /// Convert a relative contract rect into an absolute, clipped frame rect.
 pub(super) fn clip(area: Rect, r: &c::Rect) -> Rect {

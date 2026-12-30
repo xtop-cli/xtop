@@ -19,3 +19,8 @@ pub mod bootstrap;
 pub mod cli;
 pub mod core;
 pub mod tui;
+
+/// Protocol-only addon contract linked by the kernel.
+pub use xtop_addon_api as addon_api;
+/// Protocol-only layer contract linked by the kernel.
+pub use xtop_layer_api as layer_api;

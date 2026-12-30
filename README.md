@@ -8,7 +8,7 @@
 ![Platform](https://img.shields.io/badge/platform-linux%20%7C%20macos%20%7C%20windows-lightgrey)
 ![ratatui](https://img.shields.io/badge/built%20with-ratatui-red)
 
-*A cross-platform TUI system monitor written in Rust. Uses ratatui for the terminal interface and sinf 0.1.1 for real-time system metrics.*
+*A cross-platform TUI system monitor written in Rust. Uses ratatui for the terminal interface and sinf 0.1.3 for real-time system metrics.*
 
 <p align="center">
   <a href="https://xtop-cli.github.io/web/img/previews/preview1.webp">
@@ -46,15 +46,18 @@
   <li>Battery monitoring (real probes on Linux, macOS and Windows)</li>
   <li>GPU monitoring through <code>sinf</code>, with Linux sysfs and <code>nvidia-smi</code> fallbacks</li>
   <li>Hardware inventory: BIOS/board/chassis, RAM modules, PCI/USB devices, sensors and displays</li>
-  <li>Native widget pack: the kernel compiles in the sinf-backed <code>base</code> widget plus the historical <code>header</code>, <code>cpu</code>, <code>memory</code>, <code>storage</code>, <code>network</code>, <code>processes</code>, <code>summary</code>, <code>disk_io</code> and <code>sensors</code> renderers as plain Rust, with no WASM, addon API or <code>xtop-*</code> dependency; one embedded layout (<code>Base</code>) and the embedded <code>x</code> theme ship alongside it, while extra layouts and themes remain runtime addons</li>
+  <li>Native widget pack: the kernel compiles in the sinf-backed <code>base</code> widget plus the historical <code>header</code>, <code>cpu</code>, <code>memory</code>, <code>storage</code>, <code>network</code>, <code>processes</code>, <code>summary</code>, <code>disk_io</code> and <code>sensors</code> renderers as plain Rust, with no WASM or runtime API dependency; one embedded layout (<code>Base</code>) and the embedded <code>x</code> theme ship alongside it, while extra layouts and themes remain runtime addons</li>
   <li>12 color themes, with <code>x</code> embedded and the other eleven installable from the official catalog</li>
   <li>Layout modes and Detail presets as addons, with the native <code>Base</code> layout embedded and the rest installable from the official catalog</li>
   <li>Full-screen mode for any widget</li>
   <li>Configurable alert thresholds</li>
   <li>Persistent configuration</li>
   <li>Native views: the default pack renders <code>base</code> and the historical widget names (<code>header</code>, <code>cpu</code>, <code>memory</code>, <code>storage</code>, <code>network</code>, <code>processes</code>, <code>summary</code>, <code>disk_io</code>, <code>sensors</code>) directly from sinf data, so historical layouts work without WASM</li>
-  <li>Runtime widgets: optional widget addons override the native pack by name and ship sandboxed WASM modules served by the external <code>xtop-wasm-host</code> helper (wasmi fuel and memory limits stay outside the kernel); plugin and effect addons run as helper processes</li>
-  <li>Runtime addons: install source or precompiled code under <code>~/.config/xtop/{plugin,effect,widget,layout,theme,extension}</code> with <code>xtop addon install</code> or the typed <code>xtop plugin|effect|widget|extension install</code> groups; typed installs verify the manifest kind before staging. Plugin, effect and extension addons run as processes, and widget addons run as sandboxed WASM modules through <code>xtop-wasm-host</code></li>
+  <li>Runtime widgets: optional widget addons override the native pack by name and ship sandboxed WASM modules served by the optional runtime provider layer <code>wasm</code> (wasmi fuel and memory limits stay outside the kernel); plugin, effect and extension addons run as helper processes or through the same provider</li>
+  <li>Layers: first-class installable capabilities (<code>xtop layer install|list|use|remove|info|run|config</code>) that can add commands (<code>xtop net ...</code>, <code>xtop dev ...</code>), render continuous TUI scenes with responsive layout and a controlled <code>Draw</code> escape, declare actions/shortcuts and config schemas; built-in <code>system</code> keeps the native layout/pack and external layers such as <code>net</code>, <code>dev</code> and the <code>wasm</code> provider install from <code>xtop-layers</code></li>
+  <li>Protocol-only APIs: the kernel links <code>xtop-addon-api</code> and <code>xtop-layer-api</code> (<code>0.0.1</code>) as the single source of the shared data model, addon/widget wire formats, layer manifests/scenes and the generic runtime-provider bridge; the four <code>0.1.1</code> author crates remain legacy SDKs</li>
+  <li>100-line source rule: every hand-written source, test and script/installer file is at most 100 physical lines, enforced by <code>scripts/structure.sh</code> with an empty allowlist</li>
+  <li>Runtime addons: install source or precompiled code under <code>~/.config/xtop/{plugin,effect,widget,layout,theme,extension}</code> with <code>xtop addon install</code> or the typed <code>xtop plugin|effect|widget|extension install</code> groups; typed installs verify the manifest kind before staging. Plugin, effect and extension addons run as processes (<code>process_json_v1</code>) or WASM guests (<code>wasm_v1</code> via the <code>wasm</code> provider layer), and widget addons run as sandboxed WASM modules through the same provider; without it those guests are skipped with a clear <code>xtop layer install wasm</code> hint</li>
   <li>Discoverable addon actions: manifests declare an optional <code>actions</code> list; <code>xtop addon inspect</code>, <code>actions</code> and <code>run</code> expose them, and the clickable TUI command bar runs plugin/extension actions, applies effects live and previews widgets</li>
   <li>Self-update through the detected installation medium: <code>xtop update</code></li>
   <li>Headless CLI monitoring: <code>status</code> (full or per-section, including routes/DNS), <code>processes</code>, <code>watch</code>, <code>hardware</code>, <code>connections</code>, <code>info</code> and <code>doctor</code> with JSON output</li>
@@ -118,7 +121,7 @@
 
 <h2 id="quick-install">Quick Install</h2>
 
-<p>Prebuilt binaries are published for Linux (x86_64 glibc/musl and aarch64 glibc), macOS (x86_64 and aarch64) and Windows (x86_64). No Rust toolchain is required. The kernel crate is published on crates.io as <code>xtop-cli</code> <code>0.1.2</code> (branch <code>release/v0.1.2</code>, 2026-12-11); <code>release/v0.1.1</code> is its historical base.</p>
+<p>Prebuilt binaries are published for Linux (x86_64 glibc/musl and aarch64 glibc), macOS (x86_64 and aarch64) and Windows (x86_64). No Rust toolchain is required. The latest published kernel is <code>xtop-cli</code> <code>0.1.2</code> (branch <code>release/v0.1.2</code>, 2026-12-11); the local source tree now carries <code>0.1.3</code> with the protocol APIs, layers, wasm provider and 100-line gate described here (not published by this workspace).</p>
 
 <h3>Linux / macOS (prebuilt)</h3>
 
@@ -140,20 +143,19 @@
 
 <pre><code>irm https://raw.githubusercontent.com/xtop-cli/xtop/main/install.ps1 | iex</code></pre>
 
-<p>macOS from source: <code>cargo install xtop-cli</code> (or <code>cargo install --git https://github.com/xtop-cli/xtop</code>) includes the native widget pack (<code>base</code> plus the historical widget renderers) and the runtime process-addon host. WASM widget addons need the external <code>xtop-wasm-host</code> helper built from the plugins repository; without it those widgets are skipped and the native pack keeps working. Plugins, effects, widgets and extensions are installed as runtime addons with the typed <code>xtop plugin|effect|widget|extension</code> groups.</p>
+<p>macOS from source: <code>cargo install xtop-cli</code> (or <code>cargo install --git https://github.com/xtop-cli/xtop</code>) includes the native widget pack (<code>base</code> plus the historical widget renderers), the native <code>system</code> layer and the runtime process-addon host. WASM guests need the optional provider layer installed with <code>xtop layer install wasm</code>; without it those guests are skipped with a clear install hint and the native pack keeps working. Plugins, effects, widgets and extensions are installed as runtime addons with the typed <code>xtop plugin|effect|widget|extension</code> groups, and layers with <code>xtop layer install</code>.</p>
 
-<p>The kernel is self-contained: it has no <code>xtop-*</code> crate
-dependencies and does not link <code>wasmi</code>. The data model, render
-contract and addon JSON protocol are internal copies under
-<code>src/core/</code>. The published <code>xtop-plugin-api</code>,
-<code>xtop-widget-api</code>, <code>xtop-effect-api</code> and
-<code>xtop-extension-api</code> <code>0.1.1</code> crates remain the public
-contracts for external authors; the kernel does not consume them. WASM
-widgets are served by the external <code>xtop-wasm-host</code> helper from the
-plugins repository, discovered through <code>XTOP_WASM_HOST</code>, next to
-<code>xtop</code>, or on <code>PATH</code>. <code>default = []</code>, and the
-manifest has no ecosystem implementation crate, <code>[patch]</code> section
-or git dependency.</p>
+<p>The kernel links the two protocol-only API crates
+<code>xtop-addon-api</code> and <code>xtop-layer-api</code> (<code>0.0.1</code>)
+as the single source of the shared data model, addon/widget wire formats,
+layer manifests/scenes and the generic runtime-provider bridge. It does not
+link <code>wasmi</code>: the optional <code>wasm</code> layer owns the WASM
+engine. The four older <code>0.1.1</code> author crates
+(<code>xtop-plugin-api</code>, <code>xtop-widget-api</code>,
+<code>xtop-effect-api</code>, <code>xtop-extension-api</code>) remain legacy
+SDKs and are not kernel dependencies. <code>default = []</code>, and the
+manifest has no implementation crate, <code>[patch]</code> section or git
+dependency.</p>
 
 <h3>Build from Source</h3>
 
@@ -192,6 +194,7 @@ cargo run --release</code></pre>
 <h2 id="documentation">Documentation</h2>
 
 <ul>
+  <li><a href="docs/architecture.md">Architecture</a> -- layers, module structure and the 100-line file rule</li>
   <li><a href="docs/features.md">Features</a> -- detailed feature breakdown</li>
   <li><a href="docs/installation.md">Installation</a> -- full install and uninstall guide</li>
   <li><a href="docs/usage.md">Usage</a> -- keybindings, modules, help overlay</li>
@@ -200,6 +203,7 @@ cargo run --release</code></pre>
   <li><a href="docs/configuration.md">Configuration</a> -- config file and settings reference</li>
   <li><a href="docs/customization.md">Customization</a> -- custom themes and layouts</li>
   <li><a href="docs/colors.md">Colors</a> -- palette reference for the 12 shipped themes</li>
+  <li><a href="docs/benchmarks.md">Benchmarks</a> -- xtop vs resource monitors (startup, CPU, RSS, footprint)</li>
   <li><a href="docs/plugin.md">Plugins</a> -- plugin architecture and authoring</li>
   <li><a href="docs/multi-repo.md">Multi-repo architecture</a> -- ecosystem RFC and layout</li>
   <li><a href="ROADMAP.md">Roadmap</a></li>

@@ -4,7 +4,7 @@
 //! the border glyph set follows the global `style.borders` choice, so the
 //! palette keeps the same look as widget frames and the help overlay.
 
-use crate::core::render::glyph::{border_for, to_color};
+use crate::core::pack::glyph::{border_for, to_color};
 use crate::core::state::palette::popup_area;
 use crate::core::state::{AppState, PalettePage};
 use ratatui::prelude::*;

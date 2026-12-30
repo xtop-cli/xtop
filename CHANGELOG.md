@@ -1,6 +1,53 @@
 # Changelog
 
-## Unreleased
+## Unreleased (0.1.3)
+
+- Performance/resource optimizations: default GPU enumeration now uses
+  sinf's fast PCI/name-only path (`Gpus::new_with_refreshed_names`) with
+  opt-in full details via `XTOP_GPU_DETAILS=1`; initial `System` refresh no
+  longer loads tasks for every process (top processes only); component
+  temperature refresh is cached on a 5 s cadence; `processes` snapshot maps
+  only the kept top-N rows; one-shot sampling uses a single refresh after an
+  adaptive warm-up instead of a fixed 200 ms delay plus two refreshes;
+  `hardware` and `connections` call sinf directly instead of building the
+  full provider. Measured: `status --json` ~720 -> ~320 ms and ~92 -> ~8 MB
+  RSS; `hardware` ~370 -> ~44 ms; `connections` ~320 -> ~26 ms; steady tick
+  ~135 -> ~82 ms CPU.
+- Updated `sinf` to `0.1.3` and populated network packet/error/drop/multicast/
+  collision/MTU/link-speed fields plus link operational state/carrier/duplex
+  in the shared model; mapped TCP-style network accounting and routes/DNS
+  details for the net layer.
+- Enforced the 100-line source rule for every hand-written source, test and
+  script/installer file via `scripts/structure.sh` and an empty, shrink-only
+  allowlist; split all historical debt recursively (including installer
+  scripts, which now bootstrap helper modules) and updated audit/docs.
+- Added protocol-only `xtop-addon-api` and `xtop-layer-api` (`0.0.1`) in the
+  `api` workspace; the kernel links both as the single source of the shared
+  model, addon/widget wire formats, layer protocol and provider bridge.
+  Removed kernel copies (`core/plugin_contract`, `core/render`,
+  `core/addons/contract`); internal interfaces live in `core/plugins/runtime`
+  and `core/pack`. The four `0.1.1` author crates remain legacy SDKs.
+- Added the layer subsystem: manifests, discovery, per-layer config schema,
+  persistent native JSON-line host with timeouts/caps and last-good-frame
+  behavior, install from catalog/local path/git/prebuilt (`--repo`,
+  `--binary`, `--manifest`, `--sha256`, `--force`), `xtop layer
+  install|list|use|remove|info|run|config`, direct `xtop <layer> ...`
+  commands, English `--help` at every level, built-in `system` layer, TUI
+  layer view with declarative scene renderer (`Split`, `Panel`, `Text`,
+  `Gauge`, `Bar`, `Sparkline`, `Chart`, `Table`, `ProcessTable`, `Widget`)
+  and controlled versioned `Draw` escape, actions/state/theme support.
+- Added generic runtime-provider bridge in the kernel and the `wasm` provider
+  layer (`xtop-layers/wasm`, wasmi) absorbing `xtop-wasm-host`; routed
+  `wasm_v1` widgets/plugins/effects/extensions and `runtime: wasm` layers
+  through the provider with a clear `xtop layer install wasm` hint when
+  missing; kernel stays free of WASM engines.
+- Added `xtop-layers/` workspace with `catalog`, `net`, `dev` and `wasm`
+  repos: `net` (interfaces, rates, packet rates, errors, routes, DNS, network
+  processes, responsive compact layout, Draw sparklines, quick commands
+  `summary|interfaces|processes|routes|dns`, actions and config),
+  `dev` (developer tool filter, CPU/memory history chart, details, actions,
+  quick commands `summary|processes|tools`) and the `wasm` provider.
+- Version bumped to `0.1.3` locally; not published.
 
 - Added a native Rust widget pack under `src/tui/packs/` that compiles in the
   historical `header`, `cpu`, `memory`, `storage`, `network`, `processes`,

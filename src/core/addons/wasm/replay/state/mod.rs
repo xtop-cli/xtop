@@ -1,6 +1,4 @@
-//! Build the serializable
-//! [`State`](crate::core::addons::contract::widget::State) a guest receives
-//! from the kernel's plugin view ([`PluginContext`]).
+//! Build the serializable [`State`] a guest receives from [`PluginContext`].
 
 pub mod context;
 pub mod details;
@@ -10,7 +8,7 @@ pub use context::state_from_context;
 
 #[cfg(test)]
 mod tests {
-    use crate::core::plugin_contract::model::{SystemDetails, SystemSnapshot};
+    use xtop_addon_api::model::{SystemDetails, SystemSnapshot};
 
     /// Compile-time drift guard: destructuring without `..` fails to compile
     /// when `core::plugin_contract` gains a field. That forces the snapshot →

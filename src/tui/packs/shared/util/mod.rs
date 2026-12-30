@@ -6,7 +6,7 @@
 //! [`resolved_borders`]) and the small direct-buffer painter ([`Painter`])
 //! the widget crates and the chart engine ([`crate::tui::packs::shared::chart`]) draw through.
 //! Glyph mapping (colors, borders, chart markers) deliberately lives in the
-//! contract crate: `crate::core::render::glyph`.
+//! contract crate: `crate::core::pack::glyph`.
 //!
 //! # Palette roles (DR-UX3)
 //!

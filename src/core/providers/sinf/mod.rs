@@ -9,4 +9,5 @@ pub(crate) mod platform;
 
 mod provider;
 
+pub(crate) use provider::quick;
 pub use provider::SinfProvider;

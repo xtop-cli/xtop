@@ -6,6 +6,7 @@
 
 mod addon;
 mod config;
+mod layer;
 mod layout;
 mod system;
 mod theme;
@@ -13,6 +14,7 @@ mod typed;
 
 pub(crate) use addon::*;
 pub(crate) use config::*;
+pub(crate) use layer::*;
 pub(crate) use layout::*;
 pub(crate) use system::*;
 pub(crate) use theme::*;
@@ -41,6 +43,7 @@ Commands:
   theme                   Manage themes (theme --help)
   layout                  Manage layouts (layout --help)
   addon                   Manage catalog assets and runtime addons
+  layer                   Install and manage layers (layer --help)
   config                  Manage configuration and paths
   plugin                  Install and manage plugin addons (plugin --help)
   effect                  Install and manage effect addons (effect --help)

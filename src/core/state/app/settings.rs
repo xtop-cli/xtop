@@ -2,7 +2,7 @@
 
 use super::AppState;
 use crate::core::layout::{layout_mode_for_name, LayoutDef, LayoutMode};
-use crate::core::plugin_contract::AlertThresholds;
+use crate::core::plugins::runtime::AlertThresholds;
 use crate::core::state::view::FullScreenWidget;
 
 impl AppState {

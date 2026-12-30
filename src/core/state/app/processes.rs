@@ -2,7 +2,7 @@
 //! for [`AppState`].
 
 use super::AppState;
-use crate::core::plugin_contract::model::{ProcessInfo, SystemSnapshot};
+use xtop_addon_api::model::{ProcessInfo, SystemSnapshot};
 
 impl AppState {
     /// The process rows the UI shows: search filter + user sort, applied to

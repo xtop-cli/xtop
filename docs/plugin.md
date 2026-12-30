@@ -1,15 +1,19 @@
 <h1>Plugin System</h1>
 
 <p>xtop loads <strong>plugins</strong> as runtime addons: extra functionality
-shipped as a process entrypoint plus a <code>manifest.json</code>. Plugin
-authors target the published <code>xtop-plugin-api</code> contract (the
-<code>xtop-cli/api</code> repo) for the data model and traits; the kernel
-keeps an internal copy of the same protocol and does not link the crate.
-The runtime addon manifest and JSON process protocol are internal to the
-kernel. The base build compiles no plugin in: the normal path is a runtime
+shipped as an entrypoint plus a <code>manifest.json</code>. The shared data
+model, addon manifest/kinds/protocols and widget wire types live in the
+protocol-only <code>xtop-addon-api</code> crate (<code>0.0.1</code>, in the
+<code>api</code> repo); the kernel links it and its internal plugin host
+interfaces live in <code>core/plugins/runtime</code>. The four older
+<code>0.1.1</code> crates (<code>xtop-plugin-api</code>,
+<code>xtop-widget-api</code>, <code>xtop-effect-api</code>,
+<code>xtop-extension-api</code>) remain legacy author SDKs. The base build
+compiles no plugin in: the normal path is a runtime
 <code>process_json_v1</code> addon installed under
 <code>~/.config/xtop/plugin/&lt;id&gt;/</code> with
-<code>xtop plugin install</code>. See
+<code>xtop plugin install</code>, or a <code>wasm_v1</code> guest routed
+through the installed <code>wasm</code> provider layer. See
 <a href="multi-repo.md">multi-repo.md</a> for the ecosystem layout.</p>
 
 <p>The base build needs no plugin or extension:</p>
@@ -29,7 +33,7 @@ kernel. The base build compiles no plugin in: the normal path is a runtime
   <tbody>
     <tr>
       <td><code>Plugin</code> trait + contract types</td>
-      <td><code>src/core/plugin_contract</code> (kernel-local copy; authors use the published <code>xtop-plugin-api</code>)</td>
+      <td><code>src/core/plugins/runtime</code> (internal host interface; shared model in <code>xtop-addon-api::model</code>)</td>
       <td>Interface every plugin implements; manifest, capabilities, errors, data model</td>
     </tr>
     <tr>
@@ -53,8 +57,7 @@ kernel. The base build compiles no plugin in: the normal path is a runtime
 <p>Plugins never depend on the kernel: they see state only through
 <code>PluginContext</code>, which is built over the <code>HostState</code> trait.
 Plugin widgets render over <code>&amp;dyn HostState</code> through
-<code>xtop_plugin_api::PluginWidget</code> for authors (the kernel uses its
-internal copy), distinct from the widget-pack registration in
+<code>PluginWidget</code> (kernel-internal host type; legacy SDK exposes the old path), distinct from the widget-pack registration in
 <code>xtop-widget-api</code>, which draws over <code>WidgetState</code>.</p>
 
 <hr>
@@ -279,15 +282,15 @@ optional params.</p>
 
 <h2 id="runtime-widgets">Runtime Widgets: WASM and Process Addons</h2>
 
-<p>Widgets are runtime addons: the external <code>xtop-wasm-host</code>
-helper loads sandboxed <code>.wasm</code> widgets with wasmi (fuel and
-memory limits, hot reload).
-The kernel does not link wasmi; it only talks JSON lines to the helper, which
-it discovers through <code>XTOP_WASM_HOST</code>, next to <code>xtop</code>,
-or on <code>PATH</code>. When the helper is missing, WASM widgets are
-skipped and the rest of the base keeps running. Plugins and effects
-use the line-delimited JSON process protocol, so any language with a runtime
-can provide them.</p>
+<p>Widgets are runtime addons: the optional <code>wasm</code> provider layer
+loads sandboxed <code>.wasm</code> widgets with wasmi (fuel and memory
+limits, hot reload). The kernel does not link wasmi; it talks to the provider
+layer through the generic JSON-line bridge. Without the provider layer,
+<code>wasm_v1</code> widgets are skipped with an
+<code>xtop layer install wasm</code> hint and the rest of the base keeps
+running. Plugins and effects use the line-delimited JSON process protocol,
+so any language with a runtime can provide them (<code>wasm_v1</code> guests
+are also routed through the provider).</p>
 
 <p>Runtime widgets register through the same plugin widget path as
 plugin-provided widgets, keep precedence over the internal renderer, and are
@@ -337,6 +340,15 @@ xtop addon run example ping</code></pre>
 <p>Contract details for plugin authors (manifest, capabilities, error types,
 widgets) live in the api repo docs. The kernel does not link those crates;
 the published contracts and the runtime JSON protocol are the interface.</p>
+
+<h2>Licensing</h2>
+
+<p>Official xtop repositories are <code>GPL-3.0-or-later</code>. Third-party
+plugin addons are separate programs that speak the documented JSON process
+protocol, so their authors choose their own license; they are not bound by
+xtop's license. The same applies to widgets, effects, extensions, themes,
+layouts and layers, whether installed from a repository or written by
+hand.</p>
 
 <p align="center">
   <a href="../README.md">Back to README</a>

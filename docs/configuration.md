@@ -89,6 +89,12 @@ metadata.</p>
       <td>Frame effect applied to every rendered frame: the value selects the installed effect addon with that manifest id. An absent or unknown value disables effects.</td>
     </tr>
     <tr>
+      <td><code>layer</code></td>
+      <td>string</td>
+      <td><code>"system"</code></td>
+      <td>Active layer for interactive sessions. <code>system</code> uses the built-in native pack and JSONC layouts; any installed layer name starts the TUI with that layer. Layer-specific settings live in <code>~/.config/xtop/layers/&lt;name&gt;/config.json</code> and are managed with <code>xtop layer config</code>.</td>
+    </tr>
+    <tr>
       <td><code>disabled_plugins</code></td>
       <td>array</td>
       <td><code>[]</code></td>

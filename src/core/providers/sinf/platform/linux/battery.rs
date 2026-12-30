@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use crate::core::plugin_contract::model::BatteryInfo;
+use xtop_addon_api::model::BatteryInfo;
 
 /// Battery state from `/sys/class/power_supply`.
 pub fn read_batteries() -> Vec<BatteryInfo> {

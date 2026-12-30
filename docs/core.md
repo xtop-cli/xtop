@@ -40,7 +40,7 @@ drawn directly from the sinf-backed `WidgetState` snapshot. The pack is the
 default and provides `base` plus the historical `header`, `cpu`, `memory`,
 `storage`, `network`, `processes`, `summary`, `disk_io` and `sensors`
 renderers, so historical layouts work without WASM. It is plain Rust in the
-kernel: no addon API, `xtop-*` dependency or WASM. Runtime widget addons and
+kernel: no runtime addon API dependency or WASM. Runtime widget addons and
 plugins remain optional overrides by name and keep precedence over the pack.
 
 `src/bootstrap.rs` is the only module that names concrete providers,
@@ -53,13 +53,18 @@ or a concrete adapter (and `core::plugins` never references `core::state`);
 ## System data providers
 
 `core/providers` produces a `SystemSnapshot` through the kernel-local
-`SystemDataProvider` contract in `core/plugin_contract` (the same shapes the
-published `xtop-plugin-api` exposes to external authors).
+`SystemDataProvider` host interface in `core/plugins/runtime` and the shared
+model in `xtop-addon-api::model`.
 
 - `SinfProvider::try_new()` returns a `sinf::Error` when the kernel sources
   cannot be initialized; bootstrap and the CLI propagate it. `new()` is a
-  test-only convenience that expects success.
-- `SinfProvider` is the primary provider (`sinf 0.1.1`, the full provider with
+  test-only convenience that expects success. GPU enumeration defaults to
+  sinf's fast name-only path (`Gpus::new_with_refreshed_names`) to avoid
+  loading Vulkan/NVML at startup; set `XTOP_GPU_DETAILS=1` for full GPU
+  usage/memory/temperature collection (opt-in, higher RSS and startup cost).
+  Component temperatures refresh on a 5 s cadence while CPU details refresh
+  each tick; slow disk details, batteries and fallbacks keep their own caches.
+- `SinfProvider` is the primary provider (`sinf 0.1.3`, the full provider with
   the extended details). It samples CPU, memory, swap, disks and disk I/O,
   network interfaces, processes, load average and uptime with `sinf`,
   including its extended data:
@@ -110,9 +115,8 @@ fabricate readings.
 
 ## Snapshot model
 
-The model is defined kernel-locally in `core/plugin_contract::model` and
-mirrors the published `xtop-plugin-api` model for external authors. It
-includes:
+The model is defined once in `xtop-addon-api::model` with serde/default
+support and is shared by the kernel and `xtop-layer-api`. It includes:
 
 - `CpuInfo`, `MemoryInfo`, `SwapInfo`, `DiskInfo`, `DiskIOInfo`,
   `NetworkInfo`, `LoadAvg`, `BatteryInfo`, `GpuInfo` and `SystemInfo`.
@@ -200,11 +204,14 @@ widget addon or plugin provides them.
 
 ## External asset catalog
 
-`catalog.json` at the repository root lists every downloadable theme and
-layout. Entries carry `id`, display `name`, `category` (layouts), `version`,
-`author`, `license`, `file`, raw `url` and `sha256`. The kernel keeps only
-the base `x` theme and the native `Base` layout embedded; catalog themes and
-layouts are addons fetched into the user config directory.
+`catalog.json` in the `xtop-cli/themes` repository lists every downloadable
+theme and layout. Theme entries point to JSONC files under `themes/` in that
+repository; layout entries point to `xtop-cli/layouts` (and the kernel's
+embedded base layout where applicable). Entries carry `id`, display `name`,
+`category` (layouts), `version`, `author`, `license`, `file`, raw `url` and
+`sha256`. The kernel keeps only the base `x` theme seed
+(`assets/themes/x.jsonc`) and the native `Base` layout embedded; catalog
+themes and layouts are addons fetched into the user config directory.
 
 `XTOP_CATALOG_URL` overrides the catalog source for mirrors, tests or local
 files. Downloaded metadata is recorded in `assets.json` next to
@@ -227,11 +234,13 @@ The base build compiles no plugins in. Runtime `process_json_v1` plugin
 addons are registered at startup, and plugin-provided widgets keep
 precedence over the compiled-in native pack renderers.
 Widget addons are installed under `<config>/widget/<id>/` with a `wasm_v1`
-manifest and are loaded through the external `xtop-wasm-host` helper in
-`core/addons/wasm`; their wire contract is the kernel-local
-`core::addons::contract::widget` mirror (guests use `xtop-wasm-contract`
-from the plugins repository), and the native pack renderers never go
-through WASM.
+manifest and are routed through the installed runtime provider layer
+(`provides: ["wasm"]`; `core/addons/wasm/client` is now a provider-backed
+session); their wire contract is `xtop-addon-api::widget`. `wasm_v1`
+plugins/effects/extensions and `runtime: wasm` layers use the same generic
+provider bridge. Without a provider they do not run and the message points
+to `xtop layer install wasm`. The native pack renderers never go through
+WASM.
 
 ## Runtime addons
 
@@ -247,7 +256,7 @@ installed on demand into the config root:
 
 Layout and theme keep their existing plural asset directories
 (`layouts/`, `themes/`). Every other kind uses the singular directory from
-the kernel-local `core::addons::contract::AddonKind::dir_name()`.
+`xtop_addon_api::AddonKind::dir_name()`.
 
 The CLI exposes the generic `xtop addon` interface plus one typed group per
 executable kind (`xtop plugin`, `xtop effect`, `xtop widget`, `xtop
@@ -256,7 +265,7 @@ path/URL and rejects a manifest whose kind differs from the command before
 staging; `list` and `remove <id>` operate only on that kind.
 
 - `manifest.rs` reads `<addon>/manifest.json`, validates it with the
-  kernel-local addon contract, and resolves the entrypoint relative to the addon
+  `xtop-addon-api` manifest contract, and resolves the entrypoint relative to the addon
   directory. Missing, non-file or escaping entrypoints are rejected;
   `process_json_v1` entrypoints must also be executable on unix, while
   `wasm_v1` modules are validated as data files.
@@ -268,7 +277,7 @@ staging; `list` and `remove <id>` operate only on that kind.
   per-request timeout (5 s by default), kills and restarts the child after
   failures, and shuts it down on `Drop`.
 - `plugin.rs` exposes `AddonPlugin`, which implements the kernel-local
-  `core::plugin_contract::Plugin`. It maps manifest capabilities, sends `tick`
+  `core::plugins::runtime::Plugin`. It maps manifest capabilities, sends `tick`
   with `{unix_time, tick}`, forwards `execute` with `{action, params}` and
   sends `shutdown` on disable. The process starts lazily on the first
   request and restarts after a failure.
@@ -295,8 +304,8 @@ staging; `list` and `remove <id>` operate only on that kind.
   Underlined, Reversed and CrossedOut modifiers.
 - `src/bootstrap.rs` discovers plugin-kind addons at startup and registers
   each `AddonPlugin`; failures are logged and do not abort startup. It then scans widget-kind addons for `wasm_v1`
-  manifests, loads each entrypoint through the external
-  `xtop-wasm-host` client (`core::addons::wasm::load_wasm`) and registers the
+  manifests, loads each entrypoint through the provider-backed
+  `core::addons::wasm::load_wasm` session and registers the
   result through the same plugin manager. Plugin-addon and widget-addon
   loading stay independent. Effect addons are selected by the TUI through the
   persisted `effect` key. Extension addons execute process actions.
@@ -366,27 +375,26 @@ frame sees the same snapshot.
 
 The base build (`default = []`) ships the compiled-in native widget pack
 (`base` plus the historical widget renderers), one embedded layout (`Base`),
-the embedded `x` theme, the internal layout loader and the external
-`xtop-wasm-host` client. The native pack is plain Rust in the kernel: it
-needs no pack crate, feature, addon API or WASM. The external helper lets
-WASM widget addons override pack renderers by name without rebuilding the
-kernel.
+the embedded `x` theme, the internal layout loader, the built-in `system`
+layer and the generic runtime-provider bridge. The native pack is plain Rust
+in the kernel: it needs no pack crate, feature or WASM. The optional
+provider layer (`wasm`) owns the WASM engine and lets WASM guests override
+pack renderers or implement layers without rebuilding the kernel.
 
-Plugins, effects, widgets, extra layouts/themes and extensions are runtime
-addons. The kernel keeps internal copies of the data model
-(`core/plugin_contract`), the render contract (`core/render`) and the addon
-manifest/process/widget protocol (`core/addons/contract`). `cargo build` and
+Plugins, effects, widgets, extra layouts/themes, extensions and layers are
+runtime addons/installables. The kernel links the protocol-only
+`xtop-addon-api` and `xtop-layer-api` (`0.0.1`) crates as the single source
+of the model and wire contracts; internal interfaces live in
+`core/plugins/runtime` (plugin host) and `core/pack` (native pack render).
+There are no internal copies of the public protocol types. `cargo build` and
 `cargo build --no-default-features` produce the same base build.
 
-The kernel has no `xtop-*` crate dependencies and no `wasmi` dependency. It
-links no ecosystem contract or implementation crate, and has no `[patch]`
-section or git dependencies. Layout loading lives in `core/layout`; the external host
-client, plugin adapter and draw-list replay (`client`, `host` and `replay`)
-live in `core/addons/wasm`. The `xtop-wasm-host` binary in the plugins
-repository owns the wasmi sandbox. The published `xtop-plugin-api`,
-`xtop-widget-api`, `xtop-effect-api` and `xtop-extension-api` `0.1.1`
-crates remain the contracts for external authors; the kernel does not
-consume them.
+The kernel has no `wasmi` dependency, no ecosystem implementation crate and
+no `[patch]` section or git dependencies. Layout loading lives in
+`core/layout`, addons in `core/addons`, layers in `core/layers` and the
+provider-backed WASM widget adapter plus draw-list replay in
+`core/addons/wasm`. The four published `0.1.1` author crates remain legacy
+SDKs; the two new protocol crates are `0.0.1`.
 
 ## Data honesty and safety
 
@@ -395,7 +403,7 @@ consume them.
 - Plugin capability checks return `Result`; denied reads produce a
   recoverable error.
 - Process plugin/effect addons are not sandboxed beyond the process
-  boundary; WASM widgets are sandboxed inside the `xtop-wasm-host` helper by
+  boundary; WASM guests are sandboxed inside the `wasm` provider layer by
   fuel, memory and import limits.
 - The kernel `ProcessInfo` includes an `environ` field for native
   consumers; the WASM guest contract does not expose it. Do not log or
@@ -414,9 +422,11 @@ no-default check run with `--locked`, locally and on the ubuntu/macos/windows
 CI matrix. The release workflow also smoke-tests `xtop status --json`.
 
 `scripts/ci.sh` runs formatting, clippy, check, tests, a no-default build and
-the structural audit. The audit covers file size (warn above 250 lines, fail
-above 500), markers, re-exports, per-area line budgets, the
-`core`/`cli`/`tui` dependency direction, `plugins → state = 0`, concrete
+the structural audit. The audit runs the 100-line source gate
+(`scripts/structure.sh`: every hand-written source, test and script/installer
+file is at most 100 lines; the allowlist is empty and may only shrink) and
+covers >250-line watch listings, markers, re-exports, per-area line budgets,
+the `core`/`cli`/`tui` dependency direction, `plugins → state = 0`, concrete
 adapters in `core = 0` and OS api/cfg outside `platform/` trees = 0.
 
 Addon coverage uses committed fixtures for source `process_json_v1`
@@ -425,9 +435,9 @@ widget module that is installed, loaded and executed. The typed
 `plugin`/`effect`/`widget`/`extension` groups are covered for kind-scoped
 install, list and remove, including the pre-install kind mismatch check.
 
-The kernel is self-contained: it links no `xtop-*` contract crate and no
-`wasmi`. The published `0.1.1` API crates are for external authors, not kernel
-dependencies.
+The kernel links the protocol-only `xtop-addon-api` and `xtop-layer-api`
+crates (`0.0.1`) and no `wasmi`. The published `0.1.1` author crates are
+legacy SDKs for external consumers, not kernel dependencies.
 
 ## Related documentation
 
@@ -436,3 +446,22 @@ dependencies.
 - [customization.md](customization.md): themes, layouts and runtime widgets.
 - [plugin.md](plugin.md): plugin contract and authoring.
 - [multi-repo.md](multi-repo.md): the wider ecosystem and repository split.
+
+## Layers
+
+`core/layers` owns layer manifests (`xtop-layer.json` validation and
+entrypoint resolution), discovery under `<config>/layers/<name>/`,
+per-layer `config.json` with schema defaults, the native JSON-line process
+host with short render/timeouts and output/scene caps, the generic runtime
+provider bridge, the `xtop-layers` catalog/index fetcher and the installer
+(local path, git clone + cargo build, catalog routing, prebuilt
+`--binary/--manifest/--sha256`, `--force`). The built-in `system` layer maps
+to the native pack and JSONC layouts. `tui/layers` renders the declarative
+scene (`Split`, `Panel`, `Text`, `Gauge`, `Bar`, `Sparkline`, `Chart`,
+`Table`, `ProcessTable`, `Widget`, `Draw`) following the active theme, keeps
+the last good frame on render failure/timeout and routes `?` help and layer
+actions.
+
+Layer test coverage uses local fake layers and a fake provider for the CLI
+integration tests; the real layer repos live under `xtop-layers/` (`net`,
+`dev`, `wasm` provider and `catalog`) and keep their own unit tests.

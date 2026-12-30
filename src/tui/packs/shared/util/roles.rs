@@ -1,6 +1,6 @@
 //! Semantic palette roles, gauge gradients and the temperature ramp.
 
-use crate::core::render::glyph::to_color;
+use crate::core::pack::glyph::to_color;
 use ratatui::style::Color;
 
 // Semantic palette-role indices (see the table in the module docs).

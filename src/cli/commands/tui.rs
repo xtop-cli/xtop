@@ -9,3 +9,8 @@
 pub fn run_tui() -> anyhow::Result<()> {
     crate::tui::run()
 }
+
+/// Start the interactive TUI with a specific layer selected.
+pub fn run_layer_tui(name: &str) -> anyhow::Result<()> {
+    crate::tui::run_layer(name.to_string())
+}

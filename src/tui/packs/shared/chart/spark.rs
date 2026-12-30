@@ -9,7 +9,7 @@
 //! colored per cell through the caller's role mapping (heat rules for usage
 //! sparks, scarcity rules for free-share sparks).
 
-use crate::core::render::glyph::ChartCharset;
+use crate::core::pack::glyph::ChartCharset;
 
 use super::engine::{BLOCK_LEVELS, BLOCK_PER_ROW, BRAILLE_LEVELS, BRAILLE_PER_ROW};
 

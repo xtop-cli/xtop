@@ -6,7 +6,7 @@
 
 use crate::cli::help;
 use crate::core::addons;
-use crate::core::addons::contract::AddonKind;
+use xtop_addon_api::AddonKind;
 
 use super::addon_actions_label;
 use super::install;

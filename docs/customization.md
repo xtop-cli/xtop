@@ -212,7 +212,10 @@ license and checksum) is recorded in <code>assets.json</code> next to
 <code>config.json</code>.</p>
 
 <p>To restore the base theme file explicitly, run <code>xtop --gen-config</code>.
-The JSONC sources also live in the repository under <code>assets/themes/</code>.</p>
+The JSONC sources for downloadable themes live in the
+<code>xtop-cli/themes</code> repository under <code>themes/</code>; only the
+embedded base seed <code>x</code> stays in this repository at
+<code>assets/themes/x.jsonc</code>.</p>
 
 <p><strong>Available themes:</strong> <code>x</code>, <code>berlin</code>, <code>bogota</code>,
 <code>helsinki</code>, <code>lahabana</code>, <code>london</code>, <code>madrid</code>,
@@ -561,11 +564,11 @@ data. The layout format accepts it on widget nodes as an opaque passthrough
 <p>Runtime widget addons are installed as a sandboxed <code>.wasm</code>
 module plus a <code>manifest.json</code> with <code>"kind": "widget"</code>.
 The compile-time renderer contract for pack authors is the published
-<code>xtop-widget-api</code> (the kernel keeps an internal copy); runtime
-guests use <code>xtop-wasm-contract</code>/<code>xtop-wasm-guest</code> from
-the plugins repository. The kernel ships a compiled-in native pack with
+<code>xtop-widget-api</code> (legacy 0.1.1 SDK); kernel-independent guests
+use the widget wire types in <code>xtop-addon-api::widget</code> and the
+<code>xtop-wasm-guest</code> SDK from the plugins repository. The kernel ships a compiled-in native pack with
 <code>base</code> and the historical widget renderers, written in plain Rust
-without WASM, addon APIs or <code>xtop-*</code> dependencies. Runtime widget
+without WASM or runtime API dependencies. Runtime widget
 addons and plugins are optional and override pack renderers by name; the
 base build does not link a separate pack crate.</p>
 
@@ -614,11 +617,13 @@ registration and options) lives in the widgets repo docs
 
 <p>Besides the compiled-in native pack, xtop loads
 <strong>runtime widgets</strong>: code that is not compiled into the kernel
-and is loaded from the user config directory at startup. The WASM sandbox lives in the external
-<code>xtop-wasm-host</code> binary from the plugins repository; the kernel
-contains only the JSON-lines client and does not link wasmi. Plugin, effect
-and extension addons use the helper-process protocol. The native
-pack renderers never use WASM.</p>
+and is loaded from the user config directory at startup. The WASM engine
+lives in the optional native provider layer <code>wasm</code>
+(<code>xtop layer install wasm</code>, repo
+<code>https://github.com/xtop-layers/wasm</code>); the kernel contains only
+the generic provider bridge and does not link wasmi. Plugin, effect and
+extension addons use the helper-process protocol (or <code>wasm_v1</code>
+via the provider). The native pack renderers never use WASM.</p>
 
 <table>
   <thead>
@@ -629,7 +634,7 @@ pack renderers never use WASM.</p>
       <td>WASM widget host (external helper)</td>
       <td>Widget addons with <code>kind = widget</code>, <code>protocol = wasm_v1</code></td>
       <td><code>widget/&lt;id&gt;/</code>; legacy bare <code>wasm/</code> (override <code>XTOP_WASM_DIR</code>)</td>
-      <td><code>xtop-wasm-host</code> process: in-helper fuel budget per call, 64&nbsp;MiB memory cap, no host imports except <code>host.log</code></td>
+      <td>provider layer <code>wasm</code> (wasmi): fuel budget per call, 64&nbsp;MiB memory cap, no host imports except <code>host.log</code></td>
     </tr>
     <tr>
       <td>Process addons</td>
@@ -646,13 +651,12 @@ pack renderers never use WASM.</p>
 <code>xtop widget install --binary &lt;url&gt; --manifest &lt;path|url&gt;</code>.
 <code>xtop addon install --source/--binary</code> remains the generic form.</p>
 
-<p>Build the helper from the plugins repository with
-<code>cargo build --release -p xtop-plugin-wasm</code>, then install
-<code>target/release/xtop-wasm-host</code> next to the <code>xtop</code>
-binary or on <code>PATH</code>. <code>XTOP_WASM_HOST</code> overrides the
-path. Discovery order is the environment variable, the directory of the
-running <code>xtop</code> binary, then <code>PATH</code>. If no helper is
-found, WASM widgets are skipped with one warning and the native pack keeps running.</p>
+<p>Install the provider layer with <code>xtop layer install wasm</code>
+(built from the <code>xtop-layers/wasm</code> repo or downloaded prebuilt).
+Without it, <code>wasm_v1</code> widgets/addons and <code>runtime: wasm</code>
+layers do not run; xtop prints
+<code>no runtime provider for 'wasm'; install one with 'xtop layer install wasm'</code>
+and the native pack keeps running.</p>
 
 <p>Runtime widgets register through the plugin widget path, so they keep
 precedence over the native pack renderers and can replace any widget name. Layouts reference
@@ -671,6 +675,23 @@ not link; WASM guests are the supported runtime widget path. The full
 contracts — guest ABI, draw-list operations, state snapshot fields and the
 external descriptor format — live in <code>docs/wasm-widgets.md</code> and
 <code>docs/external-widgets.md</code> of that repo.</p>
+
+<h2 id="licensing">Licensing of addons and layers</h2>
+
+<p>Official repositories under <code>xtop-cli</code> and
+<code>xtop-layers</code> are distributed under <code>GPL-3.0-or-later</code>
+unless a file records another license; Xscriptor-authored material is GPL
+and contributions remain under the license chosen by their authors (see each
+repository's <code>LICENSE</code> note). Third-party plugins, widgets,
+effects, extensions, themes, layouts and layers are independent works: they
+interact with xtop through the documented JSON protocols (and, for native
+addons and layers, as separate processes) and are <strong>not</strong>
+required to be licensed under GPL-3.0-or-later. Their authors choose their
+own license. Installing or writing an addon or layer does not subject it to
+xtop's license. Xscriptor-authored themes for xtop in
+<code>xtop-cli/themes</code> are GPL-3.0-or-later; themes contributed or
+created by other authors keep the license chosen by their author (recorded in
+the catalog <code>license</code> field).</p>
 
 <hr>
 

@@ -1,5 +1,7 @@
 //! Shared formatting helpers for the headless CLI commands.
 
+use std::io::{self, Write};
+
 use serde_json::Value;
 
 /// Render a byte count with binary units (`0 B`, `1.5 MiB`, ...).
@@ -32,13 +34,13 @@ pub(crate) fn format_uptime(seconds: u64) -> String {
     }
 }
 
-/// Print a JSON value as pretty output.
+/// Print a JSON value as pretty output without an intermediate String.
 pub(crate) fn print_json(value: &Value) -> anyhow::Result<()> {
-    println!(
-        "{}",
-        serde_json::to_string_pretty(value)
-            .map_err(|error| anyhow::anyhow!("failed to encode JSON: {error}"))?
-    );
+    let stdout = io::stdout();
+    let mut out = stdout.lock();
+    serde_json::to_writer_pretty(&mut out, value)
+        .map_err(|error| anyhow::anyhow!("failed to encode JSON: {error}"))?;
+    writeln!(out).map_err(|error| anyhow::anyhow!("failed to write JSON: {error}"))?;
     Ok(())
 }
 

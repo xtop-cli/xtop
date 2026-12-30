@@ -1,9 +1,19 @@
-use crate::core::plugin_contract::model::{ProcessDetails, ProcessInfo};
-use sinf::system::{Pid, Process, System};
+use sinf::system::Process;
+use xtop_addon_api::model::ProcessDetails;
 
+#[cfg(test)]
 use super::common::MAX_OPEN_FILES_PER_PROCESS;
+#[cfg(test)]
+use sinf::system::{Pid, System};
+#[cfg(test)]
+use xtop_addon_api::model::ProcessInfo;
 
-fn process_details(process: &Process, with_network: bool, with_open_files: bool) -> ProcessDetails {
+pub(super) fn collect_one(
+    process: &Process,
+    with_network: bool,
+    with_open_files: bool,
+    max_open_files: usize,
+) -> ProcessDetails {
     let io = process.io();
     let (io_read_bytes, io_write_bytes, read_syscalls, write_syscalls) = io
         .map(|io| (io.read_bytes, io.write_bytes, io.syscr, io.syscw))
@@ -22,7 +32,7 @@ fn process_details(process: &Process, with_network: bool, with_open_files: bool)
             .open_files_list()
             .unwrap_or_default()
             .into_iter()
-            .take(MAX_OPEN_FILES_PER_PROCESS)
+            .take(max_open_files)
             .map(|path| path.to_string_lossy().to_string())
             .collect()
     } else {
@@ -54,6 +64,7 @@ fn process_details(process: &Process, with_network: bool, with_open_files: bool)
 }
 
 /// Collect extended details for the processes kept in the snapshot.
+#[cfg(test)]
 pub(crate) fn collect_process_details(
     sys: &System,
     procs: &[ProcessInfo],
@@ -69,10 +80,11 @@ pub(crate) fn collect_process_details(
                 return None;
             }
             let process = sys.process(Pid::from_u32(info.pid))?;
-            Some(process_details(
+            Some(collect_one(
                 process,
                 rank < max_network,
                 rank < max_open_files,
+                MAX_OPEN_FILES_PER_PROCESS,
             ))
         })
         .collect()

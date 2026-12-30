@@ -504,15 +504,18 @@ accidental reset.
 
 ### Catalog and installed metadata
 
-The official catalog is `catalog.json` at the root of the
-`github.com/xtop-cli/xtop` repository. Each entry carries:
+The official catalog is `catalog.json` in the
+`github.com/xtop-cli/themes` repository. Theme entries point to the JSONC
+sources under `themes/` in that repository; layout entries point to
+`xtop-cli/layouts` (and the kernel's embedded base layout where applicable).
+Each entry carries:
 
 - `id` and display `name`;
 - `version`, `author` and `license`;
 - `file` (safe destination file name), `url` (raw asset URL) and `sha256`.
 
 The default catalog URL is
-`https://raw.githubusercontent.com/xtop-cli/xtop/main/catalog.json`. Set
+`https://raw.githubusercontent.com/xtop-cli/themes/main/catalog.json`. Set
 `XTOP_CATALOG_URL` to use a local file, mirror or test catalog.
 
 Downloads are recorded in `$XDG_CONFIG_HOME/xtop/assets.json` (or the
@@ -556,16 +559,14 @@ The command never writes configuration outside the platform config directory
 
 ## Kernel dependencies and author APIs
 
-The kernel is self-contained: it has no `xtop-*` crate dependencies and does
-not link `wasmi`. The data model, render contract and addon JSON protocol are
-internal copies under `src/core/`; layout parsing lives in `core/layout`. The
-external `xtop-wasm-host` helper from the plugins repository owns the wasmi
-sandbox. `default = []`, and there are no ecosystem implementation crates,
-`[patch]` sections or git dependencies.
-
-The published `xtop-plugin-api`, `xtop-widget-api`, `xtop-effect-api` and
-`xtop-extension-api` `0.1.1` crates are the contracts for external authors;
-the kernel does not consume them.
+The kernel links the protocol-only `xtop-addon-api` and `xtop-layer-api`
+(`0.0.1`) crates as the single source of the shared data model, addon/widget
+wire formats, layer protocol and generic runtime-provider bridge. It does
+not link `wasmi`: the optional `wasm` provider layer owns the engine. The
+published `xtop-plugin-api`, `xtop-widget-api`, `xtop-effect-api` and
+`xtop-extension-api` `0.1.1` crates remain legacy author SDKs and are not
+kernel dependencies. `default = []`; there are no ecosystem implementation
+crates, `[patch]` sections or git dependencies.
 
 ## Addons
 
@@ -687,8 +688,9 @@ request/response object per line over stdin/stdout.
 Plugin addons are discovered and registered at startup, independently of
 Cargo features. Widget addons with `kind = widget` and `protocol = wasm_v1`
 are scanned under `<config>/widget/<id>/`, loaded with the external
-`xtop-wasm-host` helper and registered the same way; invalid manifests or modules are logged and
-skipped. The helper is discovered through `XTOP_WASM_HOST`, next to the
+provider layer (`wasm`) and registered the same way; invalid manifests or modules are logged and
+skipped. Without an installed provider those addons are skipped with an
+`xtop layer install wasm` hint; the provider is discovered from the
 `xtop` binary, or on `PATH`; when it is missing, WASM widgets are skipped and
 the rest of the native pack keeps running. The legacy bare `wasm/` directory remains
 a fallback. Effect addons
@@ -796,7 +798,7 @@ The kernel's compiled-in native pack provides `base` plus the historical
 `header`, `cpu`, `memory`, `storage`, `network`, `processes`, `summary`,
 `disk_io` and `sensors` renderers. Widget addons are optional `wasm_v1`
 modules installed under `<config>/widget/<id>/` and loaded through the
-external `xtop-wasm-host` helper; they never edit the kernel source or
+runtime provider layer (`wasm`); they never edit the kernel source or
 `Cargo.toml`. `xtop widget install` accepts a source directory/git URL or a
 precompiled `.wasm` plus manifest; `xtop widget list` and
 `xtop widget remove <id>` operate only on widget addons. Refer to a widget
@@ -820,7 +822,7 @@ Extensions are `process_json_v1` addons under
 | `XTOP_CATALOG_URL` | Overrides the catalog source used by `theme available`, `layout available` and the download commands. Accepts an HTTP(S) URL, a local path or a `file://` URL. |
 | `XTOP_MAX_PROCESSES` | Overrides the process snapshot cap. Default: 200. |
 | `XTOP_WASM_DIR` | Overrides the legacy bare WASM directory; widget addons use `<config>/widget/<id>/`. |
-| `XTOP_WASM_HOST` | Path to the external `xtop-wasm-host` helper. When unset, xtop looks next to its own binary and then on `PATH`; if the helper is missing, WASM widgets are skipped. |
+| `XTOP_LAYERS_CATALOG_URL` | Overrides the `xtop-layers` catalog URL used by `xtop layer install <name>` (supports local paths/`file://` for mirrors and tests). |
 
 
 macOS and Windows use their platform configuration directories; see
@@ -896,3 +898,42 @@ xtop --change-theme madrid
 - [customization.md](customization.md): themes, layouts and runtime widgets.
 - [plugin.md](plugin.md): plugin architecture and authoring.
 - [core.md](core.md): what the reusable kernel core provides.
+
+## Layers
+
+```
+xtop layer <command> [arguments]
+xtop <layer> [command] [flags]
+```
+
+Layers are top-level capabilities separate from addons. The built-in
+`system` layer uses the native pack and JSONC layouts; external layers
+install under `~/.config/xtop/layers/<name>/`. Every subcommand and every
+layer command has English `--help` (`xtop layer --help`,
+`xtop layer install --help`, `xtop net --help`, `xtop net interfaces --help`,
+...).
+
+| Command | Description |
+| --- | --- |
+| `xtop layer install <name\|path\|url> [--repo <path\|url>] [--force]` | Source install: catalog, local directory, or git URL; a `Cargo.toml` is built with `cargo build --release` (default; no prebuilt binary needed) |
+| `xtop layer install <name> --binary <url> --manifest <path\|url> --sha256 <hex> [--force]` | Prebuilt install: download a precompiled layer binary with SHA-256 verification; does not run `cargo build` |
+| `xtop layer list` | List the built-in `system` layer and installed layers, marking the active one with `*` |
+| `xtop layer use <name>` | Persist `config.json` `"layer"` for new sessions (`system` returns to native layouts) |
+| `xtop layer remove <name>` | Delete an installed layer directory and reset the active layer to `system` when needed |
+| `xtop layer info <name> [--json]` | Print manifest metadata (commands, actions, config schema, state) |
+| `xtop layer run <name>` | Run the interactive TUI with that layer (`system` runs the native layouts) |
+| `xtop layer config <layer> [get <key>\|set <key> <value>\|reset]` | Show or edit `~/.config/xtop/layers/<layer>/config.json` using schema defaults |
+
+Installed layers are invoked directly as `xtop <layer> ...`: with no
+arguments they open the continuous TUI view; a command word runs the layer's
+command protocol and prints stdout/stderr with its exit code; `--help`
+renders layered English help from the manifest. Native layers are persistent
+processes speaking line-delimited JSON (`describe`, `render`, `command`,
+`shutdown`); `runtime: wasm` layers are routed through the installed
+provider layer (`xtop layer install wasm`) or fail with that install hint.
+The layer `config.json` is passed in render/command requests; declared state
+(`selection`, `search`, `sort`, `focus`, `fullscreen`) is passed back by the
+kernel. Scenes are declarative (`Split`, `Panel`, `Text`, `Gauge`, `Bar`,
+`Sparkline`, `Chart`, `Table`, `ProcessTable`, `Widget`) with a controlled
+versioned `Draw` escape, clipped/capped and styled from the active xtop
+theme.

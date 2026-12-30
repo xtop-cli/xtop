@@ -2,7 +2,6 @@
 
 use crate::cli::format::print_json;
 use crate::cli::help;
-use crate::core::providers::sinf::SinfProvider;
 
 pub(crate) fn connections_command(args: &[String]) -> anyhow::Result<()> {
     if help::wants_help(&args[2..]) {
@@ -17,9 +16,9 @@ pub(crate) fn connections_command(args: &[String]) -> anyhow::Result<()> {
         }
     }
 
-    let provider = SinfProvider::try_new()
-        .map_err(|error| anyhow::anyhow!("failed to initialize sinf: {error}"))?;
-    let connections = provider.connections();
+    let networks = sinf::network::Networks::new_with_refreshed_list()
+        .map_err(|error| anyhow::anyhow!("failed to read network connections: {error}"))?;
+    let connections = networks.connections();
     if json {
         let value = serde_json::to_value(&connections)
             .map_err(|error| anyhow::anyhow!("failed to encode connections JSON: {error}"))?;

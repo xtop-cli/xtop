@@ -1,5 +1,5 @@
-use crate::core::plugin_contract::model::{DiskHealthInfo, PartitionInfo};
 use sinf::disk::{DiskHealth, Partition};
+use xtop_addon_api::model::{DiskHealthInfo, PartitionInfo};
 
 pub(super) fn inode_fields(
     inodes: Option<sinf::disk::InodeUsage>,

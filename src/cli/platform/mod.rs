@@ -9,9 +9,9 @@ mod fallback;
 mod unix;
 
 #[cfg(not(unix))]
-pub(crate) use fallback::reset_sigpipe;
+pub(crate) use fallback::{is_executable, reset_sigpipe};
 #[cfg(unix)]
-pub(crate) use unix::reset_sigpipe;
+pub(crate) use unix::{is_executable, reset_sigpipe};
 
 mod paths;
 pub(crate) use paths::home_dir;

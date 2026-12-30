@@ -1,8 +1,8 @@
 //! Aggregate RX/TX lines over the selected interfaces.
 
-use crate::core::plugin_contract::model::NetworkInfo;
 use crate::tui::packs::shared::util::{format_bytes_short, format_rate, truncate_chars, Painter};
 use ratatui::prelude::*;
+use xtop_addon_api::model::NetworkInfo;
 
 /// One aggregate RX/TX summary line pair over `selected` (`RX rate tot
 /// bytes` / `TX …`), each line single-line and truncated; `max_lines` caps

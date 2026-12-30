@@ -1,9 +1,5 @@
-//! Draw-list replay: turn a guest
-//! [`DrawList`](crate::core::addons::contract::widget::DrawList) into ratatui
-//! widgets on the frame.
-//!
-//! Every op rect is relative to the widget area and is clipped here, so a
-//! guest can never draw outside its own area.
+//! Draw-list replay: turn a guest [`DrawList`] into ratatui widgets on the
+//! frame. Every op rect is relative to the widget area and clipped here.
 
 mod clip;
 mod ops;
@@ -11,8 +7,8 @@ mod ops;
 #[cfg(test)]
 mod tests;
 
-use crate::core::addons::contract::widget as c;
 use ratatui::prelude::{Frame, Rect};
+use xtop_addon_api::widget as c;
 
 /// Replay `list` inside `area`.
 pub fn replay(f: &mut Frame, area: Rect, list: &c::DrawList) {

@@ -4,6 +4,7 @@ use crate::cli::format::print_json;
 use crate::cli::help;
 
 mod print;
+mod quick;
 mod section;
 
 pub(crate) use print::print_status;
@@ -45,7 +46,7 @@ pub(crate) fn status_command(args: &[String]) -> anyhow::Result<()> {
         }
     }
 
-    let (snapshot, info) = monitor::sample()?;
+    let (snapshot, info) = quick::sample(section)?;
     if json {
         let value = monitor::status_value(&snapshot, &info);
         print_json(&status_section_value(&value, section))

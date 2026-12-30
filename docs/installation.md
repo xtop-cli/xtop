@@ -152,13 +152,16 @@ plus <code>LICENSE</code>, <code>README.md</code> and
 
 <p>The build includes the compiled-in native widget pack (<code>base</code>
 plus the historical widget renderers), the embedded <code>Base</code> layout
-and <code>x</code> theme, and the runtime process-addon host. WASM widget
-addons need the external <code>xtop-wasm-host</code> helper from the plugins
-repository.</p>
+and <code>x</code> theme, the built-in <code>system</code> layer, the runtime
+process-addon host and the generic provider bridge. WASM guests need the
+optional provider layer installed with <code>xtop layer install wasm</code>;
+the kernel links no WASM engine.</p>
 
-<p>The native pack is newer than the published <code>0.1.2</code> crate;
-installing that published version does not include it, and shipping the pack
-requires a new release version.</p>
+<p>The local source tree is <code>xtop-cli 0.1.3</code> (not published by
+this workspace), which includes the protocol API crates
+(<code>xtop-addon-api</code>, <code>xtop-layer-api</code> 0.0.1), layers,
+the <code>wasm</code> provider and the 100-line source gate; the published
+<code>0.1.2</code> crate predates them.</p>
 
 <h3>Linux</h3>
 
@@ -175,7 +178,7 @@ the repository, builds in release mode and installs the binary to
 # Install only dependencies (Rust, build tools)
 ./install.sh --install-deps
 
-# Accepted for compatibility; WASM widget addons use the external helper
+# Accepted for compatibility; WASM guests use the optional wasm layer
 ./install.sh --with-runtime-widgets
 
 # Show help
@@ -197,10 +200,11 @@ the repository, builds in release mode and installs the binary to
 
 <p>The binary lands in <code>~/.cargo/bin</code>; make sure it is on your
 PATH. The build includes the native widget pack and the runtime process-addon host;
-it does not embed a WASM engine. WASM widget addons are served by the external
-<code>xtop-wasm-host</code> helper built from the plugins repository. Plugins,
-effects, widgets and extensions are installed as runtime addons with
-<code>xtop plugin|effect|widget|extension install</code>.</p>
+it does not embed a WASM engine. WASM guests are served by the optional
+<code>wasm</code> provider layer (<code>xtop layer install wasm</code>).
+Plugins, effects, widgets and extensions are installed as runtime addons with
+<code>xtop plugin|effect|widget|extension install</code>; layers with
+<code>xtop layer install</code>.</p>
 
 <h3>From a clone</h3>
 

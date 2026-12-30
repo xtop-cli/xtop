@@ -1,13 +1,14 @@
 //! Provider construction and slow disk detail refresh.
 
 use super::details;
+use super::refresh::{refresh_kind, refresh_top_tasks};
 use super::system_info::initial_system_info;
 use super::{SinfProvider, DEFAULT_MAX_PROCESSES, DISK_DETAILS_INTERVAL};
 use sinf::component::Components;
 use sinf::disk::Disks;
 use sinf::gpu::Gpus;
 use sinf::network::Networks;
-use sinf::system::{CpuRefreshKind, MemoryRefreshKind, ProcessRefreshKind, RefreshKind, System};
+use sinf::system::System;
 use std::collections::HashMap;
 use std::time::Instant;
 
@@ -22,11 +23,19 @@ impl SinfProvider {
             .and_then(|value| value.parse::<usize>().ok())
             .unwrap_or(DEFAULT_MAX_PROCESSES)
             .max(1);
-        let sys = System::new_with_specifics(refresh_kind(true))?;
+        let gpu_details = gpu_details_enabled();
+        let mut sys = System::new_with_specifics(refresh_kind(false))?;
+        refresh_top_tasks(&mut sys, max_processes);
+        let tasks_at = Instant::now();
+        let io_started = Instant::now();
         let disks = Disks::new_with_refreshed_list()?;
         let networks = Networks::new_with_refreshed_list()?;
         let components = Components::new_with_refreshed_list()?;
-        let gpus = Gpus::new_with_refreshed_list()?;
+        let gpus = if gpu_details {
+            Gpus::new_with_refreshed_list()?
+        } else {
+            Gpus::new_with_refreshed_names()?
+        };
         let cpu_details = sys.cpu_details();
         let memory_details = sys.memory_details();
         let disk_details = details::collect_disk_details(&disks);
@@ -43,7 +52,11 @@ impl SinfProvider {
             batteries: Vec::new(),
             mount_options: HashMap::new(),
             fallback_gpus: Vec::new(),
+            gpu_details,
             last_disk_details: Instant::now(),
+            last_components: Some(Instant::now()),
+            last_tasks: Some(tasks_at),
+            last_cpu_details: Some(Instant::now()),
             last_batteries: None,
             last_mount_options: None,
             last_fallback_gpus: None,
@@ -51,9 +64,11 @@ impl SinfProvider {
             net_tx_speed: HashMap::new(),
             disk_read_speed: HashMap::new(),
             disk_write_speed: HashMap::new(),
-            last_refresh: Instant::now(),
+            last_refresh: io_started,
             cached_sys_info: info,
             max_processes,
+            process_cache: std::cell::RefCell::new(super::process_cache::ProcessCache::new()),
+            detail_cache: std::cell::RefCell::new(details::DetailCache::new()),
         };
         provider.refresh_slow_probes();
         Ok(provider)
@@ -70,18 +85,13 @@ impl SinfProvider {
     }
 }
 
-pub(super) fn refresh_kind(with_tasks: bool) -> RefreshKind {
-    let processes = ProcessRefreshKind::everything()
-        .without_root()
-        .without_gpu_usage()
-        .without_gpu_memory();
-    let processes = if with_tasks {
-        processes.with_tasks()
-    } else {
-        processes.without_tasks()
-    };
-    RefreshKind::nothing()
-        .with_cpu(CpuRefreshKind::everything())
-        .with_memory(MemoryRefreshKind::everything())
-        .with_processes(processes)
+/// Opt-in full GPU usage/memory collection (Vulkan/NVML); default is fast
+/// PCI/name-only enumeration so startup stays low-latency and low-memory.
+pub(super) fn gpu_details_enabled() -> bool {
+    std::env::var("XTOP_GPU_DETAILS").is_ok_and(|value| {
+        matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "yes" | "on"
+        )
+    })
 }

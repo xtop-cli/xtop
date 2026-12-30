@@ -18,9 +18,7 @@ pub(crate) const USED_FREE_MIN_WIDTH: u16 = 34;
 
 /// The available share of RAM as a percentage of the total (`0..=100`),
 /// derivable only when the snapshot carries a nonzero total.
-pub(crate) fn avail_percent(
-    memory: &crate::core::plugin_contract::model::MemoryInfo,
-) -> Option<f64> {
+pub(crate) fn avail_percent(memory: &xtop_addon_api::model::MemoryInfo) -> Option<f64> {
     if memory.total == 0 {
         None
     } else {

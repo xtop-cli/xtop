@@ -5,6 +5,7 @@ mod assets;
 mod config;
 mod dev;
 mod help;
+mod layers;
 mod status;
 mod support;
 mod update;

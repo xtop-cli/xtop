@@ -1,5 +1,5 @@
-use crate::core::plugin_contract::model::{NetworkDetails, RouteInfo, WirelessInfo};
 use sinf::network::{Networks, WirelessInfo as SinfWireless};
+use xtop_addon_api::model::{NetworkDetails, RouteInfo, WirelessInfo};
 
 /// Collect the system routes.
 pub(crate) fn collect_routes(networks: &Networks) -> Vec<RouteInfo> {
@@ -43,6 +43,10 @@ pub(crate) fn collect_network_details(networks: &Networks) -> Vec<NetworkDetails
             name: name.to_string_lossy().to_string(),
             mac: data.mac_address().to_string(),
             wireless: data.wireless().map(|wireless| map_wireless(&wireless)),
+            operational_state: format!("{:?}", data.operational_state()),
+            carrier: data.carrier(),
+            duplex: data.duplex().map(|duplex| format!("{duplex:?}")),
+            carrier_changes: data.carrier_changes(),
         })
         .collect()
 }

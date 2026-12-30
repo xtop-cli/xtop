@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use super::contract::AddonKind;
+use xtop_addon_api::AddonKind;
 
 use crate::core::config::config_dir;
 

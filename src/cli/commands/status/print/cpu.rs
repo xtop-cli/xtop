@@ -1,7 +1,7 @@
 //! CPU aggregate and per-core output.
 
 use super::super::monitor::average_cpu;
-use crate::core::plugin_contract::model::SystemSnapshot;
+use xtop_addon_api::model::SystemSnapshot;
 
 pub(super) fn print_cpu(snapshot: &SystemSnapshot) {
     let temp = if snapshot.cpu_temp > 0.0 {

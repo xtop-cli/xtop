@@ -22,7 +22,7 @@ pub(crate) mod testkit;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use crate::core::render::WidgetRenderer;
+use crate::core::pack::WidgetRenderer;
 
 /// Renderers keyed by the widget names layouts reference.
 pub(crate) fn registry() -> HashMap<&'static str, WidgetRenderer> {

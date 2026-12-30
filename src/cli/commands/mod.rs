@@ -10,6 +10,7 @@ pub mod config;
 pub mod connections;
 mod download;
 pub mod hardware;
+pub mod layer;
 pub mod layout;
 mod monitor;
 pub mod processes;

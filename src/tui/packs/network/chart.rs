@@ -1,7 +1,7 @@
 //! Classic ratatui chart path for the `dot`/`bar` charsets.
 
-use crate::core::render::glyph::{marker_for, to_color};
-use crate::core::render::WidgetState;
+use crate::core::pack::glyph::{marker_for, to_color};
+use crate::core::pack::WidgetState;
 use crate::tui::packs::shared::util::{ROLE_DIM, ROLE_RX, ROLE_TX};
 use ratatui::prelude::*;
 use ratatui::widgets::{Dataset, GraphType};

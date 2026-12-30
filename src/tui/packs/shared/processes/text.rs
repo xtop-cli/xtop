@@ -1,7 +1,7 @@
 //! Process command/user text and state buckets.
 
-use crate::core::plugin_contract::model::ProcessInfo;
-use crate::core::render::WidgetState;
+use crate::core::pack::WidgetState;
+use xtop_addon_api::model::ProcessInfo;
 
 /// The full command line of a process: the argument vector when the kernel
 /// populated it, the single `cmd` otherwise, the executable path as the

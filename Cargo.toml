@@ -1,6 +1,6 @@
 [package]
 name = "xtop-cli"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 rust-version = "1.95"
 license = "GPL-3.0-or-later"
@@ -22,16 +22,19 @@ path = "src/main.rs"
 [dependencies]
 crossterm = "0.29"
 ratatui = "0.30.2"
-sinf = { version = "0.1.1", features = ["serde"] }
+sinf = { version = "0.1.3", features = ["serde"] }
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+xtop-addon-api = "0.0.1"
+xtop-layer-api = "0.0.1"
 
 # Plugins, widgets, effects and extensions are runtime addons. The kernel
-# keeps its own plugin/widget contract copies (core::plugin_contract,
-# core::render) plus the internal addon contract. WASM widgets run through the
-# external `xtop-wasm-host` helper process, so the kernel does not link wasmi.
+# links the protocol-only `xtop-addon-api` and `xtop-layer-api` crates; its
+# native pack render interfaces are internal (core::pack, core::plugins).
+# WASM widgets run through the optional `wasm` provider layer; the kernel
+# does not link wasmi.
 
 [features]
 # The base build is the kernel plus its native `base` widget, one embedded

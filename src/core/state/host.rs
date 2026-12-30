@@ -5,9 +5,8 @@
 //! code never depends on kernel types.
 
 use super::AppState;
-use crate::core::plugin_contract::{
-    AlertThresholds, HostState, RuntimeConfig, SystemInfo, SystemSnapshot,
-};
+use crate::core::plugins::runtime::{AlertThresholds, HostState, RuntimeConfig};
+use xtop_addon_api::model::{SystemInfo, SystemSnapshot};
 
 impl HostState for AppState {
     fn snapshot(&self) -> SystemSnapshot {

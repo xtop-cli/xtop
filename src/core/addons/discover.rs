@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use super::contract::AddonKind;
+use xtop_addon_api::AddonKind;
 
 use crate::core::addons::manifest;
 use crate::core::addons::paths;

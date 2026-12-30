@@ -108,7 +108,8 @@ outside this roadmap).
       TODO/FIXME/XXX/HACK markers = 0, wildcard `pub use ...::*` <= 30,
       LOC per top-level area <= 2400, dead pre-monocrate plugin tree absent
       (its path lives only inside the audit script as the guard itself),
-      the single base theme seed (x) and the root catalog.json. Module
+      the single base theme seed (x) and no catalog.json at the kernel root
+      (the catalog lives in xtop-cli/themes). Module
       dependency graph/cycles and unused-pub detection are NOT implemented
       by the script (see the deferred note below).
 

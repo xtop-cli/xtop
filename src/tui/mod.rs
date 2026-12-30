@@ -20,6 +20,7 @@ pub mod base;
 mod command_bar_tests;
 pub mod effects;
 pub mod input;
+mod layers;
 pub mod layout;
 mod mouse;
 pub mod overlay;
@@ -31,4 +32,4 @@ pub mod terminal;
 pub(crate) mod terminal_common;
 mod widget_state;
 
-pub use run::run;
+pub use run::{run, run_layer};

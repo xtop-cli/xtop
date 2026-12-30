@@ -1,17 +1,16 @@
 //! CPU snapshot mapping.
 
-use super::super::SinfProvider;
-use crate::core::plugin_contract::model::CpuInfo;
+use sinf::system::{CpuDetails, System};
+use xtop_addon_api::model::CpuInfo;
 
-pub(super) fn cpus(provider: &SinfProvider) -> Vec<CpuInfo> {
-    provider
-        .sys
-        .cpus()
+use super::super::SinfProvider;
+
+pub(crate) fn map_cpus(sys: &System, details: &CpuDetails) -> Vec<CpuInfo> {
+    sys.cpus()
         .iter()
         .enumerate()
         .map(|(index, cpu)| {
-            let state = provider
-                .cpu_details
+            let state = details
                 .per_cpu
                 .iter()
                 .find(|state| state.cpu_index == index);
@@ -27,4 +26,8 @@ pub(super) fn cpus(provider: &SinfProvider) -> Vec<CpuInfo> {
             }
         })
         .collect()
+}
+
+pub(super) fn cpus(provider: &SinfProvider) -> Vec<CpuInfo> {
+    map_cpus(&provider.sys, &provider.cpu_details)
 }

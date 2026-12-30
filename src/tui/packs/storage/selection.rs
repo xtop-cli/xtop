@@ -1,8 +1,8 @@
 //! The `disks` selection.
 
-use crate::core::plugin_contract::model::DiskInfo;
 use crate::tui::packs::shared::options::all_or_names;
 use serde_json::Value;
+use xtop_addon_api::model::DiskInfo;
 
 /// Resolve the `disks` selection against the snapshot's mounts.
 ///

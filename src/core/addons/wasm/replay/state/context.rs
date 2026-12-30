@@ -2,8 +2,8 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::core::addons::contract::widget as c;
-use crate::core::plugin_contract::{PluginContext, PluginError};
+use crate::core::plugins::runtime::{PluginContext, PluginError};
+use xtop_addon_api::widget as c;
 
 use super::snapshot::snapshot_to_contract;
 

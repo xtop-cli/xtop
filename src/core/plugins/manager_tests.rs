@@ -2,9 +2,8 @@
 //! metadata. Kept out of `manager.rs` to keep the production file small.
 
 use super::*;
-use crate::core::plugin_contract::{
-    AlertThresholds, PluginManifest, RuntimeConfig, SystemInfo, SystemSnapshot,
-};
+use crate::core::plugins::runtime::{AlertThresholds, PluginManifest, RuntimeConfig};
+use xtop_addon_api::model::{SystemInfo, SystemSnapshot};
 
 #[derive(Debug)]
 struct TestPlugin;

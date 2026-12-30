@@ -1,13 +1,14 @@
 //! sinf-backed system data provider.
 
-use crate::core::plugin_contract::model::{BatteryInfo, DiskDetails, GpuInfo, SystemInfo};
 use sinf::component::Components;
 use sinf::disk::Disks;
 use sinf::gpu::Gpus;
 use sinf::network::Networks;
 use sinf::system::{CpuDetails, MemoryDetails, System};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
+use xtop_addon_api::model::{BatteryInfo, DiskDetails, GpuInfo, SystemInfo};
 
 pub const DEFAULT_MAX_PROCESSES: usize = 200;
 
@@ -19,6 +20,12 @@ const BATTERIES_INTERVAL: Duration = Duration::from_secs(15);
 const MOUNT_OPTIONS_INTERVAL: Duration = Duration::from_secs(30);
 /// Native GPU fallback cadence (nvidia-smi/sysfs when sinf lists no GPUs).
 const GPU_FALLBACK_INTERVAL: Duration = Duration::from_secs(30);
+/// Component temperature refresh cadence (CPU temperature still updates each tick).
+const COMPONENTS_INTERVAL: Duration = Duration::from_secs(5);
+/// Thread-count refresh cadence for the kept top processes.
+const TASKS_INTERVAL: Duration = Duration::from_secs(5);
+/// CPU details (governor/frequency/temperature/power) refresh cadence.
+const CPU_DETAILS_INTERVAL: Duration = Duration::from_secs(2);
 
 pub struct SinfProvider {
     sys: System,
@@ -32,7 +39,11 @@ pub struct SinfProvider {
     batteries: Vec<BatteryInfo>,
     mount_options: HashMap<String, String>,
     fallback_gpus: Vec<GpuInfo>,
+    gpu_details: bool,
     last_disk_details: Instant,
+    last_components: Option<Instant>,
+    last_tasks: Option<Instant>,
+    last_cpu_details: Option<Instant>,
     last_batteries: Option<Instant>,
     last_mount_options: Option<Instant>,
     last_fallback_gpus: Option<Instant>,
@@ -43,6 +54,8 @@ pub struct SinfProvider {
     last_refresh: Instant,
     cached_sys_info: SystemInfo,
     max_processes: usize,
+    process_cache: RefCell<process_cache::ProcessCache>,
+    detail_cache: RefCell<details::DetailCache>,
 }
 
 impl Default for SinfProvider {
@@ -54,7 +67,9 @@ impl Default for SinfProvider {
 mod construct;
 mod details;
 mod probes;
+mod process_cache;
 mod queries;
+pub(crate) mod quick;
 mod rates;
 mod refresh;
 mod snapshot;

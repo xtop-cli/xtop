@@ -2,7 +2,7 @@
 //!
 //! Every widget in this repository is its own crate (`xtop-widget-<name>`)
 //! drawing inside a ratatui `Rect` against the read-only
-//! [`crate::core::render::WidgetState`] contract. The code those crates share
+//! [`crate::core::pack::WidgetState`] contract. The code those crates share
 //! lives here, so a widget crate is a thin, readable unit: its `render`
 //! function plus the small private helpers of its own view.
 //!

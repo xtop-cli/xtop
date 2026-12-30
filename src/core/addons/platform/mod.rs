@@ -12,5 +12,4 @@ pub(crate) use unix::{ensure_executable, is_executable};
 
 #[cfg(unix)]
 #[cfg(test)]
-#[path = "unix_tests.rs"]
 mod unix_tests;

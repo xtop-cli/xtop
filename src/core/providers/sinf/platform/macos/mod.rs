@@ -6,7 +6,7 @@
 mod battery;
 mod mounts;
 
-use crate::core::plugin_contract::model::GpuInfo;
+use xtop_addon_api::model::GpuInfo;
 
 pub use battery::read_batteries;
 pub use mounts::read_mount_options;

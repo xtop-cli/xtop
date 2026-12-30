@@ -1,7 +1,7 @@
 //! Memory and swap snapshot mapping.
 
 use super::super::SinfProvider;
-use crate::core::plugin_contract::model::{MemoryInfo, SwapInfo};
+use xtop_addon_api::model::{MemoryInfo, SwapInfo};
 
 pub(super) fn memory(provider: &SinfProvider) -> (MemoryInfo, SwapInfo) {
     let total = provider.sys.total_memory();

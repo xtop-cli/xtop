@@ -1,10 +1,10 @@
 //! Shared sampling and rendering for the headless monitoring commands.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use crate::core::plugin_contract::model::{SystemInfo, SystemSnapshot};
-use crate::core::plugin_contract::SystemDataProvider;
+use crate::core::plugins::runtime::SystemDataProvider;
 use crate::core::providers::sinf::SinfProvider;
+use xtop_addon_api::model::{SystemInfo, SystemSnapshot};
 
 mod format;
 mod processes_json;
@@ -16,21 +16,26 @@ pub(crate) use processes_json::processes_value;
 pub(crate) use report::average_cpu;
 pub(crate) use status_json::status_value;
 
-const SAMPLE_SETTLE_MS: u64 = 200;
+/// Warm-up window covering sinf's 200 ms minimum CPU update interval. The
+/// wait is shortened by provider construction time, so one-shot commands do
+/// not add a full fixed delay on top of startup.
+const SAMPLE_WARMUP_MS: u64 = 230;
 
-/// A live provider that has already taken the two samples CPU and rate
-/// metrics need. Reuse it for watch mode so deltas are measured between
-/// successive refreshes.
+/// A live provider that has already taken the sample CPU and rate metrics
+/// need. Reuse it for watch mode so deltas are measured between refreshes.
 pub(crate) struct Monitor {
     provider: SinfProvider,
 }
 
 impl Monitor {
     pub(crate) fn try_new() -> anyhow::Result<Self> {
+        let started = Instant::now();
         let mut provider = SinfProvider::try_new()
             .map_err(|error| anyhow::anyhow!("failed to initialize sinf: {error}"))?;
-        provider.refresh_all();
-        std::thread::sleep(Duration::from_millis(SAMPLE_SETTLE_MS));
+        let settle = Duration::from_millis(SAMPLE_WARMUP_MS).saturating_sub(started.elapsed());
+        if !settle.is_zero() {
+            std::thread::sleep(settle);
+        }
         provider.refresh_all();
         Ok(Self { provider })
     }

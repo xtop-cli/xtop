@@ -1,17 +1,17 @@
 //! SystemSnapshot assembly.
 
-mod cpus;
+pub(crate) mod cpus;
 mod disk_io;
-mod disks;
-mod gpu;
+pub(crate) mod disks;
+pub(crate) mod gpu;
 mod memory;
-mod networks;
+pub(crate) mod networks;
 mod processes;
 
 use super::details;
 use super::SinfProvider;
-use crate::core::plugin_contract::model::*;
 use sinf::system::System;
+use xtop_addon_api::model::*;
 
 impl SinfProvider {
     pub(super) fn build_snapshot(&self) -> SystemSnapshot {

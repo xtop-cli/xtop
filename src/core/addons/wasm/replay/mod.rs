@@ -8,6 +8,4 @@ mod replay;
 mod state;
 
 pub use replay::replay;
-#[cfg(test)]
-pub use state::snapshot::snapshot_to_contract;
 pub use state::state_from_context;

@@ -1,6 +1,5 @@
 //! Runtime addons: installed directories, process host and plugin bridge.
 
-pub(crate) mod contract;
 pub(crate) mod discover;
 pub(crate) mod effect;
 pub(crate) mod extension;

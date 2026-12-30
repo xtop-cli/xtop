@@ -1,8 +1,8 @@
 //! The `ifaces` selection.
 
-use crate::core::plugin_contract::model::NetworkInfo;
 use crate::tui::packs::shared::options::all_or_names;
 use serde_json::Value;
+use xtop_addon_api::model::NetworkInfo;
 
 /// Resolve the `ifaces` selection against the snapshot's networks.
 ///

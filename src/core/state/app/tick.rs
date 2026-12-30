@@ -1,7 +1,7 @@
 //! Tick sampling and snapshot cache accessors for [`AppState`].
 
 use super::AppState;
-use crate::core::plugin_contract::model::SystemSnapshot;
+use xtop_addon_api::model::SystemSnapshot;
 
 impl AppState {
     pub fn on_tick(&mut self) {

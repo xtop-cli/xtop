@@ -1325,9 +1325,9 @@ dependencies = [
 
 [[package]]
 name = "sinf"
-version = "0.1.1"
+version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f1179ce44ace36e248afa9cb498a70277f867b2b3c1a210e782a11de61f643d9"
+checksum = "36a91872def2220967c7ef98487ef35ed2dcfb540d699530a53a6e8c80b1bf5c"
 dependencies = [
  "libc",
  "ntapi",
@@ -1959,8 +1959,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
+name = "xtop-addon-api"
+version = "0.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "35149ec5ae008d19cf47a939745f86ebf3a2815386496896b9fde040f66e80e3"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "xtop-cli"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "anyhow",
  "crossterm",
@@ -1971,6 +1981,19 @@ dependencies = [
  "sha2",
  "sinf",
  "windows-sys 0.61.2",
+ "xtop-addon-api",
+ "xtop-layer-api",
+]
+
+[[package]]
+name = "xtop-layer-api"
+version = "0.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1d6de9069c238c66612e26a127dfaaa2765721f473750ba54b026c11d7d6857f"
+dependencies = [
+ "serde",
+ "serde_json",
+ "xtop-addon-api",
 ]
 
 [[package]]

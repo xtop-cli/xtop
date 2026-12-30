@@ -1,6 +1,6 @@
 //! Optional parent/child process tree.
 
-use crate::core::plugin_contract::model::ProcessInfo;
+use xtop_addon_api::model::ProcessInfo;
 
 /// One row in the optional process tree.
 pub(crate) struct TreeEntry {
