@@ -100,3 +100,96 @@ First content = first ≥4 visible non-space characters after ANSI stripping (te
 - **Limitations:** tools expose different panels, refresh intervals, visuals and features; first content is not a complete frame; snapshot formats are not identical; `bashtop` does not support non-interactive `--version`/`--help`; these are single-host measurements, not a controlled statistical study.
 
 *xtop-only timings can be rechecked with `scripts/bench.sh`; the multi-tool TUI/CLI harness and raw JSON (`harness.py`, `cli_bench.py`, `runner.c`, `results-tui.json`, `results-cli.json`) were temporary under `/tmp/opencode/xtop-bench/` for this run and are not committed. Nothing was installed on the system.*
+
+---
+
+## macOS — Apple M4 (aarch64)
+
+*MacBook Air (Apple M4, 10 cores) · 16 GiB · macOS 27.3 (Darwin 27.3.0) · 2026-12-30. Times in ms, RSS in MiB; medians unless noted. TUI: 7 runs, 2 warm-ups, PTY 120x40, isolated HOME/XDG/TMPDIR under /tmp. CLI: 5 runs, 1 warm-up, isolated HOME/XDG/TMPDIR. Shared host (load average ~2.0 at end); compare ratios/medians rather than absolute values across machines and operating systems.*
+
+### TUI monitors — startup and steady state (macOS)
+
+| Tool | Version | Stack | First content ms (med / mean / p95) | Steady CPU % (med / mean) | Steady RSS MiB (med / mean / p95) |
+| --- | --- | --- | ---: | ---: | ---: |
+| **xtop** | 0.1.3 | Rust | 130.4 / 129.8 / 137.0 | 2.65 / 2.55 | 16.12 / 16.01 / 16.34 |
+| **btop** | 1.4.7 | C++ | 15.5 / 15.9 / 17.4 | 1.13 / 1.12 | 13.61 / 13.57 / 13.73 |
+| **htop** | 3.5.3 | C | 27.2 / 28.1 / 32.1 | 0.30 / 0.29 | 8.60 / 8.62 / 8.72 |
+| **bottom** | 0.16.1 | Rust (btm) | 28.7 / 29.4 / 31.5 | 14.57 / 14.49 | 17.41 / 17.33 / 17.86 |
+| **glances** | 5.0.1 | Python 3 | 126.6 / 126.9 / 131.5 | 4.17 / 3.98 | 56.78 / 56.88 / 57.29 |
+| **bpytop** | 1.0.68 | Python 3 | 152.2 / 151.7 / 177.5 | 2.63 / 2.87 | 39.13 / 38.39 / 39.98 |
+| **bashtop** | 0.9.25 | Bash/awk | 101.2 / 101.1 / 108.5 | 6.51 / 6.58 | 35.59 / 35.51 / 35.70 |
+| **top** | macOS BSD top | C | 316.9 / 318.2 / 328.1 | 4.84 / 4.97 | 8.73 / 8.76 / 9.01 |
+
+First content = first ≥4 visible non-space characters after ANSI stripping (terminal color/cursor queries answered). Steady CPU = process-tree user+sys from libproc `proc_pid_rusage` (mach absolute time converted with `mach_timebase_info`, includes descendants), with `ps` cumulative time fallback for platform binaries (`top`); 2 s settle + 2 s sample window. RSS = process-tree resident size averaged over the two samples. Unlike the Linux procps ticks, these counters are continuous (no 0.5 % quantization). macOS `top` is the BSD top from `/usr/bin/top`; btop is Homebrew 1.4.7 (the Linux table used 1.4.8); bottom is the 0.16.1 GitHub release binary; htop is the 3.5.3 Homebrew bottle; glances/bpytop run in isolated venvs (Python 3.15.3, psutil 7.2.2 / 5.9.8); bashtop runs with Homebrew bash 5.3.20 plus GNU coreutils 9.13, gnu-sed 4.10 and gawk 5.4.2 (bottles extracted under /tmp).
+
+### CLI startup (`--version`, macOS)
+
+| Tool | Command | Wall ms | CPU ms | RSS MiB |
+| --- | --- | ---: | ---: | ---: |
+| xtop | `xtop --version` | 5.2 | 3.5 | 5.1 |
+| btop | `btop --version` | 4.6 | 3.1 | 6.6 |
+| htop | `htop --version` | 4.3 | 2.9 | 4.9 |
+| bottom | `btm --version` | 4.0 | 2.6 | 5.8 |
+| glances | `glances --version` | 80.2 | 77.4 | 35.6 |
+| bpytop | `bpytop --version` | 53.0 | 50.4 | 27.6 |
+
+The C `fork+exec+wait4` runner plus macOS process launch has a ~1.5–3 ms floor here (`uptime` measures 3.0 ms wall / 1.5 MiB), so these startup figures are ~3–4 ms above their Linux counterparts; compare relative values.
+
+### One-shot snapshots and CLI workloads (macOS)
+
+| Tool | Workload | Command | Wall ms | CPU ms | RSS MiB | Output |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| xtop | xtop --version | `--version` | 4.0 | 2.6 | 5.1 | 11 B |
+| xtop | xtop status --json | `status --json` | 267.8 | 62.4 | 14.2 | 10.3 KiB |
+| xtop | xtop status memory --json | `status memory --json` | 4.6 | 3.0 | 5.8 | 0.4 KiB |
+| xtop | xtop status cpu --json | `status cpu --json` | 246.8 | 8.1 | 6.0 | 1.9 KiB |
+| xtop | xtop status disks --json | `status disks --json` | 29.5 | 13.5 | 9.5 | 1.2 KiB |
+| xtop | xtop status network --json | `status network --json` | 249.4 | 11.0 | 6.3 | 5.4 KiB |
+| xtop | xtop hardware --json | `hardware --json` | 62.0 | 10.1 | 7.5 | 12.2 KiB |
+| xtop | xtop connections --json | `connections --json` | 5.6 | 3.7 | 5.5 | 3 B |
+| xtop | xtop processes --json | `processes --json` | 268.4 | 60.7 | 14.1 | 19.2 KiB |
+| xtop | xtop info --json | `info --json` | 4.6 | 3.0 | 5.5 | 0.7 KiB |
+| top | top -l 1 -n 0 | `-l 1 -n 0` | 303.4 | 302.0 | 4.8 | 0.5 KiB |
+| glances | glances --stdout-json cpu,mem,load --stop-after 1 | `--stdout-json cpu,mem,load --stop-after 1` | 2177.0 | 231.8 | 53.4 | 0.4 KiB |
+| uptime | uptime | `(no args)` | 3.0 | 1.5 | 1.5 | 63 B |
+| ps | ps -eo pid,comm,%cpu,%mem | `-eo pid,comm,%cpu,%mem` | 19.6 | 18.8 | 3.0 | 25.4 KiB |
+| ps | ps -eo pid= (count) | `-eo pid=` | 9.6 | 8.9 | 2.3 | 4.5 KiB |
+
+`xtop status` (summary), `status cpu`, `status network`, and `processes` include the 200 ms CPU sampling warm-up; quick paths (`memory`, `disks`, `hardware`, `connections`, `info`, `--version`) avoid it. macOS has no `free`, and BSD `top` has no batch `-b` mode (hence `-l 1 -n 0`). `connections --json` returned an empty list (`[]`, 3 B) unprivileged on this host, vs 162.7 KiB on the Linux run.
+
+### Footprint (macOS)
+
+| Tool | Version | Stack | Source | Package (compressed) | Installed footprint | Executable | Notes |
+| --- | --- | --- | --- | ---: | ---: | ---: | --- |
+| **xtop** | 0.1.3 | Rust | local release binary | — | 4.64 MiB | 4.64 MiB | Cargo.lock: 214 packages, 204 unique crate names |
+| btop | 1.4.7 | C++ | Homebrew (installed) | 0.52 MiB | 1.52 MiB | 1.19 MiB | bottle compressed size from formula 1.4.8; cellar 1.4.7 |
+| htop | 3.5.3 | C | Homebrew bottle | 0.15 MiB | 0.41 MiB | 254.2 KiB | extracted bottle, ad-hoc signed, ncurses from Homebrew |
+| bottom | 0.16.1 | Rust (btm) | GitHub release tarball | 1.81 MiB | 4.23 MiB | 4.23 MiB | single binary `btm` |
+| glances | 5.0.1 | Python 3 | pip wheel + deps | 2.17 MiB | 4.71 MiB + 6.26 MiB Python deps | 198 B | Python 3.15 venv; deps: psutil 7.2.2, requests, urllib3, certifi, idna, charset-normalizer, jinja2, markupsafe, shtab |
+| bpytop | 1.0.68 | Python 3 | pip wheel + psutil | 0.32 MiB | 0.21 MiB + 2.09 MiB psutil (+ 0.03 MiB themes) | 210.8 KiB | `bpytop.py` 215,814 B; psutil 5.9.8; Python 3.15 venv |
+| bashtop | 0.9.25 | Bash/awk | GitHub tarball | 0.42 MiB | 0.20 MiB | 201.6 KiB | needs Homebrew bash 5.3.20 (3.28 MiB bottle) + GNU coreutils 9.13, gnu-sed 4.10, gawk 5.4.2 on macOS |
+| top | macOS BSD top | C | system | — | — | 362.9 KiB | `/usr/bin/top`; not procps-ng |
+
+### Takeaways (macOS)
+
+| Observation | Result |
+| --- | --- |
+| Fastest TUI first content | btop 15.5 ms; htop 27.2 ms; bottom 28.7 ms; bashtop 101.2 ms; glances 126.6 ms; xtop 130.4 ms; bpytop 152.2 ms; top 316.9 ms |
+| Lowest steady RSS | htop 8.60 MiB; top 8.73 MiB; btop 13.61 MiB; xtop 16.12 MiB; bottom 17.41 MiB; bashtop 35.59 MiB; bpytop 39.13 MiB; glances 56.78 MiB |
+| Lowest steady CPU (median) | htop 0.30 %; btop 1.13 %; bpytop 2.63 %; **xtop 2.65 %**; glances 4.17 %; top 4.84 %; bashtop 6.51 %; bottom 14.57 % |
+| Fastest xtop snapshot | `info --json` 4.6 ms; `status memory --json` 4.6 ms; `connections --json` 5.6 ms; `status disks --json` 29.5 ms; `hardware --json` 62.0 ms |
+| Full xtop snapshot | `status --json` 267.8 ms, 62.4 ms CPU, 14.2 MiB (includes 200 ms CPU warm-up); `processes --json` 268.4 ms, 60.7 ms CPU |
+| Comparable full snapshots | top `-l 1 -n 0` 303.4 ms / 302.0 ms CPU; glances `--stdout-json` 2177.0 ms / 231.8 ms CPU |
+| Single-binary footprint | xtop 4.64 MiB; btop 1.19 MiB (1.52 MiB installed); htop 254.2 KiB (0.41 MiB installed); bottom 4.23 MiB; bashtop 201.6 KiB script (+ bash 5 / GNU tools) |
+| Extra runtime footprint | glances 4.71 MiB + 6.26 MiB Python deps; bpytop 0.21 MiB + 2.09 MiB psutil |
+
+### Methodology and limitations (macOS)
+
+- **Host:** MacBook Air (Apple M4, 10 logical CPUs), 17.18 GB (16 GiB) RAM, macOS 27.3 (Darwin 27.3.0), arm64; 2026-12-30. Shared desktop host (load average ~2.0 at end); treat absolute numbers as host-specific and compare medians/ratios. PTY 120x40, `TERM=xterm-256color`, `COLORTERM=truecolor`, `LC_ALL=en_US.UTF-8`.
+- **No system installation:** bottom 0.16.1 from the official `bottom_aarch64-apple-darwin.tar.gz`; htop 3.5.3 from the Homebrew `arm64_golden_gate` bottle extracted under `/tmp`, relinked against Homebrew ncurses and ad-hoc signed; btop 1.4.7 was already installed via Homebrew (compressed size measured from the 1.4.8 formula bottle); glances 5.0.1 and bpytop 1.0.68 in separate `/tmp` venvs (Python 3.15.3, pip wheels); bashtop 0.9.25 source tarball run with Homebrew bash 5.3.20 + GNU coreutils 9.13 + gnu-sed 4.10 + gawk 5.4.2 bottles extracted under `/tmp` (bashtop requires `g`-prefixed GNU tools on macOS); `top` is the macOS BSD `/usr/bin/top`. `xtop` is the local 0.1.3 release binary built with Rust 1.97.0.
+- **TUI isolation:** no `bwrap` on macOS; each tool runs with isolated `HOME`, XDG dirs and `TMPDIR` under `/tmp`, config persisting across runs for that tool. The PTY harness uses the same query responder as the Linux run (OSC 10/11 colors, DA1/DA2, cursor position, window size, kitty keyboard). 2 warm-ups + 7 measured runs.
+- **TUI metrics:** first content is when the PTY first yields ≥4 visible non-space characters after stripping ANSI; steady-state starts 2 s after first content and samples over the next 2 s. CPU is process-tree user+sys from libproc `proc_pid_rusage` (`RUSAGE_INFO_V2`, mach absolute time converted with `mach_timebase_info`, includes descendants) with `ps` cumulative-time fallback where libproc is denied (platform binaries such as `top`); RSS is process-tree `ri_resident_size` (ps RSS fallback) averaged over two samples.
+- **CLI metrics:** direct execution with isolated `HOME`/XDG dirs/`TMPDIR`; wall/CPU/RSS from the same C `fork+exec+wait4` runner compiled with clang; `ru_maxrss` is in bytes on macOS. 1 warm-up + 5 runs; output size is stdout bytes. The runner and macOS process launch add a ~1.5–3 ms wall floor.
+- **Limitations:** no `free` on macOS; BSD `top` flags differ (`-l 1 -n 0`); tool versions and privileges differ from the Linux run (btop 1.4.7 vs 1.4.8; `connections --json` empty unprivileged); these are single-host measurements, not a controlled statistical study.
+
+*Raw data and harness for this run were temporary under `/tmp/opencode/xtop-bench/` (`tui_bench.py`, `cli_bench.py`, `runner.c`, `results-tui-macos.json`, `results-cli-macos.json`) and are not committed.*
