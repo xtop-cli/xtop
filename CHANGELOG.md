@@ -57,7 +57,8 @@
   and GPU usage/temperature values are NaN and render as `n/a`/`null`
   instead of fake zeros, and Windows refreshes sinf GPUs every tick by
   default (no name-only fast path there). Linux/macOS behavior is unchanged;
-  the discriminants live in `core/providers/sinf/platform/capabilities/`.
+  the discriminants live per platform in
+  `core/providers/sinf/platform/{linux,macos,windows,fallback}/`.
 - Windows TUI/provider cadence discriminants: the unix-only top-task refresh
   is skipped, snapshot routes/DNS use a 15 s TTL cache (`NetworkMetaCache`),
   and CPU details/components refresh every 5 s/30 s instead of 2 s/5 s

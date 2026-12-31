@@ -1,5 +1,5 @@
-//! Windows capability values: placeholders stay unavailable instead of being
-//! presented as readings.
+//! Windows capability values: unavailable fields stay marked unavailable
+//! instead of being presented as readings.
 
 use std::time::Duration;
 

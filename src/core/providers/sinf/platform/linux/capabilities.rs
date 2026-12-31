@@ -1,4 +1,4 @@
-//! Non-Windows capability values: the historical unix behavior.
+//! Linux capability values and process/GPU semantics.
 
 use std::time::Duration;
 
@@ -30,9 +30,14 @@ pub fn cpu_warmup_settle(init_elapsed: Duration, warmup: Duration) -> Duration {
     warmup.saturating_sub(init_elapsed)
 }
 
-/// Load averages from `sinf` (zeros when the platform has no source).
+/// Load averages from `sinf` adapted to the shared model type.
 pub fn load_average() -> LoadAvg {
-    System::load_average().unwrap_or_default()
+    let load = System::load_average().unwrap_or_default();
+    LoadAvg {
+        one: load.one,
+        five: load.five,
+        fifteen: load.fifteen,
+    }
 }
 
 /// Missing GPU utilization stays 0.0 on unix.
@@ -55,7 +60,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn other_platforms_keep_historical_values() {
+    fn platform_capabilities_keep_historical_values() {
         assert!(open_files_supported());
         assert!(process_state_supported());
         assert_eq!(run_time(1_000, 400), 600);

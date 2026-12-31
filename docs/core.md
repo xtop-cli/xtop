@@ -102,17 +102,19 @@ model in `xtop-addon-api::model`.
   only runs when sinf supplied no options while the GPU fallback only runs
   when sinf lists no GPUs. sinf supplies the CPU details, interface IPs,
   thread counts, mount options on Linux and Windows and user names.
-  `platform/capabilities/` holds the platform discriminants: on Windows the
-  provider skips open-file lists (sinf walks the whole system handle table
-  per process), reads thread counts from `Process::thread_count()`, waits
-  the full CPU warm-up after the slow PDH initialization, leaves process
-  state empty and a zero start time at age 0, marks unavailable load/GPU
-  values as NaN and refreshes GPUs every tick by default. Windows also uses
-  relaxed cadences for expensive sinf calls: CPU details every 5 s (WMI
-  thermal zone, power-scheme/frequency queries), components every 30 s and
-  a 15 s TTL for snapshot routes/DNS (`details::NetworkMetaCache`), while
-  the unix-only top-task refresh is skipped; every other platform keeps the
-  historical behavior and cadences.
+  each platform module owns its capability/cadence files
+  (`platform/{linux,macos,windows,fallback}/{capabilities,cadence}.rs`):
+  on Windows the provider skips open-file lists (sinf walks the whole
+  system handle table per process), reads thread counts from
+  `Process::thread_count()`, waits the full CPU warm-up after the slow PDH
+  initialization, leaves process state empty and a zero start time at age
+  0, marks unavailable load/GPU values as NaN and refreshes GPUs every tick
+  by default. Windows also uses relaxed cadences for expensive sinf calls:
+  CPU details every 5 s (WMI thermal zone, power-scheme/frequency queries),
+  components every 30 s and a 15 s TTL for snapshot routes/DNS
+  (`details::NetworkMetaCache`), while the unix-only top-task refresh is
+  skipped; Linux, macOS and fallback keep the historical behavior and
+  cadences in their own modules.
 - `CompositeProvider` merges the primary provider with plugin data
   providers. `snapshot()` starts from the primary and overlays empty
   `disk_io`, `batteries`, `gpus` and `sys_info` from extras; otherwise the

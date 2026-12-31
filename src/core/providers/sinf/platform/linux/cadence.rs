@@ -1,4 +1,4 @@
-//! Non-Windows refresh cadences and TTLs: the historical values.
+//! Linux refresh cadences and TTLs (historical values).
 
 use std::time::Duration;
 
@@ -27,7 +27,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn other_platforms_keep_historical_cadences() {
+    fn platform_cadences_keep_historical_values() {
         assert!(tasks_refresh_needed());
         let base = Duration::from_secs(2);
         assert_eq!(cpu_details_interval(base), base);
