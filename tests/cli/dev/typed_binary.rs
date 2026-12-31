@@ -5,7 +5,7 @@ use std::fs;
 use sha2::{Digest, Sha256};
 
 #[cfg(unix)]
-use crate::support::{temp_dir, xtop};
+use crate::support::{config_root, temp_dir, with_config_dir, xtop};
 
 #[cfg(unix)]
 #[test]
@@ -38,8 +38,7 @@ fn typed_binary_install_checks_the_checksum_and_manifest_kind() {
         Sha256::digest(fs::read(&binary).expect("read binary"))
     );
 
-    let install = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let install = with_config_dir(xtop(), &config_home)
         .args(["plugin", "install", "--binary"])
         .arg(&binary)
         .args(["--sha256", &sha, "--manifest"])
@@ -51,8 +50,8 @@ fn typed_binary_install_checks_the_checksum_and_manifest_kind() {
         "stderr: {}",
         String::from_utf8_lossy(&install.stderr)
     );
-    assert!(config_home
-        .join("xtop/plugin/typed-binary/bin/tool.sh")
+    assert!(config_root(&config_home)
+        .join("plugin/typed-binary/bin/tool.sh")
         .is_file());
 
     let _ = fs::remove_dir_all(&dir);

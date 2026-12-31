@@ -1,6 +1,6 @@
 use std::fs;
 
-use crate::support::{temp_dir, xtop};
+use crate::support::{temp_dir, with_config_dir, xtop};
 
 use super::super::support::make_layer;
 
@@ -9,16 +9,14 @@ fn layer_help_and_command_dispatch_work() {
     let root = temp_dir("xtop-layer-commands");
     let config = root.join("config");
     let source = make_layer(&root.join("source"), "demo");
-    let install = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let install = with_config_dir(xtop(), &config)
         .args(["layer", "install"])
         .arg(&source)
         .output()
         .unwrap();
     assert!(install.status.success());
 
-    let help = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let help = with_config_dir(xtop(), &config)
         .args(["demo", "--help"])
         .output()
         .unwrap();
@@ -33,8 +31,7 @@ fn layer_help_and_command_dispatch_work() {
     assert!(text.contains("interval"));
     assert!(text.contains("-h, --help"));
 
-    let command_help = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let command_help = with_config_dir(xtop(), &config)
         .args(["demo", "ping", "--help"])
         .output()
         .unwrap();
@@ -44,16 +41,14 @@ fn layer_help_and_command_dispatch_work() {
     assert!(text.contains("--json"));
     assert!(text.contains("Show this help"));
 
-    let ping = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let ping = with_config_dir(xtop(), &config)
         .args(["demo", "ping"])
         .output()
         .unwrap();
     assert!(ping.status.success());
     assert_eq!(String::from_utf8_lossy(&ping.stdout), "pong\n");
 
-    let fail = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let fail = with_config_dir(xtop(), &config)
         .args(["demo", "fail"])
         .output()
         .unwrap();
@@ -70,8 +65,7 @@ fn layer_help_and_command_dispatch_work() {
         vec!["layer", "run", "--help"],
         vec!["layer", "config", "--help"],
     ] {
-        let out = xtop()
-            .env("XDG_CONFIG_HOME", &config)
+        let out = with_config_dir(xtop(), &config)
             .args(&args)
             .output()
             .unwrap();

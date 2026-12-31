@@ -2,7 +2,7 @@
 use std::fs;
 
 #[cfg(unix)]
-use crate::support::{fixture, temp_dir, xtop};
+use crate::support::{config_root, fixture, temp_dir, with_config_dir, xtop};
 
 #[cfg(unix)]
 #[test]
@@ -15,8 +15,7 @@ fn effect_widget_and_extension_install_under_their_own_kind() {
         ("widget", fixture("addon-widget"), "widget-fixture"),
         ("extension", fixture("addon-extension"), "ext-fixture"),
     ] {
-        let install = xtop()
-            .env("XDG_CONFIG_HOME", &config_home)
+        let install = with_config_dir(xtop(), &config_home)
             .args([kind, "install"])
             .arg(&source)
             .output()
@@ -27,8 +26,7 @@ fn effect_widget_and_extension_install_under_their_own_kind() {
             String::from_utf8_lossy(&install.stderr)
         );
         assert!(
-            config_home
-                .join("xtop")
+            config_root(&config_home)
                 .join(kind)
                 .join(id)
                 .join("manifest.json")
@@ -36,8 +34,7 @@ fn effect_widget_and_extension_install_under_their_own_kind() {
             "{kind} addon was not installed under its own kind"
         );
 
-        let list = xtop()
-            .env("XDG_CONFIG_HOME", &config_home)
+        let list = with_config_dir(xtop(), &config_home)
             .args([kind, "list"])
             .output()
             .expect("run typed list");
@@ -47,8 +44,7 @@ fn effect_widget_and_extension_install_under_their_own_kind() {
     }
 
     // The generic interface still sees every installed kind.
-    let generic = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let generic = with_config_dir(xtop(), &config_home)
         .args(["addon", "list"])
         .output()
         .expect("run addon list");

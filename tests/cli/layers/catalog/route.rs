@@ -1,6 +1,6 @@
 use std::fs;
 
-use crate::support::{temp_dir, xtop};
+use crate::support::{config_root, temp_dir, with_config_dir, xtop};
 
 use super::super::support::make_layer;
 
@@ -39,8 +39,7 @@ fn catalog_install_uses_route_index_and_entry_source() {
         ),
     )
     .unwrap();
-    let install = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let install = with_config_dir(xtop(), &config)
         .env("XTOP_LAYERS_CATALOG_URL", &catalog)
         .args(["layer", "install", "demo"])
         .output()
@@ -50,10 +49,9 @@ fn catalog_install_uses_route_index_and_entry_source() {
         "stderr: {}",
         String::from_utf8_lossy(&install.stderr)
     );
-    assert!(config.join("xtop/layers/demo/run").is_file());
+    assert!(config_root(&config).join("layers/demo/run").is_file());
 
-    let missing = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let missing = with_config_dir(xtop(), &config)
         .env("XTOP_LAYERS_CATALOG_URL", &catalog)
         .args(["layer", "install", "nope"])
         .output()

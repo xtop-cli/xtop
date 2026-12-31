@@ -1,7 +1,7 @@
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
-use crate::support::{fixture, temp_dir, xtop};
+use crate::support::{config_root, fixture, temp_dir, with_config_dir, xtop};
 
 #[test]
 fn widget_wasm_source_builds_the_wasm_target_and_prefers_the_entrypoint_stem() {
@@ -52,8 +52,7 @@ cp "$XTOP_TEST_WASM" target/wasm32-unknown-unknown/release/demo.wasm
         bin.display(),
         std::env::var("PATH").unwrap_or_default()
     );
-    let install = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let install = with_config_dir(xtop(), &config_home)
         .env("PATH", path)
         .env("XTOP_TEST_WASM", &wasm)
         .args(["addon", "install", "--source"])
@@ -68,7 +67,7 @@ cp "$XTOP_TEST_WASM" target/wasm32-unknown-unknown/release/demo.wasm
 
     let args = fs::read_to_string(source.join("cargo-args.txt")).expect("read cargo args");
     assert!(args.contains("--target wasm32-unknown-unknown"));
-    let installed = config_home.join("xtop/widget/source-widget/demo.wasm");
+    let installed = config_root(&config_home).join("widget/source-widget/demo.wasm");
     assert_eq!(
         fs::read(&installed).expect("read installed module"),
         fs::read(&wasm).expect("read fixture module")

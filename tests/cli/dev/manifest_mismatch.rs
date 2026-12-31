@@ -2,7 +2,7 @@
 use std::fs;
 
 #[cfg(unix)]
-use crate::support::{fixture, temp_dir, xtop};
+use crate::support::{config_root, fixture, temp_dir, with_config_dir, xtop};
 
 #[cfg(unix)]
 #[test]
@@ -11,8 +11,7 @@ fn typed_install_rejects_a_mismatched_manifest_before_staging() {
     let config_home = dir.join("config");
 
     let source = fixture("addon");
-    let source_install = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let source_install = with_config_dir(xtop(), &config_home)
         .args(["effect", "install", "--source"])
         .arg(&source)
         .output()
@@ -23,11 +22,10 @@ fn typed_install_rejects_a_mismatched_manifest_before_staging() {
         "stderr: {}",
         String::from_utf8_lossy(&source_install.stderr)
     );
-    assert!(!config_home.join("xtop/effect/fixture").exists());
+    assert!(!config_root(&config_home).join("effect/fixture").exists());
 
     let widget = fixture("addon-widget");
-    let binary_install = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let binary_install = with_config_dir(xtop(), &config_home)
         .args(["effect", "install", "--binary"])
         .arg(widget.join("widget.wasm"))
         .arg("--manifest")
@@ -40,7 +38,9 @@ fn typed_install_rejects_a_mismatched_manifest_before_staging() {
         "stderr: {}",
         String::from_utf8_lossy(&binary_install.stderr)
     );
-    assert!(!config_home.join("xtop/effect/widget-fixture").exists());
+    assert!(!config_root(&config_home)
+        .join("effect/widget-fixture")
+        .exists());
 
     let _ = fs::remove_dir_all(&dir);
 }

@@ -1,10 +1,11 @@
+use crate::support::with_config_dir;
+
 use std::path::Path;
 
 use crate::support::xtop;
 
 pub(crate) fn remove_and_assert_absent(config_home: &Path, addon: &Path) {
-    let remove = xtop()
-        .env("XDG_CONFIG_HOME", config_home)
+    let remove = with_config_dir(xtop(), config_home)
         .args(["addon", "remove", "fixture"])
         .output()
         .expect("run addon remove");

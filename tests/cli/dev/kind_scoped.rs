@@ -1,6 +1,6 @@
 use std::fs;
 
-use crate::support::{fixture, temp_dir, with_config_dir, xtop};
+use crate::support::{config_root, fixture, temp_dir, with_config_dir, xtop};
 
 #[test]
 fn plugin_install_list_and_remove_are_kind_scoped() {
@@ -20,7 +20,7 @@ fn plugin_install_list_and_remove_are_kind_scoped() {
         String::from_utf8_lossy(&install.stderr)
     );
 
-    let addon = config_home.join("xtop/plugin/fixture");
+    let addon = config_root(&config_home).join("plugin/fixture");
     assert!(addon.join("manifest.json").is_file());
 
     let list = with_config_dir(xtop(), &config_home)

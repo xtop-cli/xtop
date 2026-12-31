@@ -1,6 +1,6 @@
 use std::fs;
 
-use crate::support::{temp_dir, xtop};
+use crate::support::{config_root, temp_dir, with_config_dir, xtop};
 
 use super::support::make_layer;
 
@@ -16,8 +16,7 @@ fn layer_install_list_info_use_remove_round_trip() {
     assert!(text.contains("* system"));
     assert!(text.contains("built-in"));
 
-    let install = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let install = with_config_dir(xtop(), &config)
         .args(["layer", "install"])
         .arg(&source)
         .output()
@@ -28,7 +27,7 @@ fn layer_install_list_info_use_remove_round_trip() {
         String::from_utf8_lossy(&install.stderr)
     );
     assert!(String::from_utf8_lossy(&install.stdout).contains("Installed layer 'demo' 0.1.0"));
-    let dir = config.join("xtop/layers/demo");
+    let dir = config_root(&config).join("layers/demo");
     assert!(dir.join("xtop-layer.json").is_file());
     assert!(dir.join("run").is_file());
 
@@ -51,9 +50,10 @@ fn layer_install_list_info_use_remove_round_trip() {
 
     let use_layer = run(&config, &["layer", "use", "demo"]);
     assert!(use_layer.status.success());
-    let cfg: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(config.join("xtop/config.json")).unwrap())
-            .unwrap();
+    let cfg: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(config_root(&config).join("config.json")).unwrap(),
+    )
+    .unwrap();
     assert_eq!(cfg["layer"], "demo");
 
     let list = run(&config, &["layer", "list"]);
@@ -62,16 +62,16 @@ fn layer_install_list_info_use_remove_round_trip() {
     let remove = run(&config, &["layer", "remove", "demo"]);
     assert!(remove.status.success());
     assert!(!dir.exists());
-    let cfg: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(config.join("xtop/config.json")).unwrap())
-            .unwrap();
+    let cfg: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(config_root(&config).join("config.json")).unwrap(),
+    )
+    .unwrap();
     assert_eq!(cfg["layer"], "system");
     let _ = fs::remove_dir_all(&root);
 }
 
 fn run(config: &std::path::Path, args: &[&str]) -> std::process::Output {
-    xtop()
-        .env("XDG_CONFIG_HOME", config)
+    with_config_dir(xtop(), config)
         .args(args)
         .output()
         .expect("run xtop")

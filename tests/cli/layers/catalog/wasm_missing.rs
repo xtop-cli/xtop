@@ -1,6 +1,6 @@
 use std::fs;
 
-use crate::support::{temp_dir, xtop};
+use crate::support::{temp_dir, with_config_dir, xtop};
 
 use super::super::support::make_wasm_layer;
 
@@ -9,8 +9,7 @@ fn wasm_layer_without_provider_reports_install_hint() {
     let root = temp_dir("xtop-layer-wasm");
     let config = root.join("config");
     let source = make_wasm_layer(&root.join("source"), "wasmtest");
-    let install = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let install = with_config_dir(xtop(), &config)
         .args(["layer", "install"])
         .arg(&source)
         .output()
@@ -20,8 +19,7 @@ fn wasm_layer_without_provider_reports_install_hint() {
         "stderr: {}",
         String::from_utf8_lossy(&install.stderr)
     );
-    let out = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let out = with_config_dir(xtop(), &config)
         .args(["wasmtest", "ping"])
         .output()
         .unwrap();

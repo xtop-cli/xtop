@@ -3,7 +3,7 @@ use std::os::unix::fs::PermissionsExt;
 
 use sha2::{Digest, Sha256};
 
-use crate::support::{temp_dir, xtop};
+use crate::support::{config_root, temp_dir, with_config_dir, xtop};
 
 #[test]
 fn binary_addon_checks_sha256_and_installs_under_the_manifest_kind() {
@@ -35,8 +35,7 @@ fn binary_addon_checks_sha256_and_installs_under_the_manifest_kind() {
         Sha256::digest(fs::read(&binary).expect("read binary"))
     );
 
-    let install = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let install = with_config_dir(xtop(), &config_home)
         .args(["addon", "install", "--binary"])
         .arg(&binary)
         .args(["--sha256", &sha, "--manifest"])
@@ -48,7 +47,7 @@ fn binary_addon_checks_sha256_and_installs_under_the_manifest_kind() {
         "stderr: {}",
         String::from_utf8_lossy(&install.stderr)
     );
-    let entrypoint = config_home.join("xtop/plugin/binary-fixture/bin/tool.sh");
+    let entrypoint = config_root(&config_home).join("plugin/binary-fixture/bin/tool.sh");
     assert!(entrypoint.is_file());
     let mode = fs::metadata(&entrypoint)
         .expect("read binary entrypoint metadata")
@@ -56,8 +55,7 @@ fn binary_addon_checks_sha256_and_installs_under_the_manifest_kind() {
         .mode();
     assert_ne!(mode & 0o111, 0, "binary entrypoint must be executable");
 
-    let bad = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let bad = with_config_dir(xtop(), &config_home)
         .args(["addon", "install", "--binary"])
         .arg(&binary)
         .args(["--sha256", &"0".repeat(64), "--manifest"])

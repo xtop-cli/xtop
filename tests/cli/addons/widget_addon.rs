@@ -1,7 +1,9 @@
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
-use crate::support::{fixture, temp_dir, wasm_provider_fixture, xtop};
+use crate::support::{
+    config_root, fixture, temp_dir, wasm_provider_fixture, with_config_dir, xtop,
+};
 
 #[test]
 fn widget_wasm_addon_installs_and_copies_the_module_without_exec_bits() {
@@ -9,8 +11,7 @@ fn widget_wasm_addon_installs_and_copies_the_module_without_exec_bits() {
     let config_home = dir.join("config");
     let source = fixture("addon-widget");
 
-    let install = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let install = with_config_dir(xtop(), &config_home)
         .args(["addon", "install", "--source"])
         .arg(&source)
         .output()
@@ -21,7 +22,7 @@ fn widget_wasm_addon_installs_and_copies_the_module_without_exec_bits() {
         String::from_utf8_lossy(&install.stderr)
     );
 
-    let addon = config_home.join("xtop/widget/widget-fixture");
+    let addon = config_root(&config_home).join("widget/widget-fixture");
     assert!(addon.join("manifest.json").is_file());
     let module = addon.join("widget.wasm");
     assert!(module.is_file());
@@ -34,8 +35,7 @@ fn widget_wasm_addon_installs_and_copies_the_module_without_exec_bits() {
         .mode();
     assert_eq!(mode & 0o111, 0, "wasm modules are data, not executables");
 
-    let list = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let list = with_config_dir(xtop(), &config_home)
         .args(["addon", "list"])
         .output()
         .expect("run addon list");
@@ -45,8 +45,7 @@ fn widget_wasm_addon_installs_and_copies_the_module_without_exec_bits() {
     assert!(list.contains("widget-fixture"));
 
     wasm_provider_fixture(&config_home);
-    let status = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let status = with_config_dir(xtop(), &config_home)
         .args(["addon", "execute", "widget-fixture", "status"])
         .output()
         .expect("run the installed widget addon");
@@ -58,8 +57,7 @@ fn widget_wasm_addon_installs_and_copies_the_module_without_exec_bits() {
     let status: serde_json::Value = serde_json::from_slice(&status.stdout).expect("status is JSON");
     assert_eq!(status["name"], "widget-fixture");
 
-    let remove = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let remove = with_config_dir(xtop(), &config_home)
         .args(["addon", "remove", "widget-fixture"])
         .output()
         .expect("run widget addon remove");

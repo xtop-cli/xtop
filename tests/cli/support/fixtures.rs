@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use super::config::config_root;
+
 #[cfg(target_os = "linux")]
 use std::fs;
 #[cfg(target_os = "linux")]
@@ -15,7 +17,7 @@ pub fn fixture(name: &str) -> PathBuf {
 /// Install a fake native wasm provider layer under the test config dir.
 #[cfg(target_os = "linux")]
 pub fn wasm_provider_fixture(config_home: &Path) -> PathBuf {
-    let layer = config_home.join("xtop/layers/wasm");
+    let layer = config_root(config_home).join("layers/wasm");
     fs::create_dir_all(&layer).expect("create provider layer dir");
     fs::write(
         layer.join("xtop-layer.json"),

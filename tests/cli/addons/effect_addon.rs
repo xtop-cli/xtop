@@ -2,7 +2,7 @@ use std::fs;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-use crate::support::{fixture, temp_dir, xtop};
+use crate::support::{config_root, fixture, temp_dir, with_config_dir, xtop};
 
 #[test]
 fn effect_addon_installs_lists_and_answers_frame() {
@@ -10,8 +10,7 @@ fn effect_addon_installs_lists_and_answers_frame() {
     let config_home = dir.join("config");
     let source = fixture("addon-effect");
 
-    let install = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let install = with_config_dir(xtop(), &config_home)
         .args(["addon", "install", "--source"])
         .arg(&source)
         .output()
@@ -22,13 +21,12 @@ fn effect_addon_installs_lists_and_answers_frame() {
         String::from_utf8_lossy(&install.stderr)
     );
 
-    let addon = config_home.join("xtop/effect/effect-fixture");
+    let addon = config_root(&config_home).join("effect/effect-fixture");
     let entrypoint = addon.join("entrypoint.sh");
     assert!(addon.join("manifest.json").is_file());
     assert!(entrypoint.is_file());
 
-    let list = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let list = with_config_dir(xtop(), &config_home)
         .args(["addon", "list"])
         .output()
         .expect("run addon list");
@@ -37,8 +35,7 @@ fn effect_addon_installs_lists_and_answers_frame() {
     assert!(list.contains("effects:"));
     assert!(list.contains("effect-fixture"));
 
-    let path = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let path = with_config_dir(xtop(), &config_home)
         .args(["addon", "path", "effect"])
         .output()
         .expect("run addon path effect");
@@ -63,8 +60,7 @@ fn effect_addon_installs_lists_and_answers_frame() {
     assert!(output.contains("\"symbol\":\"*\""));
     assert!(output.contains("\"rgb\":[255,0,0]"));
 
-    let remove = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let remove = with_config_dir(xtop(), &config_home)
         .args(["addon", "remove", "effect-fixture"])
         .output()
         .expect("run effect addon remove");

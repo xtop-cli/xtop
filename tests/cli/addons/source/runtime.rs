@@ -1,3 +1,5 @@
+use crate::support::with_config_dir;
+
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -5,8 +7,7 @@ use std::process::{Command, Stdio};
 use crate::support::xtop;
 
 pub(crate) fn assert_path_and_entrypoint(config_home: &Path, addon: &Path) {
-    let path = xtop()
-        .env("XDG_CONFIG_HOME", config_home)
+    let path = with_config_dir(xtop(), config_home)
         .args(["addon", "path", "plugin"])
         .output()
         .expect("run addon path plugin");

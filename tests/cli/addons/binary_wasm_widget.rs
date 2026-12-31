@@ -1,7 +1,7 @@
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
-use crate::support::{fixture, temp_dir, xtop};
+use crate::support::{config_root, fixture, temp_dir, with_config_dir, xtop};
 
 #[test]
 fn binary_wasm_widget_installs_without_exec_bits() {
@@ -9,8 +9,7 @@ fn binary_wasm_widget_installs_without_exec_bits() {
     let config_home = dir.join("config");
     let source = fixture("addon-widget");
 
-    let install = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let install = with_config_dir(xtop(), &config_home)
         .args(["addon", "install", "--binary"])
         .arg(source.join("widget.wasm"))
         .arg("--manifest")
@@ -23,7 +22,7 @@ fn binary_wasm_widget_installs_without_exec_bits() {
         String::from_utf8_lossy(&install.stderr)
     );
 
-    let module = config_home.join("xtop/widget/widget-fixture/widget.wasm");
+    let module = config_root(&config_home).join("widget/widget-fixture/widget.wasm");
     assert!(module.is_file());
     let mode = fs::metadata(&module)
         .expect("read module metadata")

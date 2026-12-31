@@ -1,6 +1,6 @@
 use std::fs;
 
-use crate::support::{temp_dir, xtop};
+use crate::support::{config_root, temp_dir, with_config_dir, xtop};
 
 use super::super::support::make_layer;
 
@@ -9,16 +9,14 @@ fn layer_config_get_set_reset() {
     let root = temp_dir("xtop-layer-config");
     let config = root.join("config");
     let source = make_layer(&root.join("source"), "demo");
-    let install = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let install = with_config_dir(xtop(), &config)
         .args(["layer", "install"])
         .arg(&source)
         .output()
         .unwrap();
     assert!(install.status.success());
 
-    let show = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let show = with_config_dir(xtop(), &config)
         .args(["layer", "config", "demo"])
         .output()
         .unwrap();
@@ -26,28 +24,26 @@ fn layer_config_get_set_reset() {
     let parsed: serde_json::Value = serde_json::from_slice(&show.stdout).unwrap();
     assert_eq!(parsed["interval"], 5);
 
-    let set = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let set = with_config_dir(xtop(), &config)
         .args(["layer", "config", "demo", "set", "interval", "9"])
         .output()
         .unwrap();
     assert!(set.status.success());
-    let get = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let get = with_config_dir(xtop(), &config)
         .args(["layer", "config", "demo", "get", "interval"])
         .output()
         .unwrap();
     assert_eq!(String::from_utf8_lossy(&get.stdout).trim(), "9");
-    assert!(config.join("xtop/layers/demo/config.json").is_file());
+    assert!(config_root(&config)
+        .join("layers/demo/config.json")
+        .is_file());
 
-    let reset = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let reset = with_config_dir(xtop(), &config)
         .args(["layer", "config", "demo", "reset"])
         .output()
         .unwrap();
     assert!(reset.status.success());
-    let get = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let get = with_config_dir(xtop(), &config)
         .args(["layer", "config", "demo", "get", "interval"])
         .output()
         .unwrap();

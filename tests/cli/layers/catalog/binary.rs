@@ -2,7 +2,7 @@ use std::fs;
 
 use sha2::{Digest, Sha256};
 
-use crate::support::{temp_dir, xtop};
+use crate::support::{config_root, temp_dir, with_config_dir, xtop};
 
 use super::super::support::make_layer;
 
@@ -16,8 +16,7 @@ fn binary_install_verifies_sha256() {
     let bytes = fs::read(&binary).unwrap();
     let sha = format!("{:x}", Sha256::digest(&bytes));
 
-    let bad = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let bad = with_config_dir(xtop(), &config)
         .args([
             "layer",
             "install",
@@ -34,8 +33,7 @@ fn binary_install_verifies_sha256() {
     assert!(!bad.status.success());
     assert!(String::from_utf8_lossy(&bad.stderr).contains("sha256 mismatch"));
 
-    let ok = xtop()
-        .env("XDG_CONFIG_HOME", &config)
+    let ok = with_config_dir(xtop(), &config)
         .args([
             "layer",
             "install",
@@ -54,6 +52,6 @@ fn binary_install_verifies_sha256() {
         "stderr: {}",
         String::from_utf8_lossy(&ok.stderr)
     );
-    assert!(config.join("xtop/layers/demo/run").is_file());
+    assert!(config_root(&config).join("layers/demo/run").is_file());
     let _ = fs::remove_dir_all(&root);
 }
