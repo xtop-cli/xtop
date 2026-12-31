@@ -35,7 +35,7 @@ SDKs and are not kernel dependencies.
 
 Other facts:
 
-- no `wasmi`/`wasmtime` in the kernel; metrics come from `sinf 0.1.3`;
+- no `wasmi`/`wasmtime` in the kernel; metrics come from `sinf 0.1.4`;
 - the base UI is the native Rust pack (`base` plus the historical widgets);
 - plugins, effects and extensions are runtime `process_json_v1` addons;
 - widgets are runtime `wasm_v1` addons served by the optional `wasm`

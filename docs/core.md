@@ -64,7 +64,7 @@ model in `xtop-addon-api::model`.
   usage/memory/temperature collection (opt-in, higher RSS and startup cost).
   Component temperatures refresh on a 5 s cadence while CPU details refresh
   each tick; slow disk details, batteries and fallbacks keep their own caches.
-- `SinfProvider` is the primary provider (`sinf 0.1.3`, the full provider with
+- `SinfProvider` is the primary provider (`sinf 0.1.4`, the full provider with
   the extended details). It samples CPU, memory, swap, disks and disk I/O,
   network interfaces, processes, load average and uptime with `sinf`,
   including its extended data:

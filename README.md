@@ -8,7 +8,7 @@
 ![Platform](https://img.shields.io/badge/platform-linux%20%7C%20macos%20%7C%20windows-lightgrey)
 ![ratatui](https://img.shields.io/badge/built%20with-ratatui-red)
 
-*A cross-platform TUI system monitor written in Rust. Uses ratatui for the terminal interface and sinf 0.1.3 for real-time system metrics.*
+*A cross-platform TUI system monitor written in Rust. Uses ratatui for the terminal interface and sinf 0.1.4 for real-time system metrics.*
 
 <p align="center">
   <a href="https://xtop-cli.github.io/web/img/previews/preview1.webp">

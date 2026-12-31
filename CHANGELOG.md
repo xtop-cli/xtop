@@ -2,6 +2,7 @@
 
 ## Unreleased (0.1.3)
 
+- Consumes the published crates.io `sinf` `0.1.4` release (local path dependency removed); refresh/layer performance and cross-platform provider fixes come from that release.
 - Performance/resource optimizations: default GPU enumeration now uses
   sinf's fast PCI/name-only path (`Gpus::new_with_refreshed_names`) with
   opt-in full details via `XTOP_GPU_DETAILS=1`; initial `System` refresh no
@@ -68,8 +69,7 @@
   power-scheme/frequency queries, DNS lookup). Linux/macOS cadences and
   behavior are unchanged; ticks on the test host go from ~32 ms to ~22 ms and
   steady TUI CPU mean from 2.79 % to 2.01 %.
-- sinf update integration (local path to the `update/optimizations-monitors`
-  branch while testing): xtop drops its own Windows CPU sampler and background
+- sinf update integration (`sinf 0.1.4`): xtop drops its own Windows CPU sampler and background
   GPU loader (`platform/windows/{cpu,gpus}/`), the no-op
   `platform/shared/cpu_usage.rs`, and the deferred-GPU
   `ensure_gpus_ready`/`wait_for_gpus` hooks. Per-core CPU usage comes from
