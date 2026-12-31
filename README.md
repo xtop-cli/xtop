@@ -121,7 +121,7 @@
 
 <h2 id="quick-install">Quick Install</h2>
 
-<p>Prebuilt binaries are published for Linux (x86_64 glibc/musl and aarch64 glibc), macOS (x86_64 and aarch64) and Windows (x86_64). No Rust toolchain is required. The latest published kernel is <code>xtop-cli</code> <code>0.1.2</code> (branch <code>release/v0.1.2</code>, 2026-12-11); the local source tree now carries <code>0.1.3</code> with the protocol APIs, layers, wasm provider and 100-line gate described here (not published by this workspace).</p>
+<p>Prebuilt binaries are published for Linux (x86_64 glibc/musl and aarch64 glibc), macOS (x86_64 and aarch64) and Windows (x86_64). No Rust toolchain is required. The latest published kernel is <code>xtop-cli</code> <code>0.1.3</code> (crates.io and GitHub Releases tag <code>v0.1.3</code>, 2026-12-31), with the protocol APIs, layers, wasm provider and 100-line gate described here.</p>
 
 <h3>Linux / macOS (prebuilt)</h3>
 
@@ -131,7 +131,7 @@
 
 <pre><code>irm https://raw.githubusercontent.com/xtop-cli/xtop/main/install-prebuilt.ps1 | iex</code></pre>
 
-<p>Pin a published version with <code>--version 0.1.2</code> (or <code>-Version 0.1.2</code> on Windows). The installers verify the release <code>SHA256SUMS</code> and, when cosign is available, the keyless signature. See <a href="docs/installation.md">docs/installation.md</a> for prefixes and verification flags.</p>
+<p>Pin a published version with <code>--version 0.1.3</code> (or <code>-Version 0.1.3</code> on Windows). The installers verify the release <code>SHA256SUMS</code> and, when cosign is available, the keyless signature. See <a href="docs/installation.md">docs/installation.md</a> for prefixes and verification flags.</p>
 
 <h3>From source</h3>
 

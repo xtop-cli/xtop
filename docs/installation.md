@@ -48,7 +48,7 @@ the current platform, verify the release <code>SHA256SUMS</code> and, when
 <p>Pin a version, choose a prefix or install system-wide:</p>
 
 <pre><code># Specific version
-curl -fsSL https://raw.githubusercontent.com/xtop-cli/xtop/main/install-prebuilt.sh | bash -s -- --version 0.1.2
+curl -fsSL https://raw.githubusercontent.com/xtop-cli/xtop/main/install-prebuilt.sh | bash -s -- --version 0.1.3
 
 # User prefix (default: ~/.local; binary in ~/.local/bin)
 bash install-prebuilt.sh --prefix "$HOME/.local" --yes
@@ -76,7 +76,7 @@ the line to add to the shell profile.</p>
 user <code>PATH</code> unless <code>-NoPath</code> is given.</p>
 
 <pre><code># Specific version
-.\install-prebuilt.ps1 -Version 0.1.2
+.\install-prebuilt.ps1 -Version 0.1.3
 
 # Custom binary directory
 .\install-prebuilt.ps1 -BinDir C:\tools\bin
@@ -112,13 +112,13 @@ Manual verification:</p>
 
 <pre><code>cosign verify-blob \
   --bundle SHA256SUMS.bundle \
-  --certificate-identity "https://github.com/xtop-cli/xtop/.github/workflows/release.yml@refs/tags/v0.1.2" \
+  --certificate-identity "https://github.com/xtop-cli/xtop/.github/workflows/release.yml@refs/tags/v0.1.3" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
   SHA256SUMS
 sha256sum -c SHA256SUMS
 </code></pre>
 
-<p>The examples use <code>0.1.2</code>, the latest published release. Replace
+<p>The examples use <code>0.1.3</code>, the latest published release. Replace
 the tag with the release you are verifying.</p>
 
 <hr>
@@ -144,8 +144,8 @@ plus <code>LICENSE</code>, <code>README.md</code> and
 <h3>crates.io</h3>
 
 <p>The kernel is published on crates.io as <code>xtop-cli</code>
-<code>0.1.2</code> (branch <code>release/v0.1.2</code>, 2026-12-11);
-<code>release/v0.1.1</code> is its historical base. The installed binary is
+<code>0.1.3</code> (tag <code>v0.1.3</code>, 2026-12-31);
+<code>0.1.2</code> is the historical base. The installed binary is
 <code>xtop</code>:</p>
 
 <pre><code>cargo install xtop-cli</code></pre>
@@ -157,10 +157,9 @@ process-addon host and the generic provider bridge. WASM guests need the
 optional provider layer installed with <code>xtop layer install wasm</code>;
 the kernel links no WASM engine.</p>
 
-<p>The local source tree is <code>xtop-cli 0.1.3</code> (not published by
-this workspace), which includes the protocol API crates
+<p>Release <code>0.1.3</code> includes the protocol API crates
 (<code>xtop-addon-api</code>, <code>xtop-layer-api</code> 0.0.1), layers,
-the <code>wasm</code> provider and the 100-line source gate; the published
+the <code>wasm</code> provider and the 100-line source gate; the
 <code>0.1.2</code> crate predates them.</p>
 
 <h3>Linux</h3>

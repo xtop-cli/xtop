@@ -86,9 +86,9 @@ equally.
 
 ## Publication state
 
-Published: `xtop-cli 0.1.2` (crates.io), legacy author crates `0.1.1`,
-and the protocol APIs `xtop-addon-api 0.0.1` + `xtop-layer-api 0.0.1`
-(crates.io, 2026-12-30, in that order). Local source is `xtop-cli 0.1.3`
-(consuming `xtop-addon-api`/`xtop-layer-api` `0.0.1` from crates.io) with
-layer repos `0.0.1` (source-only, no prebuilt binaries yet); `xtop-cli 0.1.3`
-and layer repos `0.0.1` are not published yet.
+Published: `xtop-cli 0.1.3` (crates.io and GitHub Releases tag `v0.1.3`,
+2026-12-31), legacy author crates `0.1.1`, and the protocol APIs
+`xtop-addon-api 0.0.1` + `xtop-layer-api 0.0.1` (crates.io, 2026-12-30, in
+that order). `xtop-cli 0.1.3` consumes `xtop-addon-api`/`xtop-layer-api`
+`0.0.1` from crates.io. Layer repos remain `0.0.1` (source-only, no prebuilt
+binaries yet) and are not published yet.

@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased (0.1.3)
+## [0.1.3] - 2026-12-31
 
+- Published to crates.io as `xtop-cli 0.1.3` and to GitHub Releases (tag
+  `v0.1.3`, six prebuilt targets with `SHA256SUMS` and cosign signature) on
+  2026-12-31.
 - Consumes the published crates.io `sinf` `0.1.4` release (local path dependency removed); refresh/layer performance and cross-platform provider fixes come from that release.
 - Performance/resource optimizations: default GPU enumeration now uses
   sinf's fast PCI/name-only path (`Gpus::new_with_refreshed_names`) with
@@ -14,7 +17,7 @@
   full provider. Measured: `status --json` ~720 -> ~320 ms and ~92 -> ~8 MB
   RSS; `hardware` ~370 -> ~44 ms; `connections` ~320 -> ~26 ms; steady tick
   ~135 -> ~82 ms CPU.
-- Updated `sinf` to `0.1.3` and populated network packet/error/drop/multicast/
+- Populated network packet/error/drop/multicast/
   collision/MTU/link-speed fields plus link operational state/carrier/duplex
   in the shared model; mapped TCP-style network accounting and routes/DNS
   details for the net layer.
@@ -48,7 +51,7 @@
   `summary|interfaces|processes|routes|dns`, actions and config),
   `dev` (developer tool filter, CPU/memory history chart, details, actions,
   quick commands `summary|processes|tools`) and the `wasm` provider.
-- Version bumped to `0.1.3` locally; not published.
+- Release version set to `0.1.3`.
 - Windows/platform discriminants in the sinf provider: process thread counts
   use `Process::thread_count()` instead of enumerating every system thread per
   PID, process `state` stays empty and a zero start time yields `run_time` 0,
@@ -93,8 +96,7 @@
   the default and needs no WASM, addon API or `xtop-*` dependency, so the
   historical layouts render without runtime widgets. WASM and plugin widgets
   remain available as optional overrides by name and keep precedence.
-- This work lands after the published `0.1.2` release; publishing it requires
-  a new release version. No release is published by this entry.
+- This work is included in the published `0.1.3` release.
 
 ## [0.1.2] - 2026-12-11
 
