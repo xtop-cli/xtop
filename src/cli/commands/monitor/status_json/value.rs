@@ -1,6 +1,6 @@
 //! Top-level `xtop status` JSON object.
 
-use crate::cli::format::finite;
+use crate::cli::format::finite_or_null;
 use serde_json::{json, Value};
 use xtop_addon_api::model::{SystemInfo, SystemSnapshot};
 
@@ -28,9 +28,9 @@ pub(crate) fn status_value(snapshot: &SystemSnapshot, info: &SystemInfo) -> Valu
         "memory": memory_value(snapshot),
         "swap": swap_value(snapshot),
         "load": {
-            "one": finite(snapshot.load_avg.one),
-            "five": finite(snapshot.load_avg.five),
-            "fifteen": finite(snapshot.load_avg.fifteen),
+            "one": finite_or_null(snapshot.load_avg.one),
+            "five": finite_or_null(snapshot.load_avg.five),
+            "fifteen": finite_or_null(snapshot.load_avg.fifteen),
         },
         "uptime_seconds": snapshot.uptime,
         "disks": disks_value(snapshot),

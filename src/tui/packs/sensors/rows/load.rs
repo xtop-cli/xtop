@@ -27,6 +27,19 @@ pub(super) fn load_line(
             .add_modifier(Modifier::BOLD),
     );
     let mut x = inner.x + 5;
+    if ![one, five, fifteen].iter().all(|val| val.is_finite()) {
+        if inner.x + inner.width > x {
+            painter.text(
+                x,
+                y,
+                "n/a",
+                Style::default()
+                    .fg(to_color(state.theme_palette()[ROLE_FG]))
+                    .add_modifier(Modifier::BOLD),
+            );
+        }
+        return y + 1;
+    }
     for (i, val) in [one, five, fifteen].iter().enumerate() {
         if i > 0 {
             painter.put(x, y, ' ', Style::default());

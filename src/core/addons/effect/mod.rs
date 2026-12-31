@@ -45,6 +45,7 @@ impl AddonEffect {
 
     /// Test and host constructor for one process effect entrypoint.
     #[cfg(test)]
+    #[allow(dead_code)]
     pub(crate) fn new(id: String, entrypoint: std::path::PathBuf) -> Self {
         Self {
             id,

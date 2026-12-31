@@ -1,5 +1,6 @@
 //! Per-tick refresh orchestration.
 
+use super::super::platform;
 use super::{SinfProvider, COMPONENTS_INTERVAL, CPU_DETAILS_INTERVAL, TASKS_INTERVAL};
 use sinf::system::{
     CpuRefreshKind, MemoryRefreshKind, Pid, ProcessRefreshKind, ProcessesToUpdate, RefreshKind,
@@ -24,17 +25,15 @@ impl SinfProvider {
             refresh_top_tasks(&mut self.sys, self.max_processes);
             self.last_tasks = Some(now);
         }
-        if self
-            .last_components
-            .is_none_or(|last| now.duration_since(last) >= COMPONENTS_INTERVAL)
-        {
+        if self.last_components.is_none_or(|last| {
+            now.duration_since(last) >= platform::components_interval(COMPONENTS_INTERVAL)
+        }) {
             self.components.refresh(true);
             self.last_components = Some(now);
         }
-        if self
-            .last_cpu_details
-            .is_none_or(|last| now.duration_since(last) >= CPU_DETAILS_INTERVAL)
-        {
+        if self.last_cpu_details.is_none_or(|last| {
+            now.duration_since(last) >= platform::cpu_details_interval(CPU_DETAILS_INTERVAL)
+        }) {
             self.cpu_details = self.sys.cpu_details();
             self.last_cpu_details = Some(now);
         }
@@ -64,6 +63,9 @@ pub(super) fn refresh_kind(with_tasks: bool) -> RefreshKind {
 }
 
 pub(super) fn refresh_top_tasks(sys: &mut System, max: usize) {
+    if !platform::tasks_refresh_needed() {
+        return;
+    }
     let pids = top_process_pids(sys, max);
     sys.refresh_processes_specifics(
         ProcessesToUpdate::Some(&pids),

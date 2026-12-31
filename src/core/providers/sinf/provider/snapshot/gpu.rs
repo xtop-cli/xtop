@@ -3,6 +3,7 @@
 use sinf::gpu::Gpus;
 use xtop_addon_api::model::GpuInfo;
 
+use super::super::super::platform;
 use super::super::SinfProvider;
 
 pub(crate) fn map_gpus(gpus: &Gpus, fallback: &[GpuInfo]) -> Vec<GpuInfo> {
@@ -19,8 +20,8 @@ pub(crate) fn map_gpus(gpus: &Gpus, fallback: &[GpuInfo]) -> Vec<GpuInfo> {
             };
             GpuInfo {
                 name,
-                usage: gpu.usage().unwrap_or(0.0) as f64,
-                temperature: 0.0,
+                usage: platform::gpu_usage(gpu.usage()),
+                temperature: platform::gpu_temperature(),
                 memory_total: gpu.total_memory().unwrap_or(0),
                 memory_used: gpu.used_memory().unwrap_or(0),
             }

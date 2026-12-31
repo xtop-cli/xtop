@@ -64,6 +64,7 @@
   <li>Live search filtering by process name.</li>
   <li>Command bar (<code>/</code> or <code>ctrl+p</code>) with Themes, Layouts, Plugins and Processes pages; plugins can be enabled/disabled and the choice is persisted.</li>
   <li>Displays process name, CPU usage, and memory usage.</li>
+  <li>Unavailable process fields render as <code>?</code> in the TUI (user, command line and executable path when the OS does not expose them, e.g. protected Windows processes or other users' processes without privileges); the headless table shows <code>-</code> for a missing user, and the Windows process state stays empty because sinf does not expose it.</li>
 </ul>
 
 <h3 id="gpu">GPU</h3>

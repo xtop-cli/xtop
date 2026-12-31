@@ -33,10 +33,12 @@ pub(super) fn print_cpu_model(info: &SystemInfo) {
 }
 
 pub(super) fn print_load(snapshot: &SystemSnapshot) {
-    println!(
-        "load: {:.2} {:.2} {:.2}",
-        snapshot.load_avg.one, snapshot.load_avg.five, snapshot.load_avg.fifteen
-    );
+    let load = &snapshot.load_avg;
+    if load.one.is_finite() && load.five.is_finite() && load.fifteen.is_finite() {
+        println!("load: {:.2} {:.2} {:.2}", load.one, load.five, load.fifteen);
+    } else {
+        println!("load: n/a");
+    }
 }
 
 pub(super) fn print_uptime(snapshot: &SystemSnapshot) {

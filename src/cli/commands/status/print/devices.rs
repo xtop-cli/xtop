@@ -14,11 +14,21 @@ pub(super) fn print_batteries(snapshot: &SystemSnapshot) {
 
 pub(super) fn print_gpus(snapshot: &SystemSnapshot) {
     for gpu in &snapshot.gpus {
+        let usage = if gpu.usage.is_finite() {
+            format!("{:.1}%", gpu.usage)
+        } else {
+            "n/a".to_string()
+        };
+        let temp = if gpu.temperature.is_finite() {
+            format!("{:.1} C", gpu.temperature)
+        } else {
+            "n/a".to_string()
+        };
         println!(
-            "gpu: {} {:.1}% {:.1} C {} / {}",
+            "gpu: {} {} {} {} / {}",
             gpu.name,
-            gpu.usage,
-            gpu.temperature,
+            usage,
+            temp,
             format_bytes(gpu.memory_used),
             format_bytes(gpu.memory_total)
         );

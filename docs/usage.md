@@ -105,7 +105,7 @@
     <p><strong>Disk I/O</strong> -- Read and write speeds per disk device in bytes per second.</p>
   </li>
   <li>
-    <p><strong>Processes</strong> -- Scrolling list of processes sorted by CPU usage (top 200 by default; override with <code>XTOP_MAX_PROCESSES</code>), with live search filtering by process name.</p>
+    <p><strong>Processes</strong> -- Scrolling list of processes sorted by CPU usage (top 200 by default; override with <code>XTOP_MAX_PROCESSES</code>), with live search filtering by process name. User, command line or path values the OS does not expose (for example protected Windows processes, or other users' processes without privileges) render as <code>?</code>; Windows process state stays empty.</p>
   </li>
   <li>
     <p><strong>GPU</strong> -- GPU usage gauges (available on supported hardware).</p>

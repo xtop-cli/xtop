@@ -1,6 +1,6 @@
 //! Cached static fields of one process row.
 
-use crate::core::providers::sinf::platform::read_process_user_id;
+use crate::core::providers::sinf::platform::{self, read_process_user_id};
 use sinf::system::Process;
 use xtop_addon_api::model::ProcessInfo;
 
@@ -56,17 +56,21 @@ impl Entry {
             cpu_usage: process.cpu_usage() as f64,
             memory: process.memory(),
             user_id: self.user_id.clone(),
-            state: format!("{:?}", process.status()),
+            state: if platform::process_state_supported() {
+                format!("{:?}", process.status())
+            } else {
+                String::new()
+            },
             cmd: self.cmd.clone(),
             exe_path: self.exe_path.clone(),
             parent_pid: process.parent().map(|parent| parent.as_u32()),
             cmd_full: self.cmd_full.clone(),
             start_time: self.start_time,
-            run_time: now.saturating_sub(self.start_time),
+            run_time: platform::run_time(now, self.start_time),
             effective_user_id: self.effective_user_id.clone(),
             group_id: self.group_id.clone(),
             cwd: self.cwd.clone(),
-            thread_count: process.tasks().map(|tasks| tasks.len() as u64).unwrap_or(0),
+            thread_count: platform::thread_count(process),
             open_files: process.open_files().unwrap_or(0) as u64,
             open_files_limit: self.open_files_limit,
             disk_total_read_bytes: process.disk_usage().total_read_bytes,

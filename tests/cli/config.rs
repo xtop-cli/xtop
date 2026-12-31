@@ -2,14 +2,13 @@
 
 use std::fs;
 
-use crate::support::{temp_dir, xtop};
+use crate::support::{temp_dir, with_config_dir, xtop};
 
 #[test]
 fn config_get_set_list_and_reset_work() {
     let dir = temp_dir("xtop-config");
     let run = |args: &[&str]| {
-        xtop()
-            .env("XDG_CONFIG_HOME", &dir)
+        with_config_dir(xtop(), &dir)
             .args(args)
             .output()
             .expect("run config command")
@@ -36,8 +35,7 @@ fn config_get_set_list_and_reset_work() {
 #[test]
 fn info_and_doctor_report_the_local_installation() {
     let dir = temp_dir("xtop-info");
-    let info = xtop()
-        .env("XDG_CONFIG_HOME", &dir)
+    let info = with_config_dir(xtop(), &dir)
         .args(["info", "--json"])
         .output()
         .expect("run info");
@@ -47,8 +45,7 @@ fn info_and_doctor_report_the_local_installation() {
     assert!(value["paths"].is_object());
     assert!(value["features"].is_array());
 
-    let doctor = xtop()
-        .env("XDG_CONFIG_HOME", &dir)
+    let doctor = with_config_dir(xtop(), &dir)
         .args(["doctor", "--json"])
         .output()
         .expect("run doctor");

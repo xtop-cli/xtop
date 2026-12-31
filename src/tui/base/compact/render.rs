@@ -46,10 +46,14 @@ fn header_compact(
     } else {
         sys.os_version
     };
+    let load = if snap.load_avg.one.is_finite() {
+        format!("{:.2}", snap.load_avg.one)
+    } else {
+        "n/a".to_string()
+    };
     let text = format!(
-        "{host} │ {os} │ up {} │ load {:.2}",
-        format_uptime(snap.uptime),
-        snap.load_avg.one
+        "{host} │ {os} │ up {} │ load {load}",
+        format_uptime(snap.uptime)
     );
     Line::from(Span::styled(
         text,

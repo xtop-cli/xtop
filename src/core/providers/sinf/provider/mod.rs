@@ -56,6 +56,7 @@ pub struct SinfProvider {
     max_processes: usize,
     process_cache: RefCell<process_cache::ProcessCache>,
     detail_cache: RefCell<details::DetailCache>,
+    network_meta: details::NetworkMetaCache,
 }
 
 impl Default for SinfProvider {

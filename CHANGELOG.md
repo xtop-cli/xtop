@@ -48,6 +48,26 @@
   `dev` (developer tool filter, CPU/memory history chart, details, actions,
   quick commands `summary|processes|tools`) and the `wasm` provider.
 - Version bumped to `0.1.3` locally; not published.
+- Windows platform discriminants in the sinf provider: open-file lists are
+  skipped on Windows (sinf walks the whole system handle table per process),
+  process thread counts use `Process::thread_count()` instead of enumerating
+  every system thread per PID, quick `status cpu` always waits the sampling
+  warm-up after Windows' slow PDH initialization, process `state` stays
+  empty and a zero start time yields `run_time` 0, unavailable load average
+  and GPU usage/temperature values are NaN and render as `n/a`/`null`
+  instead of fake zeros, and Windows refreshes sinf GPUs every tick by
+  default (no name-only fast path there). Linux/macOS behavior is unchanged;
+  the discriminants live in `core/providers/sinf/platform/capabilities/`.
+- Windows TUI/provider cadence discriminants: the unix-only top-task refresh
+  is skipped, snapshot routes/DNS use a 15 s TTL cache (`NetworkMetaCache`),
+  and CPU details/components refresh every 5 s/30 s instead of 2 s/5 s
+  because those sinf calls cost milliseconds each on Windows (WMI thermal
+  zone, power-scheme/frequency queries, DNS lookup). Linux/macOS cadences
+  and behavior are unchanged; ticks on the test host go from ~32 ms to
+  ~22 ms and steady TUI CPU mean from 2.79 % to 2.01 %.
+- Windows CLI test isolation also sets `APPDATA`, and cfg-gated test imports
+  plus test-only helper attributes keep `cargo clippy -D warnings` clean on
+  Windows.
 
 - Added a native Rust widget pack under `src/tui/packs/` that compiles in the
   historical `header`, `cpu`, `memory`, `storage`, `network`, `processes`,

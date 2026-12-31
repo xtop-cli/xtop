@@ -8,6 +8,7 @@ mod memory;
 pub(crate) mod networks;
 mod processes;
 
+use super::super::platform;
 use super::details;
 use super::SinfProvider;
 use sinf::system::System;
@@ -28,8 +29,9 @@ impl SinfProvider {
                 }
             }
         }
-        let load = System::load_average().unwrap_or_default();
+        let load = platform::load_average();
         let uptime = System::uptime().unwrap_or_default();
+        let (routes, dns_servers) = self.network_meta.collect(&self.networks);
         SystemSnapshot {
             cpu_temp: max_temp as f64,
             cpus,
@@ -38,11 +40,7 @@ impl SinfProvider {
             disks,
             networks,
             processes,
-            load_avg: LoadAvg {
-                one: load.one,
-                five: load.five,
-                fifteen: load.fifteen,
-            },
+            load_avg: load,
             uptime,
             disk_io: self.disk_io_inner(),
             batteries: self.batteries.clone(),
@@ -53,8 +51,8 @@ impl SinfProvider {
                 disks: self.disk_details.clone(),
                 networks: details::collect_network_details(&self.networks),
                 processes: process_details,
-                routes: details::collect_routes(&self.networks),
-                dns_servers: details::collect_dns_servers(&self.networks),
+                routes,
+                dns_servers,
             },
         }
     }

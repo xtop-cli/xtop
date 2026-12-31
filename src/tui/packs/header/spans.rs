@@ -23,6 +23,10 @@ pub(super) fn load_span(
 ) -> Vec<Span<'static>> {
     let cores = cores.max(1) as f64;
     let mut v = vec![Span::styled("Load: ", Style::default().fg(dim))];
+    if ![one, five, fifteen].iter().all(|val| val.is_finite()) {
+        v.push(Span::styled("n/a", Style::default().fg(dim)));
+        return v;
+    }
     for (i, val) in [one, five, fifteen].iter().enumerate() {
         if i > 0 {
             v.push(Span::raw(" "));

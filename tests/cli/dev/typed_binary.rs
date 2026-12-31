@@ -1,7 +1,10 @@
+#[cfg(unix)]
 use std::fs;
 
+#[cfg(unix)]
 use sha2::{Digest, Sha256};
 
+#[cfg(unix)]
 use crate::support::{temp_dir, xtop};
 
 #[cfg(unix)]

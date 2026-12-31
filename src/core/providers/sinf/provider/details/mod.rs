@@ -17,4 +17,5 @@ pub(crate) use detail_cache::DetailCache;
 pub(crate) use disk_usage::collect_disk_details;
 pub(super) use disk_usage::refresh_disk_usage;
 pub(crate) use memory::map_memory;
+pub(crate) use networks::NetworkMetaCache;
 pub(crate) use networks::{collect_dns_servers, collect_network_details, collect_routes};

@@ -1,6 +1,6 @@
 use std::fs;
 
-use crate::support::{fixture, temp_dir, xtop};
+use crate::support::{fixture, temp_dir, with_config_dir, xtop};
 
 #[test]
 fn plugin_install_list_and_remove_are_kind_scoped() {
@@ -9,8 +9,7 @@ fn plugin_install_list_and_remove_are_kind_scoped() {
     let source = fixture("addon");
 
     // A positional path is the shortcut for --source.
-    let install = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let install = with_config_dir(xtop(), &config_home)
         .args(["plugin", "install"])
         .arg(&source)
         .output()
@@ -24,8 +23,7 @@ fn plugin_install_list_and_remove_are_kind_scoped() {
     let addon = config_home.join("xtop/plugin/fixture");
     assert!(addon.join("manifest.json").is_file());
 
-    let list = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let list = with_config_dir(xtop(), &config_home)
         .args(["plugin", "list"])
         .output()
         .expect("run plugin list");
@@ -35,8 +33,7 @@ fn plugin_install_list_and_remove_are_kind_scoped() {
     assert!(list.contains("fixture"));
     assert!(list.contains("actions: ping"));
 
-    let effects = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let effects = with_config_dir(xtop(), &config_home)
         .args(["effect", "list"])
         .output()
         .expect("run effect list");
@@ -46,8 +43,7 @@ fn plugin_install_list_and_remove_are_kind_scoped() {
     assert!(!effects.contains("fixture"));
 
     // Removing another kind must fail and leave the plugin installed.
-    let wrong = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let wrong = with_config_dir(xtop(), &config_home)
         .args(["widget", "remove", "fixture"])
         .output()
         .expect("run widget remove");
@@ -55,8 +51,7 @@ fn plugin_install_list_and_remove_are_kind_scoped() {
     assert!(String::from_utf8_lossy(&wrong.stderr).contains("no widget addon named 'fixture'"));
     assert!(addon.exists());
 
-    let remove = xtop()
-        .env("XDG_CONFIG_HOME", &config_home)
+    let remove = with_config_dir(xtop(), &config_home)
         .args(["plugin", "remove", "fixture"])
         .output()
         .expect("run plugin remove");

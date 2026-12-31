@@ -1,6 +1,6 @@
 //! Battery and GPU JSON sections.
 
-use crate::cli::format::finite;
+use crate::cli::format::{finite, finite_or_null};
 use serde_json::{json, Value};
 use xtop_addon_api::model::SystemSnapshot;
 
@@ -29,8 +29,8 @@ pub(super) fn gpus_value(snapshot: &SystemSnapshot) -> Vec<Value> {
         .map(|gpu| {
             json!({
                 "name": gpu.name,
-                "usage_percent": finite(gpu.usage),
-                "temperature_c": finite(gpu.temperature as f64),
+                "usage_percent": finite_or_null(gpu.usage),
+                "temperature_c": finite_or_null(gpu.temperature as f64),
                 "memory_total_bytes": gpu.memory_total,
                 "memory_used_bytes": gpu.memory_used,
             })

@@ -1,5 +1,7 @@
+#[cfg(target_os = "linux")]
 use std::fs;
 
+#[cfg(target_os = "linux")]
 use crate::support::{catalog_fixture, temp_dir, xtop};
 
 #[cfg(target_os = "linux")]

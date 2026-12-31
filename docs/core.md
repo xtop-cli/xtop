@@ -102,16 +102,33 @@ model in `xtop-addon-api::model`.
   only runs when sinf supplied no options while the GPU fallback only runs
   when sinf lists no GPUs. sinf supplies the CPU details, interface IPs,
   thread counts, mount options on Linux and Windows and user names.
+  `platform/capabilities/` holds the platform discriminants: on Windows the
+  provider skips open-file lists (sinf walks the whole system handle table
+  per process), reads thread counts from `Process::thread_count()`, waits
+  the full CPU warm-up after the slow PDH initialization, leaves process
+  state empty and a zero start time at age 0, marks unavailable load/GPU
+  values as NaN and refreshes GPUs every tick by default. Windows also uses
+  relaxed cadences for expensive sinf calls: CPU details every 5 s (WMI
+  thermal zone, power-scheme/frequency queries), components every 30 s and
+  a 15 s TTL for snapshot routes/DNS (`details::NetworkMetaCache`), while
+  the unix-only top-task refresh is skipped; every other platform keeps the
+  historical behavior and cadences.
 - `CompositeProvider` merges the primary provider with plugin data
   providers. `snapshot()` starts from the primary and overlays empty
   `disk_io`, `batteries`, `gpus` and `sys_info` from extras; otherwise the
   primary wins and extras only fill the gaps.
 - The process snapshot is sorted by CPU usage and capped by
   `XTOP_MAX_PROCESSES` (default 200). Expensive per-process network
-  accounting and open-file resolution are bounded to the top processes.
+  accounting and open-file resolution are bounded to the top processes; on
+  Windows the open-file list is skipped and thread counts come from the
+  process entry instead of a per-PID thread scan.
 
 Missing hardware is reported as an empty value or `None`. The core does not
-fabricate readings.
+fabricate readings. Values sinf marks as unavailable on Windows (load
+average, GPU utilization/temperature, process state, unknown start times)
+render as `n/a`/`null` or stay empty instead of fake zeros. Process fields
+the OS refuses to expose (user, command line, executable path) stay `None`:
+the TUI renders them as `?` and the headless process table as `-`.
 
 ## Snapshot model
 
@@ -364,11 +381,12 @@ frame sees the same snapshot.
 | CPU usage and frequency | yes | yes | yes | empty |
 | Per-core temperature | coretemp when the mapping is unambiguous | aggregate only | aggregate via thermal zones | none |
 | Memory and swap | yes | yes | yes | empty |
+| Load average | yes | yes | n/a (sinf `Unsupported`) | empty |
 | Disks and mount options | yes | yes | yes | partial |
 | Network interfaces and IPs | yes | yes | yes | partial |
-| Process fields | yes | yes | yes | partial |
+| Process fields | yes | yes | yes, without state or open-file lists | partial |
 | Batteries | sysfs | pmset | GetSystemPowerStatus | empty |
-| GPU | nvidia-smi plus Linux sysfs | nvidia-smi | nvidia-smi | empty |
+| GPU | nvidia-smi plus Linux sysfs | nvidia-smi | nvidia-smi; sinf DXGI usage/memory, no temperature | empty |
 | Package power | Intel RAPL | none | none | none |
 
 ## Feature flags

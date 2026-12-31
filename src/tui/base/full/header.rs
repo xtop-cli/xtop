@@ -36,13 +36,20 @@ pub(super) fn header_lines(
         sep(colors),
         Span::styled(kernel, Style::default().fg(colors.dim)),
     ];
-    let load = format!(
-        "up {} │ load {:.2} {:.2} {:.2}",
-        format_uptime(snap.uptime),
-        snap.load_avg.one,
-        snap.load_avg.five,
-        snap.load_avg.fifteen
-    );
+    let load = if snap.load_avg.one.is_finite()
+        && snap.load_avg.five.is_finite()
+        && snap.load_avg.fifteen.is_finite()
+    {
+        format!(
+            "up {} │ load {:.2} {:.2} {:.2}",
+            format_uptime(snap.uptime),
+            snap.load_avg.one,
+            snap.load_avg.five,
+            snap.load_avg.fifteen
+        )
+    } else {
+        format!("up {} │ load n/a", format_uptime(snap.uptime))
+    };
     vec![
         Line::from(first),
         Line::from(Span::styled(load, Style::default().fg(colors.dim))),

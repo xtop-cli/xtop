@@ -1,3 +1,4 @@
+use crate::core::providers::sinf::platform;
 use sinf::system::Process;
 use xtop_addon_api::model::ProcessDetails;
 
@@ -27,7 +28,7 @@ pub(super) fn collect_one(
     } else {
         None
     };
-    let open_files = if with_open_files {
+    let open_files = if with_open_files && platform::open_files_supported() {
         process
             .open_files_list()
             .unwrap_or_default()

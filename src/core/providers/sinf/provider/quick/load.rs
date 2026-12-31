@@ -1,16 +1,14 @@
 use sinf::system::System;
-use xtop_addon_api::model::{LoadAvg, SystemInfo, SystemSnapshot};
+use xtop_addon_api::model::{SystemInfo, SystemSnapshot};
+
+use super::super::super::platform;
 
 /// Load averages and uptime only.
 pub(crate) fn load_uptime() -> Result<(SystemSnapshot, SystemInfo), String> {
-    let load = System::load_average().unwrap_or_default();
+    let load = platform::load_average();
     let uptime = System::uptime().unwrap_or_default();
     let snapshot = SystemSnapshot {
-        load_avg: LoadAvg {
-            one: load.one,
-            five: load.five,
-            fifteen: load.fifteen,
-        },
+        load_avg: load,
         uptime,
         ..Default::default()
     };

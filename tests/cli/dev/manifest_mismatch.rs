@@ -1,5 +1,7 @@
+#[cfg(unix)]
 use std::fs;
 
+#[cfg(unix)]
 use crate::support::{fixture, temp_dir, xtop};
 
 #[cfg(unix)]

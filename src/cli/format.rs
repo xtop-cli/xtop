@@ -52,3 +52,8 @@ pub(crate) fn finite(value: f64) -> f64 {
         0.0
     }
 }
+
+/// JSON number for finite floats, `null` for unavailable (non-finite) values.
+pub(crate) fn finite_or_null(value: f64) -> Value {
+    serde_json::Number::from_f64(value).map_or(Value::Null, Value::Number)
+}

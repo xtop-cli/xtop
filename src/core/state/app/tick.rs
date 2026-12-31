@@ -34,7 +34,10 @@ impl AppState {
         let total_disk_read: f64 = snap.disk_io.iter().map(|d| d.read_speed).sum();
         let total_disk_write: f64 = snap.disk_io.iter().map(|d| d.write_speed).sum();
         self.history.push_disk(x, total_disk_read, total_disk_write);
-        self.history.push_load(x, snap.load_avg.one);
+        // Unavailable load average (Windows) stays out of the chart history.
+        if snap.load_avg.one.is_finite() {
+            self.history.push_load(x, snap.load_avg.one);
+        }
 
         // Per-process CPU samples (UX9.1): one per visible (sorted + capped)
         // process per tick. Bounded in the history struct itself, so memory

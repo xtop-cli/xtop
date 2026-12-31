@@ -35,6 +35,7 @@ impl EffectHost {
     }
 
     #[cfg(test)]
+    #[allow(dead_code)]
     pub(super) fn process(entrypoint: std::path::PathBuf) -> Self {
         let mut host = ProcessHost::new(entrypoint);
         let _ = host.start();

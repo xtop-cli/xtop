@@ -3,6 +3,7 @@ use std::time::{Duration, Instant};
 use sinf::system::{CpuRefreshKind, RefreshKind, System};
 use xtop_addon_api::model::{SystemInfo, SystemSnapshot};
 
+use super::super::super::platform;
 use super::super::snapshot::cpus::map_cpus;
 use super::super::system_info::initial_system_info;
 
@@ -13,7 +14,7 @@ pub(crate) fn cpu() -> Result<(SystemSnapshot, SystemInfo), String> {
     let mut sys =
         System::new_with_specifics(RefreshKind::nothing().with_cpu(CpuRefreshKind::everything()))
             .map_err(|error| error.to_string())?;
-    let settle = Duration::from_millis(WARMUP_MS).saturating_sub(started.elapsed());
+    let settle = platform::cpu_warmup_settle(started.elapsed(), Duration::from_millis(WARMUP_MS));
     if !settle.is_zero() {
         std::thread::sleep(settle);
     }
