@@ -1,13 +1,16 @@
 # Xtop design language
 
 Scope note for readers: this document states the visual design rules xtop
-renders by (the 0.1.1 kernel + the widget packs in their UX working state,
-2026-09-04): theme roles, glyph sets, per-widget display options,
-minimum-width fallbacks and chart color rules. Widget-side claims are
-cross-checked against the widgets repo working tree of the same date; the
-widgets agent's final report (`tmp/ux2-4-widgets-report.md`, if present) is
-authoritative for per-widget details and takes precedence over the summary
-claims here.
+renders by in their 2026-09-04 UX working state: theme roles, glyph sets,
+per-widget display options, minimum-width fallbacks and chart color rules.
+It is a **historical design snapshot** for the compile-time widget-pack
+working tree; the standard kernel now compiles in its native pack (`base`
+plus the nine historical widget renderers) and loads runtime `wasm_v1`
+widget addons that override pack renderers by name. Widget-side
+claims are cross-checked against the widgets repo working tree of the same
+date; the widgets agent's final report (`tmp/ux2-4-widgets-report.md`, if
+present) is authoritative for per-widget details and takes precedence over
+the summary claims here.
 
 The language is informed by btop-class resource monitors; the reference
 notes collected during the UX0 research live under `tmp/` in the workspace
@@ -23,9 +26,9 @@ root.
 | Row selection survives re-sorts: the selected process row is PID-anchored and highlighted (accent background/inverted row); zebra rows and column separators use the dim role | Processes widget (`widgets/`) + kernel selection state |
 | Chart markers and borders honor the glyph set chosen per widget (charset: braille/dot/block/half_block/bar; borders: native/rounded/double/plain/ascii), with global defaults and per-widget overrides in `config.json` under `style`; per-layout-node `options` can refine them per instance | `ChartCharset`/`border_for` in the widget-api contract; widget packs; kernel passes `style.widgets.<name>` through |
 | Data series get role-paired colors: per-core rows use a gradient fill, the alert/warn/good roles drive status coloring, and multi-series lines (RX/TX, read/write) use the documented slot pair (RX = slot 4, TX = slot 5) | Widget packs; role legend in `docs/colors.md` |
-| Small terminals degrade cleanly instead of wrapping: layout modes fall back by size (below 60×14 → minimal gauges + process list; Dashboard compacts below 100×28 and becomes vertical below 80 columns), with a hard floor of 40×8 | `xtop-layout` `mode.rs` (`detect_effective_layout`), kernel `tui/screen.rs` |
+| Small terminals degrade cleanly instead of wrapping: layout modes fall back by size (below 60×14 → the native `base` compact view; addon Dashboard compacts below 100×28 and becomes vertical below 80 columns), with a hard floor of 40×8 | `core/layout` `mode.rs` (`detect_effective_layout`), kernel `tui/screen.rs` and `tui/base.rs` |
 | Display options never fabricate data: every option refines how existing metrics are drawn (bases, columns, cores, interfaces, disks, units); underlying metrics are always real | Widget packs + data providers |
-| Layout presets are named extras, not modes: Dashboard is embedded, the other mode layouts and the `Detail Dashboard`, `Detail Network` and `Detail Processes` presets are catalog assets; cycling follows the installed file order, then user/community layouts (DR-UX6) | Layouts repo `src/loader.rs`; kernel layout cycling + `xtop layout download` |
+| Layout presets are named extras, not modes: only the native `Base` layout is embedded; the mode layouts (including Dashboard) and the `Detail Dashboard`, `Detail Network` and `Detail Processes` presets are catalog assets; cycling follows the installed file order, then user/community layouts (DR-UX6) | Kernel `bootstrap.rs` + layout cycling; `xtop layout download` |
 
 ## Recognized per-widget option keys
 
@@ -80,13 +83,14 @@ states the data or architecture reason, so nothing here is stubbed:
 
 ## Where xtop goes further
 
-- Widget packs are swappable per widget name and per layout instance
-  (`style.widgets.<name>.pack`), so a single binary ships multiple visual
-  languages for the same metric.
+- The compiled-in native pack gives every historical widget name a default
+  renderer, while runtime widget addons can override any name
+  (`style.widgets.<name>.pack` selects a compiled pack label when one
+  exists), so a single binary ships a complete default visual language.
 - Display discrimination is data-driven from the layout file (`options` on
   widget nodes), not from global config only — two instances of the same
   widget in one screen can render differently.
-- The kernel is provider-driven; data comes from the sysinfo provider and
+- The kernel is provider-driven; data comes from the sinf provider and
   plugins, so detail views were only built where the data truly exists.
 
 ## Related documents

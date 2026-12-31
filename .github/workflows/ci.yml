@@ -11,8 +11,12 @@ permissions:
 
 jobs:
   test:
-    name: fmt, clippy, test, no-default and audit
-    runs-on: ubuntu-latest
+    name: fmt, clippy, test, no-default and audit (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,4 +29,5 @@ jobs:
           components: rustfmt, clippy
 
       - name: Run local CI
+        shell: bash
         run: ./scripts/ci.sh

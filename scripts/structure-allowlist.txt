@@ -1,0 +1,3 @@
+# 100-line gate allowlist (migration debt; may only shrink).
+# Format: <relative path>  # <reason>
+# Entries are removed as each file is split; do not add new entries.

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "effect-fixture",
+  "name": "Effect Fixture",
+  "version": "0.1.0",
+  "kind": "effect",
+  "protocol": "process_json_v1",
+  "entrypoint": "entrypoint.sh",
+  "description": "Local effect test addon"
+}

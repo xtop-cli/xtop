@@ -1,5 +1,306 @@
 # Changelog
 
+## Unreleased (0.1.3)
+
+- Consumes the published crates.io `sinf` `0.1.4` release (local path dependency removed); refresh/layer performance and cross-platform provider fixes come from that release.
+- Performance/resource optimizations: default GPU enumeration now uses
+  sinf's fast PCI/name-only path (`Gpus::new_with_refreshed_names`) with
+  opt-in full details via `XTOP_GPU_DETAILS=1`; initial `System` refresh no
+  longer loads tasks for every process (top processes only); component
+  temperature refresh is cached on a 5 s cadence; `processes` snapshot maps
+  only the kept top-N rows; one-shot sampling uses a single refresh after an
+  adaptive warm-up instead of a fixed 200 ms delay plus two refreshes;
+  `hardware` and `connections` call sinf directly instead of building the
+  full provider. Measured: `status --json` ~720 -> ~320 ms and ~92 -> ~8 MB
+  RSS; `hardware` ~370 -> ~44 ms; `connections` ~320 -> ~26 ms; steady tick
+  ~135 -> ~82 ms CPU.
+- Updated `sinf` to `0.1.3` and populated network packet/error/drop/multicast/
+  collision/MTU/link-speed fields plus link operational state/carrier/duplex
+  in the shared model; mapped TCP-style network accounting and routes/DNS
+  details for the net layer.
+- Enforced the 100-line source rule for every hand-written source, test and
+  script/installer file via `scripts/structure.sh` and an empty, shrink-only
+  allowlist; split all historical debt recursively (including installer
+  scripts, which now bootstrap helper modules) and updated audit/docs.
+- Added protocol-only `xtop-addon-api` and `xtop-layer-api` (`0.0.1`) in the
+  `api` workspace; the kernel links both as the single source of the shared
+  model, addon/widget wire formats, layer protocol and provider bridge.
+  Removed kernel copies (`core/plugin_contract`, `core/render`,
+  `core/addons/contract`); internal interfaces live in `core/plugins/runtime`
+  and `core/pack`. The four `0.1.1` author crates remain legacy SDKs.
+- Added the layer subsystem: manifests, discovery, per-layer config schema,
+  persistent native JSON-line host with timeouts/caps and last-good-frame
+  behavior, install from catalog/local path/git/prebuilt (`--repo`,
+  `--binary`, `--manifest`, `--sha256`, `--force`), `xtop layer
+  install|list|use|remove|info|run|config`, direct `xtop <layer> ...`
+  commands, English `--help` at every level, built-in `system` layer, TUI
+  layer view with declarative scene renderer (`Split`, `Panel`, `Text`,
+  `Gauge`, `Bar`, `Sparkline`, `Chart`, `Table`, `ProcessTable`, `Widget`)
+  and controlled versioned `Draw` escape, actions/state/theme support.
+- Added generic runtime-provider bridge in the kernel and the `wasm` provider
+  layer (`xtop-layers/wasm`, wasmi) absorbing `xtop-wasm-host`; routed
+  `wasm_v1` widgets/plugins/effects/extensions and `runtime: wasm` layers
+  through the provider with a clear `xtop layer install wasm` hint when
+  missing; kernel stays free of WASM engines.
+- Added `xtop-layers/` workspace with `catalog`, `net`, `dev` and `wasm`
+  repos: `net` (interfaces, rates, packet rates, errors, routes, DNS, network
+  processes, responsive compact layout, Draw sparklines, quick commands
+  `summary|interfaces|processes|routes|dns`, actions and config),
+  `dev` (developer tool filter, CPU/memory history chart, details, actions,
+  quick commands `summary|processes|tools`) and the `wasm` provider.
+- Version bumped to `0.1.3` locally; not published.
+- Windows/platform discriminants in the sinf provider: process thread counts
+  use `Process::thread_count()` instead of enumerating every system thread per
+  PID, process `state` stays empty and a zero start time yields `run_time` 0,
+  and unavailable load average and GPU usage/temperature values are NaN and
+  render as `n/a`/`null` instead of fake zeros. Resolving open files on
+  Windows costs ~60-80 ms per batch of top processes, so Windows open-file
+  lists are opt-in through `XTOP_OPEN_FILES=1`; when enabled they use
+  `System::open_files_lists` (one sinf handle-table snapshot per batch). Full
+  GPU details are opt-in through `XTOP_GPU_DETAILS=1` on every platform now
+  that sinf exposes a names-only Windows path. Linux/macOS behavior is
+  unchanged; the discriminants live per platform in
+  `core/providers/sinf/platform/{linux,macos,windows,fallback}/`.
+- Windows TUI/provider cadence discriminants: the unix-only top-task refresh
+  is skipped, snapshot routes/DNS use a 15 s TTL cache (`NetworkMetaCache`)
+  fed by sinf's `routes_cached`/`dns_servers_cached`, and CPU
+  details/components refresh every 5 s/30 s instead of 2 s/5 s because those
+  sinf calls cost milliseconds each on Windows (WMI thermal zone,
+  power-scheme/frequency queries, DNS lookup). Linux/macOS cadences and
+  behavior are unchanged; ticks on the test host go from ~32 ms to ~22 ms and
+  steady TUI CPU mean from 2.79 % to 2.01 %.
+- sinf update integration (`sinf 0.1.4`): xtop drops its own Windows CPU sampler and background
+  GPU loader (`platform/windows/{cpu,gpus}/`), the no-op
+  `platform/shared/cpu_usage.rs`, and the deferred-GPU
+  `ensure_gpus_ready`/`wait_for_gpus` hooks. Per-core CPU usage comes from
+  sinf on every platform, GPUs default to sinf's names-only enumeration (DXGI
+  on Windows; full details with `XTOP_GPU_DETAILS=1`), TCP usage for detailed
+  processes is batched with `System::process_network_usages`, component
+  temperatures refresh with `Components::refresh_temperatures()`, and the CPU
+  refresh kind honors xtop's 100 ms minimum tick interval through
+  `CpuRefreshKind::with_min_interval`. On the test host `status --json` drops
+  from ~0.76 s to ~0.34 s, `status gpu` takes ~60 ms by default (PDH is only
+  created on the opt-in full path, ~0.65-0.72 s), and steady watch ticks stay
+  ~20-35 ms; `processes --json` is ~0.36-0.40 s by default and ~0.43 s with
+  `XTOP_OPEN_FILES=1` (top-10 batch).
+- Windows CLI test isolation also sets `APPDATA`, and cfg-gated test imports
+  plus test-only helper attributes keep `cargo clippy -D warnings` clean on
+  Windows.
+
+- Added a native Rust widget pack under `src/tui/packs/` that compiles in the
+  historical `header`, `cpu`, `memory`, `storage`, `network`, `processes`,
+  `summary`, `disk_io` and `sensors` renderers alongside `base`. The pack is
+  the default and needs no WASM, addon API or `xtop-*` dependency, so the
+  historical layouts render without runtime widgets. WASM and plugin widgets
+  remain available as optional overrides by name and keep precedence.
+- This work lands after the published `0.1.2` release; publishing it requires
+  a new release version. No release is published by this entry.
+
+## [0.1.2] - 2026-12-11
+
+- Release 0.1.2 is self-contained: `xtop-cli` has no `xtop-*` dependencies
+  and uses `sinf 0.1.1` instead of `sysinfo`. The base interface is native;
+  plugins, effects, widgets and extensions install at runtime with
+  `xtop plugin|effect|widget|extension install`. The runtime JSON contract is
+  internal and no addon API crate is published; the four author APIs remain
+  independent. WASM widgets use the external `xtop-wasm-host` helper.
+- Published to crates.io as `xtop-cli 0.1.2` on 2026-12-11.
+- The bullets below record the development path; intermediate references to
+  `xtop-addon-api`, an internal WASM sandbox or linked API crates were
+  superseded by the final self-contained release described above.
+- Addon actions are now discoverable and usable without MCP. Manifests may
+  declare an optional `actions` array; `xtop addon inspect`, `xtop addon
+  actions` and `xtop addon run` (alias `execute`) expose and run them, and
+  `addon list` shows declared action names. The command bar gained
+  Addons/Effects/Widgets pages with clickable rows, live effect switching,
+  fullscreen widget previews and a custom-action input.
+- Added the first runtime addon system: `xtop-addon-api` is a dependency and
+  `core/addons` discovers addons under `<config>/<kind>/<id>/`, validates
+  manifests and entrypoints, and lists plugin, effect, widget, layout, theme
+  and extension addons. Plugin-kind `process_json_v1` addons are registered
+  at bootstrap as `AddonPlugin`s, independently of Cargo features; widget-kind
+  `wasm_v1` addons are loaded through the WASM host after them, also
+  independently.
+- Added the line-delimited JSON process host: direct spawn without a shell,
+  reader thread, 5 s request timeout, kill/restart on failure and shutdown
+  on drop. `AddonPlugin` sends `tick`/`execute`/`shutdown`, maps manifest
+  capabilities, starts lazily and restarts after failures.
+- Extended `xtop addon`: `execute <id> <action>` runs an installed process
+  plugin or extension, `list` shows runtime addons, `path [kind]` prints every addon
+  root, `remove <id>` deletes executable addons, and `install`
+  gained `--source` (local/git, cargo build, atomic rename), `--binary`
+  (curl, optional SHA-256) and `--force` while keeping catalog theme/layout
+  installs unchanged. Process entrypoints keep mode 0755 on unix; WASM
+  widget sources build with
+  `cargo build --release --target wasm32-unknown-unknown`, copy the
+  produced module (preferring the manifest entrypoint stem) and install it
+  as data without the executable bit.
+- Effect addons now execute. `xtop-addon-api` adds `EffectFrame`,
+  `EffectCell`, `EffectColor` and `EffectPatch` plus the `frame` process
+  method (request frame, response patch). The TUI converts the rendered
+  ratatui buffer, applies returned patches, uses a 200 ms timeout, logs a
+  failing frame once and retries lazily. The TUI always selects an installed
+  effect addon by the persisted `effect` id; there is no compile-time effect.
+- Widget addons now run. The internal WASM host exposes
+  `load_wasm(path) -> Result<Box<dyn Plugin>, String>` over the same
+  `Guest::load` + `WasmWidgetPlugin` path used by `discover`. Bootstrap scans
+  `<config>/widget/<id>/` for `kind = widget` + `protocol = wasm_v1`
+  manifests, loads each entrypoint and registers the resulting widget host
+  with `PluginManager`; invalid manifests/modules are logged and skipped.
+  The legacy bare `<config>/wasm/` discovery remains for backward
+  compatibility. Extension addons execute process actions; MCP is no longer part of the kernel.
+- The base interface is now native: `src/tui/base/` implements the
+  `xtop_widget_api::WidgetRenderer` contract under the widget name `base`,
+  drawing header (host/OS/kernel/uptime/load), CPU per-core usage/temp/spark,
+  memory/swap, network rates/IPs, disk space and top processes directly
+  from sinf-backed `WidgetState` data. It stays readable at 40x8 and never
+  needs a widget pack, plugin or WASM host. The minimal view renders `base`;
+  fullscreen keeps its widget names and shows the existing "No widget
+  registered" message when no addon provides one. Tests cover tiny sizes,
+  empty state and the key labels/metrics.
+- The base build is minimal but includes the addon-widget reader:
+  `Cargo.toml` uses `default = []`, and the compiled-in base pack is an
+  internal static registry with only `base -> crate::tui::base::render`.
+  The native `base` renderer never uses WASM; the built-in WASM host only
+  hosts widget addons. `xtop-widgets` and the optional
+  `xtop-widget-blocks` pack (feature, dependency and catalog row) were
+  removed. A fresh build ships the native `base` widget, one embedded
+  layout (`Base`), the embedded `x` theme and the WASM widget-addon host;
+  widget packs, plugins, effects and extra layouts/themes remain addons.
+- Internalized the layout model/loader into `core/layout`; xtop no longer
+  needs the external `xtop-layout` crate.
+- Final decoupling: internalized the WASM widget host and draw-list replay
+  into `core/addons/wasm/` (host, guest, tests, replay and state), replaced
+  `xtop_wasm_contract` with `xtop_addon_api::widget` and `xtop_widget_replay`
+  with the internal replay module, and added `wasmi = "2"` plus a `wat = "1"`
+  dev-dependency. Bootstrap loads `kind = widget` / `protocol = wasm_v1`
+  addons through the internal `load_wasm`, keeps legacy `wasm/` discovery,
+  and no longer registers external helper-process widgets or a compile-time
+  samurai plugin. Removed the remaining ecosystem dependencies
+  (`xtop-extension-api`, `xtop-extension-mcp`, `xtop-plugin-samurai`,
+  `xtop-effect-api`, `xtop-effect-fade`, `xtop-plugin-wasm`,
+  `xtop-plugin-external`), all optional features (`default = []`) and every
+  `[patch]` section. Deleted `core/state/extension_host.rs`, removed the `xtop mcp`
+  an explicit addon/runtime-pending stub, and kept the effect host on
+  installed addons only. Docs, help and completions no longer describe the
+  removed compile-time features; `cargo tree` contains only the published
+  API crates plus `xtop-addon-api`.
+- The embedded layouts are limited to one built-in layout:
+  `bootstrap::base_layout_defs` builds `Base` as a single `base` widget node
+  and `bootstrap::load_layout_defs` merges downloaded/user layouts on top
+  (they override by name, with the embedded layout first/fallback). The
+  base ships only the `x` theme and never removes user themes. Dashboard and
+  the Detail presets are catalog addons; other widget names stay unresolved
+  until a widget addon or plugin provides them (plugin widgets keep
+  precedence).
+- Updated the CLI tests and docs for the minimal base: `xtop plugin list`
+  reports no compiled-in plugins; the CLI is the agent interface
+  status, and more themes/layouts are documented as catalog addons.
+- Moved composition from `core/bootstrap.rs` to the root `src/bootstrap.rs`;
+  `core` no longer references concrete providers, plugins, extensions or
+  effects.
+- Broke the `core::state` <-> `core::plugins` cycle: `PluginManager` methods
+  take `&mut dyn HostState`, and the `HostState`/`ExtensionHost` impls for
+  `AppState` live in `core/state/{host,extension_host}.rs`.
+- `CompositeProvider::snapshot` now overlays empty `disk_io`, `batteries`,
+  `gpus` and `sys_info` from extra providers.
+- `SinfProvider::try_new()` returns errors that bootstrap and the CLI
+  propagate; `new()` is tests-only. Shared process filtering and sorting
+  moved to `core/state/process_query.rs`.
+- CI and the release gate run cargo with `--locked` (the committed
+  `Cargo.lock` is authoritative) on an ubuntu/macos/windows matrix; the
+  release smoke test runs `status --json`. The audit adds
+  `plugins -> state = 0`, concrete adapters in `core = 0` and OS api/cfg
+  outside platform = 0, and warns above 250 lines while failing above 500.
+- Split the widgets, plugins and api production files (at most 300 lines,
+  tests separated): WASM contract modules, guest payload caps, no guest
+  `Process.environ`, a golden contract fixture, an exhaustive destructuring
+  guard and a per-module api model.
+- Split `core/state/app.rs` into `state/app/{mod,plugins,settings,tick,processes,ui}.rs`;
+  `AppState`'s public API and behavior are unchanged.
+- Moved the plugin manager tests to `core/plugins/manager_tests.rs` and the
+  contrast engine tests to `core/theme/contrast_tests.rs`, keeping both
+  production files under 300 lines.
+- Split the CLI command surface into focused modules: `update/`
+  (options, medium, plan, execute, version, platform), `status/section.rs`
+  plus `status/print/` renderers, `monitor/` (status/process JSON, report
+  and table formatting), `help/` (theme, layout, config, addon) and
+  `dev/widget/install/` (source, manifest, pack table, tests).
+- Added `cli::platform` (signal handling and path helpers) and
+  `cli::format` (byte/uptime/JSON/finite helpers); `update/platform/` now
+  owns installer choice, version flags and elevation per OS.
+- Self-update no longer writes `/tmp/xtop-update-<pid>.(sh|ps1)`: the
+  installer is streamed into `bash -s -- ...` or `powershell -Command -`
+  on stdin. Windows elevation failures now ask for an elevated terminal
+  instead of spawning `sudo`, and the release 404 path uses a typed error.
+- Plugin/widget installs share URL, path, crate-name, TOML-quoting and
+  clone helpers, use unique temp clones, expand `~` via `HOME` or
+  `USERPROFILE`, and recognize Windows drive/UNC paths.
+- Replaced `tests/cli.rs` with a `tests/cli/` suite split by area and a
+  shared catalog fixture builder; CLI behavior and JSON keys are unchanged.
+- Replaced the kernel `sysinfo` dependency with `sinf` and renamed the
+  provider area to `core/providers/sinf` (`SinfProvider`).
+- Moved CPU governor/per-core temperature/package power to
+  `System::cpu_details()`, GPU identity/usage/memory to `sinf::gpu::Gpus`,
+  mount options to `Disk::mount_options()`, interface addresses to
+  `NetworkData::ip_networks()` and user names to `sinf::user::Users`; the
+  platform probes remain as fallbacks.
+- Split `core/providers/sinf` into a small-file tree: `provider/`
+  (construction, refresh, rates, queries, snapshot and the trait impl) and
+  `provider/details/` (common, memory, disks, disk usage, networks,
+  processes), with every file at or under 100 lines. GPU/disk-I/O mapping
+  moved under `provider/snapshot/`, `sysinfo.rs` became `system_info.rs`,
+  and `sinf::platform` is now crate-private.
+- Extended data no longer fabricates rows: process details only include
+  processes actually collected within the detail budget, and
+  `SystemDetails.memory` is `None` unless sinf reports meaningful extended
+  memory. Per-CPU details now match on `cpu_index`.
+- Cached batteries (15 s), the macOS mount-options fallback and the native
+  GPU fallback (30 s) so `snapshot()` stays cheap; the mount-options
+  fallback only runs when sinf supplied no options. Desktop/shell probes
+  moved to `platform/shared/env.rs`, and the unused `windows-sys` features
+  plus the dead Windows wide-string helper were removed.
+- Moved the OS-specific TUI terminal code under `tui/platform/` (`unix`,
+  `windows`, `fallback`); `tui/terminal.rs` is now a `cfg`-free facade.
+- Pruned the platform probes: sinf covers CPU details, interface IPs,
+  thread counts, mount options on Linux/Windows and user names, so only
+  batteries (Linux/macOS/Windows), the shared nvidia-smi GPU fallback plus
+  Linux sysfs, macOS mount options and the Windows SID→RID user mapping
+  remain.
+- Reduced the `core/providers/sinf/platform/` tree to `mod.rs`, `shared/`,
+  `linux/`, `macos/`, `windows/` and `fallback.rs`.
+- Fixed process start times (sinf reports epoch seconds) and network/disk
+  counters (cumulative `total_*` vs per-refresh deltas), restoring real
+  throughput rates.
+- Added `SystemSnapshot::details` (`SystemDetails`) with extended memory
+  (buffers/cache/shared/slab, PSI, zram, NUMA), disk (kind, inodes, SMART
+  health, partitions), network (MAC, wireless SSID/signal) and per-process
+  (I/O, priority/nice, affinity, security context, cgroup limits, TCP
+  usage, thread kind, open files, namespaces) data.
+- Added the `xtop hardware` and `xtop connections` commands, `status routes`
+  and `status dns` sections, and extended `status`/`processes` JSON.
+- Kept the per-tick process refresh bounded: no root or per-process GPU
+  accounting, scalar details limited to the top 50 processes and TCP/open
+  file details to the top few.
+- The TUI memory, network and storage widgets now surface page cache/PSI,
+  wireless SSID/signal and disk kind/inode usage when available.
+- Added addon verification fixtures for a source `process_json_v1` plugin,
+  an effect `frame` patch and a `wasm_v1` widget module that is installed,
+  loaded and executed. CI is green (118 tests before the native-base
+  changes), and the plugin WASM host was inspected successfully with the
+  cached example module.
+- The kernel dependency surface is now the runtime stack (`sinf`, `ratatui`,
+  `crossterm`, `anyhow`, `serde`, `serde_json`, `sha2`, `toml`, `wasmi`,
+  `libc`/`windows-sys`) plus `xtop-plugin-api 0.1.1`,
+  `xtop-widget-api 0.1.1` and `xtop-addon-api 0.1.1`; `cargo tree` contains
+  no ecosystem implementation, layout or WASM helper crate and
+  `default = []`.
+- Publication: `xtop-plugin-api 0.1.1` and `xtop-widget-api 0.1.1` are on
+  crates.io, and `cargo publish --dry-run -p xtop-addon-api` passes. The
+  `xtop-cli 0.1.2` dry-run currently fails only because `xtop-addon-api
+  0.1.1` is not yet published; after the addon contract is published,
+  `xtop-cli 0.1.2` is the only remaining publish.
+
 ## [0.1.1] - 2026-11-21
 
 - Split the kernel into core, cli and tui layers with unix, windows and

@@ -9,11 +9,15 @@ pub mod app;
 #[cfg(test)]
 mod app_tests;
 pub mod history;
+mod host;
+pub(crate) mod palette;
 mod persist;
 mod proc_history;
+mod process_query;
 mod users;
 pub mod view;
 
 pub use app::*;
 pub use persist::*;
+pub use process_query::select_processes;
 pub use view::*;

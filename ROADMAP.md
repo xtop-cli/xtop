@@ -6,7 +6,7 @@ It is synced automatically with GitHub Issues.
 ## Phase 1: Core Features <!-- phase:core -->
 
 - [x] Basic TUI structure using `ratatui` and `crossterm` (#1)
-- [x] System information collection using `sysinfo` (#2)
+- [x] System information collection using `sinf` (#2)
 - [x] CPU usage per core and maximum temperature sensing (#3)
 - [x] Memory and Swap monitoring with historical graphing (#4)
 - [x] Network upload and download tracking (#5)
@@ -75,8 +75,8 @@ It is synced automatically with GitHub Issues.
 ## Phase 8: Kernel Refactor <!-- phase:refactor -->
 
 Baseline done: single package (library + binary) with layered `core`,
-`cli` and `tui` areas; plugin and extension hosts over the api contracts;
-samurai and the mcp extension live in their own repos.
+`cli` and `tui` areas; external authors use the published API contracts,
+and runtime addons are installed into the config root.
 Only pending refactor work is listed here (git logistics are handled
 outside this roadmap).
 
@@ -108,7 +108,8 @@ outside this roadmap).
       TODO/FIXME/XXX/HACK markers = 0, wildcard `pub use ...::*` <= 30,
       LOC per top-level area <= 2400, dead pre-monocrate plugin tree absent
       (its path lives only inside the audit script as the guard itself),
-      the single base theme seed (x) and the root catalog.json. Module
+      the single base theme seed (x) and no catalog.json at the kernel root
+      (the catalog lives in xtop-cli/themes). Module
       dependency graph/cycles and unused-pub detection are NOT implemented
       by the script (see the deferred note below).
 

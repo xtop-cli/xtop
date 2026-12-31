@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "ext-fixture",
+  "name": "Extension Fixture",
+  "version": "0.1.0",
+  "kind": "extension",
+  "protocol": "process_json_v1",
+  "entrypoint": "entrypoint.sh",
+  "description": "Local test extension addon",
+  "capabilities": [
+    "ReadSystemInfo"
+  ],
+  "actions": [
+    {
+      "name": "ping",
+      "description": "Health check"
+    }
+  ]
+}

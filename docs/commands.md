@@ -2,7 +2,7 @@
 
 This document lists every command, argument and option exposed by the
 `xtop` binary. The interactive TUI is the default mode; the management
-commands configure themes, layouts, plugins and widget packs.
+commands configure themes, layouts and runtime addons.
 
 Help is layered:
 
@@ -40,7 +40,7 @@ state.
 | Option | Description |
 | --- | --- |
 | `--change-theme <theme>` | Change the active theme and persist it to `config.json`. Running instances pick up the change on the next tick. `--ct` remains accepted as a deprecated alias. |
-| `--gen-config` | Create `config.json`, `themes/x.jsonc` and `layouts/dashboard.jsonc` when missing. |
+| `--gen-config` | Create `config.json`, `themes/x.jsonc` and `layouts/base.jsonc` when missing. |
 | `-V`, `--version` | Print the package version and exit. |
 | `-h`, `--help` | Print global help and exit. |
 
@@ -52,24 +52,27 @@ state.
 | `xtop status [section] [--json]` | Print a snapshot or one section; see [`xtop status`](#xtop-status). |
 | `xtop processes [options]` | Print a sortable, filterable process list. |
 | `xtop watch [options]` | Print periodic system snapshots. |
+| `xtop hardware [--json]` | Print the hardware inventory (BIOS, RAM, PCI/USB, sensors...). |
+| `xtop connections [--json]` | List open TCP/UDP/Unix sockets. |
 | `xtop info [--json]` | Show build, path and tool information. |
 | `xtop doctor [--json]` | Diagnose the local installation. |
 | `xtop completions <shell>` | Print bash, zsh, fish or PowerShell completions. |
 | `xtop update [options]` | Update through the detected installation medium. |
 | `xtop theme ...` | Manage themes; run `xtop theme --help`. |
 | `xtop layout ...` | Manage layouts; run `xtop layout --help`. |
-| `xtop addon ...` | Manage installable themes and layouts; run `xtop addon --help`. |
+| `xtop addon ...` | Manage catalog assets and runtime addons; run `xtop addon --help`. |
 | `xtop config ...` | Manage configuration and paths; run `xtop config --help`. |
-| `xtop plugin ...` | Manage compiled plugins; run `xtop plugin --help`. |
-| `xtop widget ...` | Manage widget packs; run `xtop widget --help`. |
-| `xtop mcp` | Start the MCP server over stdio for AI agents. |
+| `xtop plugin ...` | Install and manage plugin addons; run `xtop plugin --help`. |
+| `xtop effect ...` | Install and manage effect addons; run `xtop effect --help`. |
+| `xtop widget ...` | Install and manage widget addons; run `xtop widget --help`. |
+| `xtop extension ...` | Install and manage extension addons; run `xtop extension --help`. |
 
 The table lists the top-level commands only; each group prints its own
 leaves with `xtop <group> --help`. Group aliases: `xtop themes` is
 `xtop theme`, `xtop layouts` is `xtop layout`, and `xtop addons` is
 `xtop addon`.
 
-## TUI## TUI
+## TUI
 
 ```
 xtop
@@ -108,19 +111,26 @@ Each section is a quick query for one part of the state:
 | `swap` | Swap total, used, free and percentage | `swap` |
 | `load` | One, five and fifteen minute load averages | `load` |
 | `uptime` | System uptime | `uptime_seconds` |
-| `disks` | Mount points, filesystems and space | `disks` |
+| `disks` | Mount points, filesystems, space, kind, inodes and SMART health | `disks` |
 | `disk-io` | Per-device read/write totals and rates | `disk_io` |
-| `network` | Interfaces with current RX/TX rates | `networks` |
+| `network` | Interfaces with RX/TX rates, IPs, MAC and wireless SSID/signal | `networks` |
 | `battery` | Batteries with charge percentage and state | `batteries` |
 | `gpu` | GPUs with usage, temperature and memory | `gpus` |
+| `routes` | System routes (IPv4/IPv6) | `routes` |
+| `dns` | Configured DNS servers | `dns_servers` |
 
 Aliases: `mem`/`ram` for `memory`, `disk_io`/`io` for `disk-io`, `net` for
-`network`, `batteries` for `battery`, `gpus` for `gpu`, and `all` for
-`summary`.
+`network`, `route` for `routes`, `batteries` for `battery`, `gpus` for
+`gpu`, and `all` for `summary`.
 
 `--json` prints one machine-readable object with schema version 1. With a
 section, the object keeps `schema`, `kind` and only that section's key; for
 example `xtop status memory --json` returns `memory`.
+
+The JSON also carries the sinf extended details when available: memory
+`buffers`/`cached`/`shared`/`slab` and PSI pressure; disk `kind`, inodes,
+`health` (SMART) and `partitions`; network `mac` and `wireless`; and
+top-level `routes`/`dns_servers`.
 
 For the process list use `xtop processes`; it has its own sorting, filtering
 and JSON options.
@@ -136,7 +146,10 @@ Prints a process table. CPU and memory are sampled over a short interval.
 The default sort is CPU descending and the default limit is 20; `--limit 0`
 prints every process in the snapshot. `--filter` matches process names.
 `mem` is accepted as an alias for `memory`. `--json` omits the process
-environment and full argv.
+environment and full argv but includes the sinf extended details for the
+kept processes when available: I/O bytes and syscalls, priority/nice,
+affinity, security context, cgroup memory limits, TCP RX/TX, thread kind,
+open-file list and namespaces.
 
 ### `xtop watch`
 
@@ -148,6 +161,28 @@ Repeats the status snapshot. The default interval is 1000 ms; values below
 100 ms are clamped. Without `--count`, the command runs until it is
 interrupted. `--jsonl` (and `--json`) prints one compact JSON object per
 sample.
+
+### `xtop hardware`
+
+```
+xtop hardware [--json]
+```
+
+Prints the sinf hardware inventory: BIOS/board/chassis, RAM modules, PCI
+and USB devices, batteries, sensors, displays, storage devices and network
+hardware (including bus type and wireless capability). `--json` emits the
+serialized inventory; fields the platform or permissions do not expose stay
+empty.
+
+### `xtop connections`
+
+```
+xtop connections [--json]
+```
+
+Lists the open TCP/UDP/Unix sockets with protocol, local/remote endpoint,
+state, socket inode and owning uid. Per-process TCP byte accounting lives in
+`xtop processes --json` instead.
 
 ## Current state inspection
 
@@ -161,14 +196,16 @@ The rest of the state is available from these commands:
 
 | Command | Current state reported |
 | --- | --- |
-| `xtop processes [--json]` | Process table; JSON includes `pid`, `name`, `cpu_percent`, `memory_bytes`, `user_id`, `state`, `cmd`, `exe_path`, `parent_pid`, `start_time_epoch`, `run_time_seconds`, `thread_count`, `open_files` and `session_id`. |
+| `xtop processes [--json]` | Process table; JSON includes `pid`, `name`, `cpu_percent`, `memory_bytes`, `user_id`, `state`, `cmd`, `exe_path`, `parent_pid`, `start_time_epoch`, `run_time_seconds`, `thread_count`, `open_files`, `session_id` and the sinf extended process details. |
+| `xtop hardware [--json]` | Hardware inventory: firmware, RAM modules, PCI/USB, batteries, sensors, displays, storage and network devices. |
+| `xtop connections [--json]` | Open TCP/UDP/Unix sockets with endpoints, state, inode and uid. |
 | `xtop watch [--jsonl]` | Repeated snapshots for live monitoring or streaming into another tool. |
 | `xtop info [--json]` | Build, enabled features, config/asset paths, local asset counts and tool availability. |
 | `xtop doctor [--json]` | Installation diagnostics: directory writability, config/manifest parsing, base assets, catalog and external tools. |
 | `xtop config list` | Effective persisted configuration. |
 | `xtop config path` | Config, themes, layouts and installed-assets paths. |
 | `xtop theme current` / `xtop layout current` | Active theme and layout. |
-| `xtop addon list` / `xtop plugin list` / `xtop widget list` | Installed assets, compiled plugins and widget packs. |
+| `xtop addon list` / `xtop plugin list` / `xtop effect list` / `xtop widget list` / `xtop extension list` | Installed assets and runtime addons, or one runtime addon kind. |
 
 For scripting, combine the section output with your JSON tool of choice:
 
@@ -213,18 +250,6 @@ xtop completions <bash|zsh|fish|powershell|pwsh>
 Prints a completion script to stdout. `pwsh` is an alias for `powershell`.
 Source the script from the shell startup file or install it in the shell's
 completion directory.
-
-## MCP server
-
-```
-xtop mcp
-```
-
-Starts the MCP extension over stdio so AI agents can call the samurai
-plugin tools. The command requires the `plugin-samurai` and `mcp-extension`
-features, which are enabled in the default build.
-
-`xtop mcp` takes no arguments. `xtop mcp --help` prints the command help.
 
 ## Themes
 
@@ -311,9 +336,12 @@ Prints the user themes directory.
 xtop layout <command> [arguments]
 ```
 
-Layouts are JSONC trees of splits and widget leaves. The primary
-`Dashboard` layout is embedded in the binary; every other layout is an
-external catalog asset or a user file in the user layouts directory.
+Layouts are JSONC trees of splits and widget leaves. The base build embeds
+exactly one built-in layout (`Base`), whose root is the native `base` widget
+drawn from sinf data; widget names such as `header`, `cpu` or `network`
+resolve through the compiled-in native pack. Every other layout is an
+external catalog asset or a user file in the user layouts directory. User
+layouts are merged on top of the embedded one and override it by name.
 
 ### `xtop layout list`
 
@@ -321,7 +349,7 @@ external catalog asset or a user file in the user layouts directory.
 xtop layout list
 ```
 
-Lists the embedded Dashboard, downloaded layouts and user layouts. The
+Lists the embedded Base layout, downloaded layouts and user layouts. The
 current layout is marked with an asterisk.
 
 ### `xtop layout available`
@@ -418,7 +446,7 @@ one layout, both are installed.
 xtop config generate
 ```
 
-Creates `config.json`, `themes/x.jsonc` and `layouts/dashboard.jsonc` when
+Creates `config.json`, `themes/x.jsonc` and `layouts/base.jsonc` when
 missing. This is the same operation as `xtop --gen-config`.
 
 ### `xtop config path`
@@ -476,15 +504,18 @@ accidental reset.
 
 ### Catalog and installed metadata
 
-The official catalog is `catalog.json` at the root of the
-`github.com/xtop-cli/xtop` repository. Each entry carries:
+The official catalog is `catalog.json` in the
+`github.com/xtop-cli/themes` repository. Theme entries point to the JSONC
+sources under `themes/` in that repository; layout entries point to
+`xtop-cli/layouts` (and the kernel's embedded base layout where applicable).
+Each entry carries:
 
 - `id` and display `name`;
 - `version`, `author` and `license`;
 - `file` (safe destination file name), `url` (raw asset URL) and `sha256`.
 
 The default catalog URL is
-`https://raw.githubusercontent.com/xtop-cli/xtop/main/catalog.json`. Set
+`https://raw.githubusercontent.com/xtop-cli/themes/main/catalog.json`. Set
 `XTOP_CATALOG_URL` to use a local file, mirror or test catalog.
 
 Downloads are recorded in `$XDG_CONFIG_HOME/xtop/assets.json` (or the
@@ -526,15 +557,43 @@ Package-manager updates use `sudo` when the process is not running as root.
 The command never writes configuration outside the platform config directory
 (`~/.config/xtop` on Linux, or the macOS/Windows equivalent).
 
+## Kernel dependencies and author APIs
+
+The kernel links the protocol-only `xtop-addon-api` and `xtop-layer-api`
+(`0.0.1`) crates as the single source of the shared data model, addon/widget
+wire formats, layer protocol and generic runtime-provider bridge. It does
+not link `wasmi`: the optional `wasm` provider layer owns the engine. The
+published `xtop-plugin-api`, `xtop-widget-api`, `xtop-effect-api` and
+`xtop-extension-api` `0.1.1` crates remain legacy author SDKs and are not
+kernel dependencies. `default = []`; there are no ecosystem implementation
+crates, `[patch]` sections or git dependencies.
+
 ## Addons
 
 ```
 xtop addon <command> [arguments]
 ```
 
-Addons are the installable, non-core assets: themes and layouts. They are
-plain JSONC files in the user config directory and can be installed one by
-one or together:
+The base build ships the compiled-in native widget pack (`base` plus the
+historical `header`, `cpu`, `memory`, `storage`, `network`, `processes`,
+`summary`, `disk_io` and `sensors` renderers), one embedded layout (`Base`),
+the embedded `x` theme and the external WASM addon-widget helper client. The
+native pack renderers never use WASM. Widget addons are sandboxed WASM
+modules that override pack renderers by name; plugin, effect and extension
+addons are helper processes; extra layouts/themes are addons too. There are
+two families:
+
+- **Catalog assets**: themes and JSONC layouts installed with
+  `xtop theme download`, `xtop layout download` or `xtop addon install`.
+- **Runtime addons**: one directory per addon under the config root:
+  `~/.config/xtop/<kind>/<id>/` with a `manifest.json` and an entrypoint
+  where the protocol needs one. Kinds are `plugin`, `effect`, `widget`,
+  `layout`, `theme` and `extension`. `plugin`/`effect` addons use the
+  `process_json_v1` process protocol, `widget` addons use `wasm_v1`
+  modules with the kernel-local widget wire contract (guests use
+  `xtop-wasm-contract` from the plugins repository), and the
+  extension addons execute process actions. Layout and theme cache their
+  catalog data in the existing plural `layouts/` and `themes/` directories.
 
 ```sh
 xtop addon list
@@ -542,125 +601,218 @@ xtop addon available
 xtop addon install <name>
 xtop addon install --all
 xtop addon install <name|--all> --force
-xtop addon path
+xtop addon install --source <path|git-url> [--force]
+xtop addon install --binary <url> [--sha256 <hex>] --manifest <path|url> [--force]
+xtop addon inspect <id>
+xtop addon actions [id]
+xtop addon run <id> <action> [params]
+xtop addon execute <id> <action> [params]
+xtop addon remove <id>
+xtop addon path [kind]
+
+# Typed groups: one runtime addon kind at a time
+xtop plugin install|list|remove ...
+xtop effect install|list|remove ...
+xtop widget install|list|remove ...
+xtop extension install|list|remove ...
 ```
 
-`xtop addon install` and `xtop addon download` are interchangeable. Each
-entry carries its version, author and license, and downloads are verified
-against the catalog SHA-256.
+`xtop addon run` (alias `execute`) loads an installed plugin, `wasm_v1`
+widget or extension addon, sends one `execute` request and prints the
+result. `xtop addon inspect` prints the manifest, paths and declared
+actions; `xtop addon actions` lists them for one addon or for every
+installed addon. `xtop addon list` prints themes and layouts, then the
+installed plugin, effect, widget and extension addons, including their
+declared action names.
 
-The plural group names `xtop themes`, `xtop layouts` and `xtop addons` are
-aliases for `xtop theme`, `xtop layout` and `xtop addon`.
+Addons may declare discoverable actions with an optional `actions` array in
+`manifest.json`; strings and objects are accepted:
 
-Plugins and widget packs are not runtime addons: `xtop plugin` and
-`xtop widget` edit the kernel source and rebuild it. They are documented
-below.
+```json
+{
+  "id": "demo",
+  "actions": [
+    "ping",
+    { "name": "summary", "description": "Show summary", "params": "{}" }
+  ]
+}
+```
 
-Process-tree example: once the releases are merged, download the opt-in
-layout with `xtop layout download process_tree` (or `xtop addon install
-process_tree`); it is not part of the embedded default set.
+The `params` value is the default raw string passed to the action. Addons
+without metadata still accept any action through `xtop addon run`; widget
+addons default to `status`, `render` and `reload`.
 
-## Plugins
+From the TUI, press <kbd>/</kbd> or <kbd>ctrl+p</kbd> (or click anywhere)
+to open the command bar. Its **Addons** page opens plugin/extension actions,
+applies effects and previews widgets; **Effects** applies an installed
+effect live; **Widgets** previews a widget fullscreen (<kbd>Esc</kbd> or a
+click closes it). Rows are clickable, and the custom-action entry runs any
+action name with optional params.
+
+`xtop addon install` and `xtop addon download` are interchangeable for
+catalog names. Each catalog entry carries its version, author and license,
+and downloads are verified against the catalog SHA-256.
+
+### Source and binary addons
+
+`--source` accepts a local directory or git URL. Git URLs are cloned with
+`git clone --depth 1` into a temporary directory. A process addon source
+with a `Cargo.toml` runs `cargo build --release`; the manifest entrypoint is
+copied from the source tree when present, otherwise from
+`target/release/<basename>`. A `kind = widget` source with
+`protocol = wasm_v1` and a root `Cargo.toml` instead builds with
+`cargo build --release --target wasm32-unknown-unknown` and copies the
+produced `target/wasm32-unknown-unknown/release/*.wasm` (preferring the
+manifest entrypoint stem). Sources without `Cargo.toml` must already
+contain the manifest and entrypoint. Files are staged in a temporary
+directory and renamed into place; `process_json_v1` entrypoints are set to
+mode `0755` on unix, while WASM modules are kept as data. `--force` replaces
+an existing addon.
+
+`--binary` downloads a precompiled entrypoint with `curl` (local paths and
+`file://` URLs also work), verifies `--sha256` when given, and requires
+`--manifest <path|url>`. It accepts `process_json_v1` and `wasm_v1`
+manifests; `.wasm` modules are installed without the unix executable bit.
+Both forms install under the manifest `kind`/`id`. The typed
+`xtop <kind> install` groups additionally require the manifest kind to
+match the command and fail before building, downloading or staging a
+mismatched addon.
+
+A runtime plugin manifest declares `schema`, `id`, `name`, `version`,
+`kind`, `protocol`, `entrypoint`, an optional `description` and
+`capabilities` (`ReadSystemInfo`, `KillProcesses`, `ModifyConfig`,
+`RenderWidgets` or a custom string) plus the optional kernel-side `actions`
+metadata described above. `process_json_v1` addons exchange one JSON
+request/response object per line over stdin/stdout.
+
+Plugin addons are discovered and registered at startup, independently of
+Cargo features. Widget addons with `kind = widget` and `protocol = wasm_v1`
+are scanned under `<config>/widget/<id>/`, loaded with the external
+provider layer (`wasm`) and registered the same way; invalid manifests or modules are logged and
+skipped. Without an installed provider those addons are skipped with an
+`xtop layer install wasm` hint; the provider is discovered from the
+`xtop` binary, or on `PATH`; when it is missing, WASM widgets are skipped and
+the rest of the native pack keeps running. The legacy bare `wasm/` directory remains
+a fallback. Effect addons
+execute when the persisted `effect` config key matches their manifest id:
+the TUI sends one `frame` request per rendered frame and applies the
+returned patch. Frame requests use a short 200 ms timeout; a timeout or
+protocol error skips that frame and is logged once, then later frames retry
+lazily. Extension addons execute process actions.
+The typed groups `xtop plugin`, `xtop effect`, `xtop widget` and
+`xtop extension` install, list and remove one kind at a time without editing
+the kernel source or `Cargo.toml`.
+
+### Effect frame protocol
+
+Effect addons use the same line-delimited JSON process transport with the
+`frame` method: request `params` is an `EffectFrame` and response `result`
+is an `EffectPatch`. An empty patch means no change.
+
+```json
+-> {"id":1,"method":"frame","params":{"width":2,"height":1,"elapsed_ms":16,"cells":[{"x":0,"y":0,"symbol":"A","fg":"reset","bg":{"indexed":4},"modifiers":["Bold"]}]}}
+<- {"id":1,"result":{"cells":[{"x":0,"y":0,"symbol":"*","fg":{"rgb":[255,0,0]},"bg":null,"modifiers":["Bold"]}]}}
+```
+
+`EffectColor` uses the external-tagged snake_case wire form `"reset"`,
+`{"indexed":N}` or `{"rgb":[r,g,b]}`. Patch cells address the frame with
+`0..width` / `0..height`; out-of-bounds cells are ignored. Modifier names
+are `Bold`, `Dim`, `Italic`, `Underlined`, `Reversed` and `CrossedOut`.
+
+The plural group names `xtop themes`, `xtop layouts`, `xtop addons`,
+`xtop effects`, `xtop widgets` and `xtop extensions` are aliases for
+`xtop theme`, `xtop layout`, `xtop addon`, `xtop effect`, `xtop widget` and
+`xtop extension`.
+
+Process-tree example: download the opt-in layout with
+`xtop layout download process_tree` (or `xtop addon install process_tree`);
+it is not part of the embedded default set.
+
+## Typed addon installers
+
+```
+xtop plugin|effect|widget|extension <command> [arguments]
+```
+
+Each typed group manages runtime addons of exactly one kind. `install`
+accepts the same options as `xtop addon install`, plus a positional path or
+URL as a shortcut for `--source`:
+
+```sh
+xtop plugin install <path|git-url> [--force]
+xtop plugin install --source <path|git-url> [--force]
+xtop plugin install --binary <url> --manifest <path|url> [--sha256 <hex>] [--force]
+xtop effect install <path|git-url>
+xtop widget install <path|git-url>
+xtop extension install <path|git-url>
+xtop plugin list
+xtop plugin remove <id>
+```
+
+`install` parses and validates the manifest before building, downloading or
+staging anything, and fails when `manifest.kind` does not match the command
+(`plugin`, `effect`, `widget` or `extension`). `list` prints only addons of
+that kind; `remove <id>` deletes only that kind's directory, leaving other
+kinds with the same id untouched. The generic `xtop addon
+install/list/remove` interface keeps working across every kind.
+
+### Plugin addons
 
 ```
 xtop plugin <command> [arguments]
 ```
 
-Plugins are compiled into the kernel through Cargo git dependencies and
-feature flags. `install` and `scaffold` edit the kernel source tree, so they
-require a checkout of the kernel repository and a working `cargo`.
+Plugins are `process_json_v1` helper processes installed under
+`~/.config/xtop/plugin/<id>/`. A plugin manifest declares `schema`, `id`,
+`name`, `version`, `kind`, `protocol`, `entrypoint`, an optional
+`description` and `capabilities` (`ReadSystemInfo`, `KillProcesses`,
+`ModifyConfig`, `RenderWidgets` or a custom string) plus the optional
+`actions` metadata described above. The entrypoint is spawned directly (no
+shell) and exchanges one JSON request/response object per line over
+stdin/stdout.
 
-### `xtop plugin list`
-
-```
+```sh
+xtop plugin install https://github.com/you/xtop-plugin-example
 xtop plugin list
+xtop addon inspect example
+xtop addon run example ping
+xtop plugin remove example
 ```
 
-Reads the kernel `Cargo.toml` and prints plugin dependencies that have a
-matching `dep:<name>` feature entry. Contract crates such as
-`xtop-plugin-api` are excluded.
+Requires `git` for source URLs and `cargo` for sources with a `Cargo.toml`.
 
-### `xtop plugin install`
+### Effect addons
 
-```
-xtop plugin install <name|url>
-```
+Effect addons use the same `process_json_v1` transport and answer `frame`.
+Install them with `xtop effect install <path|git-url>` or `--binary`; the
+persisted `effect` config key selects the matching addon, and the TUI sends
+one `frame` request per rendered frame.
 
-Arguments:
-
-- `<name>`: plugin name from `github.com/xtop-cli/plugins`. The crate is
-  `xtop-plugin-<name>`.
-- `<url>`: git URL containing an `xtop-plugin-<name>` crate at the
-  repository root, under `plugins/`, or under `crates/`.
-
-The command clones the source shallowly, locates the crate, adds an
-optional git dependency and a feature flag to the kernel `Cargo.toml`, and
-runs `cargo check`. The plugin is registered but not enabled by default.
-Add the feature to the default list or build with
-`--features <feature>`, then add the registration line in
-`src/core/bootstrap.rs` under the feature guard.
-
-Requires `git` and `cargo`.
-
-### `xtop plugin scaffold`
-
-```
-xtop plugin scaffold <name>
-```
-
-Creates `plugins-dev/xtop-plugin-<name>/` with a `Cargo.toml` and
-`src/lib.rs` template that implements the plugin API. Requires a kernel
-source checkout.
-
-## Widget packs
+### Widget addons
 
 ```
 xtop widget <command> [arguments]
 ```
 
-Widget packs are compile-time crates registered in the kernel manifest and
-in the pack catalog at `src/tui/layout/pack_table.rs`. `install` and
-`scaffold` edit the kernel sources and require a checkout plus `cargo`.
+The kernel's compiled-in native pack provides `base` plus the historical
+`header`, `cpu`, `memory`, `storage`, `network`, `processes`, `summary`,
+`disk_io` and `sensors` renderers. Widget addons are optional `wasm_v1`
+modules installed under `<config>/widget/<id>/` and loaded through the
+runtime provider layer (`wasm`); they never edit the kernel source or
+`Cargo.toml`. `xtop widget install` accepts a source directory/git URL or a
+precompiled `.wasm` plus manifest; `xtop widget list` and
+`xtop widget remove <id>` operate only on widget addons. Refer to a widget
+addon in layouts by its manifest name. Widget addons and plugin-provided
+widgets override native pack renderers by name; names outside the pack that
+no addon provides stay unresolved (the render engine
+warns once per name).
 
-### `xtop widget list`
+### Extension addons
 
-```
-xtop widget list
-```
-
-Reads the kernel `Cargo.toml` and the compile-time pack catalog, then
-prints the packs enabled in this build. The base pack is always listed;
-optional packs show their feature name.
-
-### `xtop widget install`
-
-```
-xtop widget install <name|url|path>
-```
-
-Arguments:
-
-- `<name>`: pack name from `github.com/xtop-cli/widgets`. The crate is
-  `xtop-widget-<name>`.
-- `<url>`: git URL containing an `xtop-widget-<name>` crate.
-- `<path>`: local directory containing the pack crate.
-
-The command adds an optional dependency and a `widget-<name>` feature,
-appends a row and a registry arm to `src/tui/layout/pack_table.rs`, and runs
-`cargo check`. The pack is not enabled by default. Enable the feature and
-select the pack through `style.pack` or `style.widgets.<name>.pack`.
-
-Requires `cargo`. Git URLs also require `git`.
-
-### `xtop widget scaffold`
-
-```
-xtop widget scaffold <name>
-```
-
-Creates `widgets-dev/xtop-widget-<name>/` with a `Cargo.toml`, a render
-function and the registration boilerplate. Requires a kernel source
-checkout.
+Extensions are `process_json_v1` addons under
+`~/.config/xtop/extension/<id>/`. `xtop extension install`, `list` and
+`remove` manage them; actions run through `xtop addon run <id> <action>
+[params]`.
 
 ## Environment variables
 
@@ -669,8 +821,9 @@ checkout.
 | `XDG_CONFIG_HOME` | Overrides the base Linux configuration directory. The kernel stores its files under `$XDG_CONFIG_HOME/xtop`. |
 | `XTOP_CATALOG_URL` | Overrides the catalog source used by `theme available`, `layout available` and the download commands. Accepts an HTTP(S) URL, a local path or a `file://` URL. |
 | `XTOP_MAX_PROCESSES` | Overrides the process snapshot cap. Default: 200. |
-| `XTOP_WASM_DIR` | Overrides the runtime WASM widget directory. |
-| `XTOP_EXTERNAL_DIR` | Overrides the external widget descriptor directory. |
+| `XTOP_WASM_DIR` | Overrides the legacy bare WASM directory; widget addons use `<config>/widget/<id>/`. |
+| `XTOP_LAYERS_CATALOG_URL` | Overrides the `xtop-layers` catalog URL used by `xtop layer install <name>` (supports local paths/`file://` for mirrors and tests). |
+
 
 macOS and Windows use their platform configuration directories; see
 [configuration.md](configuration.md).
@@ -679,8 +832,8 @@ macOS and Windows use their platform configuration directories; see
 
 | Status | Meaning |
 | --- | --- |
-| 0 | Success, help output, or a clean MCP shutdown. |
-| 1 | Runtime failure, such as an unknown theme, a failed download, an invalid layout, a failed clone or a failed `cargo check`. |
+| 0 | Success, help output, or a clean shutdown. |
+| 1 | Runtime failure, such as an unknown theme, a failed download, an invalid layout, a failed clone or a failed addon build. |
 | 2 | Usage error, such as a missing argument or an unknown subcommand. |
 
 ## Examples
@@ -745,3 +898,42 @@ xtop --change-theme madrid
 - [customization.md](customization.md): themes, layouts and runtime widgets.
 - [plugin.md](plugin.md): plugin architecture and authoring.
 - [core.md](core.md): what the reusable kernel core provides.
+
+## Layers
+
+```
+xtop layer <command> [arguments]
+xtop <layer> [command] [flags]
+```
+
+Layers are top-level capabilities separate from addons. The built-in
+`system` layer uses the native pack and JSONC layouts; external layers
+install under `~/.config/xtop/layers/<name>/`. Every subcommand and every
+layer command has English `--help` (`xtop layer --help`,
+`xtop layer install --help`, `xtop net --help`, `xtop net interfaces --help`,
+...).
+
+| Command | Description |
+| --- | --- |
+| `xtop layer install <name\|path\|url> [--repo <path\|url>] [--force]` | Source install: catalog, local directory, or git URL; a `Cargo.toml` is built with `cargo build --release` (default; no prebuilt binary needed) |
+| `xtop layer install <name> --binary <url> --manifest <path\|url> --sha256 <hex> [--force]` | Prebuilt install: download a precompiled layer binary with SHA-256 verification; does not run `cargo build` |
+| `xtop layer list` | List the built-in `system` layer and installed layers, marking the active one with `*` |
+| `xtop layer use <name>` | Persist `config.json` `"layer"` for new sessions (`system` returns to native layouts) |
+| `xtop layer remove <name>` | Delete an installed layer directory and reset the active layer to `system` when needed |
+| `xtop layer info <name> [--json]` | Print manifest metadata (commands, actions, config schema, state) |
+| `xtop layer run <name>` | Run the interactive TUI with that layer (`system` runs the native layouts) |
+| `xtop layer config <layer> [get <key>\|set <key> <value>\|reset]` | Show or edit `~/.config/xtop/layers/<layer>/config.json` using schema defaults |
+
+Installed layers are invoked directly as `xtop <layer> ...`: with no
+arguments they open the continuous TUI view; a command word runs the layer's
+command protocol and prints stdout/stderr with its exit code; `--help`
+renders layered English help from the manifest. Native layers are persistent
+processes speaking line-delimited JSON (`describe`, `render`, `command`,
+`shutdown`); `runtime: wasm` layers are routed through the installed
+provider layer (`xtop layer install wasm`) or fail with that install hint.
+The layer `config.json` is passed in render/command requests; declared state
+(`selection`, `search`, `sort`, `focus`, `fullscreen`) is passed back by the
+kernel. Scenes are declarative (`Split`, `Panel`, `Text`, `Gauge`, `Bar`,
+`Sparkline`, `Chart`, `Table`, `ProcessTable`, `Widget`) with a controlled
+versioned `Draw` escape, clipped/capped and styled from the active xtop
+theme.

@@ -1,0 +1,74 @@
+//! Configuration group, generation, download and path help text.
+
+pub(crate) const GEN_CONFIG: &str = "\
+xtop --gen-config - create the base configuration files
+
+Usage:
+  xtop --gen-config
+
+Creates config.json, themes/x.jsonc and layouts/base.jsonc when they are
+missing. Existing files are left untouched.
+
+Options:
+  -h, --help    Show this help and exit";
+
+pub(crate) const CONFIG: &str = "\
+xtop config - manage external assets and config paths
+
+Usage:
+  xtop config <command> [arguments]
+
+Commands:
+  download <name|--all> [--force]
+                          Download themes or layouts from the catalog
+  generate                Create config.json, the base theme and the base layout
+  get <key.path>          Print a config value as JSON or text
+  set <key.path> <value>  Update and validate a config value
+  list                    Print the effective configuration as JSON
+  reset --yes             Restore config.json to defaults
+  path                    Print config, theme and layout directories
+
+Options:
+  -h, --help              Show this help and exit
+
+Run 'xtop config <command> --help' for command-specific help.";
+
+pub(crate) const CONFIG_DOWNLOAD: &str = "\
+xtop config download - install themes or layouts from the catalog
+
+Usage:
+  xtop config download <name>
+  xtop config download --all
+  xtop config download <name|--all> --force
+
+Arguments:
+  <name>        Theme or layout id/display name from the catalog
+
+Options:
+  --all         Download every theme and layout in the catalog
+  --force       Replace existing files
+  -h, --help    Show this help and exit";
+
+pub(crate) const CONFIG_GENERATE: &str = "\
+xtop config generate - create the base configuration files
+
+Usage:
+  xtop config generate
+
+Creates config.json, themes/x.jsonc and layouts/base.jsonc when they are
+missing. Existing files are left untouched.
+
+Options:
+  -h, --help    Show this help and exit";
+
+pub(crate) const CONFIG_PATH: &str = "\
+xtop config path - print configuration and asset paths
+
+Usage:
+  xtop config path
+
+Prints the config directory, themes directory, layouts directory and the
+installed-assets manifest path.
+
+Options:
+  -h, --help    Show this help and exit";

@@ -1,0 +1,49 @@
+use crate::core::config::keybinding::Action;
+use crate::core::state::{InputMode, PalettePage};
+use crate::tui::input::handle_key;
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+use super::support::state;
+
+#[test]
+fn command_bar_exposes_groups_and_process_filter() {
+    let mut state = state();
+    state.open_palette();
+    let labels: Vec<&str> = state
+        .palette
+        .entries
+        .iter()
+        .map(|entry| entry.label.as_str())
+        .collect();
+    assert!(labels.contains(&"Plugins →"));
+    assert!(labels.contains(&"Processes (filter) →"));
+    state.palette_navigate_to(PalettePage::Plugins);
+    assert!(state
+        .palette
+        .entries
+        .iter()
+        .any(|entry| entry.label.contains("no plugins registered")));
+    state.open_palette();
+    state.execute_action(&Action::Search);
+    assert!(!state.palette.open);
+    assert_eq!(state.input_mode, InputMode::Searching);
+}
+
+#[test]
+fn slash_opens_command_bar_and_ctrl_f_filters_processes() {
+    let mut state = state();
+    handle_key(
+        &mut state,
+        KeyEvent::new(KeyCode::Char('/'), KeyModifiers::NONE),
+    );
+    assert!(state.palette.open);
+    assert_eq!(state.input_mode, InputMode::CommandPalette);
+    handle_key(&mut state, KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
+    assert!(!state.palette.open);
+    assert_eq!(state.input_mode, InputMode::Normal);
+    handle_key(
+        &mut state,
+        KeyEvent::new(KeyCode::Char('f'), KeyModifiers::CONTROL),
+    );
+    assert_eq!(state.input_mode, InputMode::Searching);
+}

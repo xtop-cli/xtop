@@ -4,13 +4,21 @@
 //! groups, each group lists its own leaves, and each leaf prints only its
 //! arguments and notes. `docs/commands.md` mirrors this content.
 
-mod assets;
-mod dev;
+mod addon;
+mod config;
+mod layer;
+mod layout;
 mod system;
+mod theme;
+mod typed;
 
-pub(crate) use assets::*;
-pub(crate) use dev::*;
+pub(crate) use addon::*;
+pub(crate) use config::*;
+pub(crate) use layer::*;
+pub(crate) use layout::*;
 pub(crate) use system::*;
+pub(crate) use theme::*;
+pub(crate) use typed::*;
 
 pub(crate) const GLOBAL: &str = "\
 xtop - cross-platform TUI system monitor and kernel CLI
@@ -26,22 +34,26 @@ Commands:
   status [section]        Snapshot or one section (cpu, memory, swap; status --help)
   processes [options]     Print a process list (processes --help)
   watch [options]         Print periodic snapshots (watch --help)
+  hardware [--json]       Print the hardware inventory (hardware --help)
+  connections [--json]    List open TCP/UDP/Unix sockets (connections --help)
   info                    Show build, path and tool information
   doctor                  Diagnose the local installation
   completions <shell>     Print shell completions
   update [options]        Update the installation
   theme                   Manage themes (theme --help)
   layout                  Manage layouts (layout --help)
-  addon                   Manage installable themes and layouts
+  addon                   Manage catalog assets and runtime addons
+  layer                   Install and manage layers (layer --help)
   config                  Manage configuration and paths
-  plugin                  Manage compiled plugins
-  widget                  Manage compiled widget packs
-  mcp                     Run the MCP server over stdio
+  plugin                  Install and manage plugin addons (plugin --help)
+  effect                  Install and manage effect addons (effect --help)
+  widget                  Install and manage widget addons (widget --help)
+  extension               Install and manage extension addons (extension --help)
 
 Global options:
   --change-theme <theme>  Change the active theme and persist it
   --ct                    Deprecated alias for --change-theme
-  --gen-config            Create config.json, themes/x.jsonc and layouts/dashboard.jsonc
+  --gen-config            Create config.json, themes/x.jsonc and layouts/base.jsonc
   -V, --version           Print the version and exit
   -h, --help              Show this help and exit
 

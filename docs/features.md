@@ -64,6 +64,7 @@
   <li>Live search filtering by process name.</li>
   <li>Command bar (<code>/</code> or <code>ctrl+p</code>) with Themes, Layouts, Plugins and Processes pages; plugins can be enabled/disabled and the choice is persisted.</li>
   <li>Displays process name, CPU usage, and memory usage.</li>
+  <li>Unavailable process fields render as <code>?</code> in the TUI (user, command line and executable path when the OS does not expose them, e.g. protected Windows processes or other users' processes without privileges); the headless table shows <code>-</code> for a missing user, and the Windows process state stays empty because sinf does not expose it.</li>
 </ul>
 
 <h3 id="gpu">GPU</h3>
@@ -75,7 +76,7 @@
 <h3 id="battery">Battery</h3>
 
 <ul>
-  <li>Battery charge level gauges: real data on Linux (<code>/sys/class/power_supply</code>), macOS (<code>pmset</code>) and Windows (<code>GetSystemPowerStatus</code>, aggregate battery). Hosts without a battery show the honest empty state.</li>
+  <li>Battery charge level gauges: real data on Linux (<code>/sys/class/power_supply</code>), macOS (<code>pmset</code>) and Windows (<code>GetSystemPowerStatus</code>, aggregate battery). Machines without a battery show the honest empty state.</li>
 </ul>
 
 <hr>
@@ -95,7 +96,8 @@
 <h2 id="layouts">Layouts</h2>
 
 <ul>
-  <li>Layout modes and presets: the primary <code>Dashboard</code> layout is embedded; the other mode layouts and the <code>Detail Dashboard</code>, <code>Detail Network</code> and <code>Detail Processes</code> presets are catalog assets installed with <code>xtop layout download &lt;name&gt;</code>.</li>
+  <li>Layout modes and presets: the native <code>Base</code> layout is embedded; the mode layouts (including <code>Dashboard</code>) and the <code>Detail Dashboard</code>, <code>Detail Network</code> and <code>Detail Processes</code> presets are catalog assets installed with <code>xtop layout download &lt;name&gt;</code>.</li>
+  <li>Native widget pack: <code>base</code> plus the historical <code>header</code>, <code>cpu</code>, <code>memory</code>, <code>storage</code>, <code>network</code>, <code>processes</code>, <code>summary</code>, <code>disk_io</code> and <code>sensors</code> renderers are compiled into the kernel as plain Rust, so catalog and user layouts using those names render without WASM.</li>
   <li>Custom layouts defined as JSONC files with a recursive split/widget tree; every widget instance can carry an <code>options</code> object (CPU basis, cores, ifaces, ...) driven by the layout file.</li>
   <li>Full-screen mode for any widget toggled with <kbd>f</kbd>.</li>
   <li>Responsive design that adapts to terminal width and height automatically.</li>
@@ -125,8 +127,9 @@
 <h2 id="extensibility">Extensibility</h2>
 
 <ul>
-  <li>Plugins, widget packs, extensions and effects are compile-time (Cargo features + git dependencies); a plain build needs none of them.</li>
-  <li>Runtime widgets (opt-in <code>plugin-wasm</code> and <code>plugin-external</code> features) load widgets that are not compiled into the kernel: sandboxed <code>.wasm</code> modules (wasmi, fuel and memory limits) or one helper process per widget in any language over line-delimited JSON. They register through the plugin path, keep precedence over packs, and are referenced in layouts by name — see <a href="customization.md#runtime-widgets">customization.md</a>.</li>
+  <li>Plugins, runtime widgets, extensions and effects are addons installed with the typed <code>xtop plugin|widget|extension|effect install</code> groups; the base build links none of their implementation crates.</li>
+  <li>Runtime widgets are optional overrides, not required for historical layouts: the optional <code>wasm</code> provider layer runs <code>wasm_v1</code> widget addons and <code>runtime: wasm</code> guests as sandboxed <code>.wasm</code> modules (wasmi, fuel and memory limits), while plugin and effect addons run as line-delimited JSON helper processes. The kernel does not link wasmi; without the provider layer those guests are skipped with an <code>xtop layer install wasm</code> hint. Runtime widgets register through the plugin path, keep precedence over the compiled-in native pack, and are referenced in layouts by name — see <a href="customization.md#runtime-widgets">customization.md</a>.</li>
+  <li>Layers are installable capabilities separate from addons: <code>xtop layer install|list|use|remove|info|run|config</code> and direct <code>xtop &lt;layer&gt; ...</code> commands; the built-in <code>system</code> layer keeps the native pack and JSONC layouts, and external layers such as <code>net</code> and <code>dev</code> render continuous, responsive scenes (<code>Split</code>, <code>Panel</code>, <code>Text</code>, <code>Gauge</code>, <code>Bar</code>, <code>Sparkline</code>, <code>Chart</code>, <code>Table</code>, <code>ProcessTable</code>, <code>Widget</code> plus a controlled <code>Draw</code> escape) with actions, config schemas and English <code>--help</code> at every level.</li>
   <li>External themers can switch the active theme with <code>xtop --change-theme &lt;theme&gt;</code>; running instances follow the persisted change within one tick.</li>
 </ul>
 

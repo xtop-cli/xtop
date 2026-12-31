@@ -20,5 +20,6 @@ pub fn save_config(state: &AppState) {
     cfg.alerts = state.alerts.clone();
     cfg.keybindings = state.keybindings.clone();
     cfg.disabled_plugins = state.disabled_plugins.clone();
+    cfg.effect = state.effect.clone();
     let _ = config::save_config(&cfg);
 }

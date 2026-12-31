@@ -1,11 +1,19 @@
 [package]
-name = "xtop"
-version = "0.1.1"
+name = "xtop-cli"
+version = "0.1.3"
 edition = "2021"
-rust-version = "1.87"
+rust-version = "1.95"
 license = "GPL-3.0-or-later"
 description = "A modern, cross-platform TUI system monitor written in Rust"
 repository = "https://github.com/xtop-cli/xtop"
+documentation = "https://docs.rs/xtop-cli"
+readme = "README.md"
+keywords = ["system-monitor", "tui", "terminal", "monitoring", "cli"]
+categories = ["command-line-utilities"]
+
+[lib]
+name = "xtop"
+path = "src/lib.rs"
 
 [[bin]]
 name = "xtop"
@@ -14,61 +22,30 @@ path = "src/main.rs"
 [dependencies]
 crossterm = "0.29"
 ratatui = "0.30.2"
-sysinfo = "0.39"
+sinf = { version = "0.1.4", features = ["serde"] }
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
-toml = "0.8"
+xtop-addon-api = "0.0.1"
+xtop-layer-api = "0.0.1"
 
-# Contract crates from xtop-cli/api and the ecosystem repos (xtop-cli/plugins,
-# xtop-cli/extensions, xtop-cli/layouts, xtop-cli/widgets, xtop-cli/effects).
-# Distribution: git dependencies on the published repos, so a clean clone
-# builds without needing their sources checked out locally.
-xtop-plugin-api = { git = "https://github.com/xtop-cli/api" }
-xtop-extension-api = { git = "https://github.com/xtop-cli/api" }
-xtop-widget-api = { git = "https://github.com/xtop-cli/api" }
-xtop-effect-api = { git = "https://github.com/xtop-cli/api", optional = true }
-# xtop-cli/widgets (base and alternative packs, in their own repo).
-xtop-widgets = { git = "https://github.com/xtop-cli/widgets" }
-xtop-widget-blocks = { git = "https://github.com/xtop-cli/widgets", optional = true }
-xtop-layout = { git = "https://github.com/xtop-cli/layouts" }
-xtop-extension-mcp = { git = "https://github.com/xtop-cli/extensions", optional = true }
-xtop-plugin-samurai = { git = "https://github.com/xtop-cli/plugins", optional = true }
-xtop-effect-fade = { git = "https://github.com/xtop-cli/effects", optional = true }
-
-# Runtime widget hosts (xtop-cli/plugins): additive, opt-in features that open
-# the widget surface to code not compiled into the kernel — sandboxed WASM
-# modules (`plugin-wasm`) and helper processes in any language
-# (`plugin-external`). Consumed as git dependencies like the rest of the
-# ecosystem, so a clean clone builds without sibling checkouts.
-xtop-plugin-wasm = { git = "https://github.com/xtop-cli/plugins", optional = true }
-xtop-plugin-external = { git = "https://github.com/xtop-cli/plugins", optional = true }
+# Plugins, widgets, effects and extensions are runtime addons. The kernel
+# links the protocol-only `xtop-addon-api` and `xtop-layer-api` crates; its
+# native pack render interfaces are internal (core::pack, core::plugins).
+# WASM widgets run through the optional `wasm` provider layer; the kernel
+# does not link wasmi.
 
 [features]
-default = ["plugin-samurai", "mcp-extension"]
-plugin-samurai = ["dep:xtop-plugin-samurai"]
-mcp-extension = ["dep:xtop-extension-mcp"]
-widget-blocks = ["dep:xtop-widget-blocks"]
-effects = ["dep:xtop-effect-fade", "dep:xtop-effect-api"]
-# Runtime widget hosts: not in the default set on purpose (the compiled-in
-# widget system needs no extra runtime and no extra dependencies).
-plugin-wasm = ["dep:xtop-plugin-wasm"]
-plugin-external = ["dep:xtop-plugin-external"]
+# The base build is the kernel plus its native `base` widget, one embedded
+# layout (`Base`) and the embedded `x` theme. Everything else is a runtime
+# addon.
+default = []
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
-# Windows probes under src/core/providers/sysinfo/platform/windows.rs (thin FFI,
-# mirroring the raw extern "C" style of the unix probes).
-windows-sys = { version = "0.61", features = [
-    "Win32_Foundation",
-    "Win32_NetworkManagement_IpHelper",
-    "Win32_NetworkManagement_Ndis",
-    "Win32_Networking_WinSock",
-    "Win32_Storage_FileSystem",
-    "Win32_System_Diagnostics_ToolHelp",
-    "Win32_System_Power",
-    "Win32_System_SystemServices",
-] }
+# Battery probe under src/core/providers/sinf/platform/windows/battery/ uses
+# the Win32 power API; CPU and GPU sampling now live in sinf.
+windows-sys = { version = "0.61", features = ["Win32_System_Power"] }
