@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 concurrency:
   group: release-${{ github.ref }}
@@ -118,7 +119,8 @@ jobs:
           set -euo pipefail
           BIN="target/${{ matrix.target }}/release/xtop"
           [ "$RUNNER_OS" = "Windows" ] && BIN="${BIN}.exe"
-          "$BIN" status --json | grep -q '"kind": "status"' > /dev/null 2>&1
+          output="$("$BIN" status --json)"
+          printf '%s\n' "${output}" | grep -F '"kind": "status"' > /dev/null
 
       - name: Package
         shell: bash

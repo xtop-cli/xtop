@@ -1,0 +1,80 @@
+name: Auto-tag release
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: auto-tag-main
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  auto-tag:
+    name: Tag new Cargo.toml version and dispatch release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository (full history and tags)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version and check whether to release
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(awk '
+            /^\[package\]$/ { in_package = 1; next }
+            /^\[/          { in_package = 0 }
+            in_package && /^version[[:space:]]*=/ {
+              gsub(/[",]/, "", $3); print $3; exit
+            }
+          ' Cargo.toml)"
+          if [ -z "${version}" ]; then
+            echo "::error::Could not read version from Cargo.toml."
+            exit 1
+          fi
+          tag="v${version}"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "should_tag=false" >> "$GITHUB_OUTPUT"
+
+          if [ -n "$(git ls-remote --tags origin "refs/tags/${tag}")" ]; then
+            echo "Tag ${tag} already exists; nothing to release."
+            exit 0
+          fi
+          latest="$(git ls-remote --tags --refs origin 'refs/tags/v*' \
+            | sed 's#.*refs/tags/##' | sort -V | tail -n1 || true)"
+          if [ -n "${latest}" ]; then
+            newest="$(printf '%s\n%s\n' "${latest#v}" "${version}" | sort -V | tail -n1)"
+            if [ "${newest}" != "${version}" ]; then
+              echo "Cargo.toml version ${version} is not newer than ${latest}; skipping."
+              exit 0
+            fi
+          fi
+          echo "should_tag=true" >> "$GITHUB_OUTPUT"
+          echo "Will create ${tag} at ${GITHUB_SHA}."
+
+      - name: Create and push annotated tag
+        if: steps.version.outputs.should_tag == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${TAG}" -m "Release ${TAG}" "${GITHUB_SHA}"
+          git push origin "refs/tags/${TAG}"
+
+      - name: Trigger release workflow at the new tag
+        if: steps.version.outputs.should_tag == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh workflow run release.yml --repo "${GITHUB_REPOSITORY}" --ref "${TAG}"
