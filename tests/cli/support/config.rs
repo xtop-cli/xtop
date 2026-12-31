@@ -23,8 +23,12 @@ pub fn config_root(dir: &Path) -> PathBuf {
     {
         dir.join("Library").join("Application Support").join("xtop")
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     {
         dir.join("xtop")
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+    {
+        dir.join(".config").join("xtop")
     }
 }
