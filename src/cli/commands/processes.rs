@@ -51,7 +51,7 @@ pub(crate) fn processes_command(args: &[String]) -> anyhow::Result<()> {
         index += 1;
     }
 
-    let (snapshot, _info) = monitor::sample()?;
+    let (snapshot, _info) = monitor::sample_processes()?;
     if json {
         print_json(&monitor::processes_value(
             &snapshot, sort, descending, &filter, limit,

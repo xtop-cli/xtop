@@ -1,8 +1,8 @@
 //! sinf-backed system data provider.
 
+use super::platform;
 use sinf::component::Components;
 use sinf::disk::Disks;
-use sinf::gpu::Gpus;
 use sinf::network::Networks;
 use sinf::system::{CpuDetails, MemoryDetails, System};
 use std::cell::RefCell;
@@ -32,7 +32,9 @@ pub struct SinfProvider {
     disks: Disks,
     networks: Networks,
     components: Components,
-    gpus: Gpus,
+    gpus: platform::GpuSource,
+    cpu_usage: platform::CpuUsage,
+    cpu_usages: Vec<f64>,
     cpu_details: CpuDetails,
     memory_details: MemoryDetails,
     disk_details: Vec<DiskDetails>,

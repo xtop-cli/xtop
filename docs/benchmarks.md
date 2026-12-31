@@ -204,48 +204,48 @@ The C `fork+exec+wait4` runner plus macOS process launch has a ~1.5–3 ms floor
 
 | Tool | Version | Stack | First content ms (med / mean / p95) | Steady CPU % (med / mean) | Steady RSS MiB (med / mean / p95) |
 | --- | --- | --- | ---: | ---: | ---: |
-| **xtop** | 0.1.3 | Rust | 889.1 / 882.9 / 946.5 | 2.34 / 2.01 | 25.02 / 25.17 / 26.05 |
+| **xtop** | 0.1.3 | Rust | 237.5 / 238.3 / 254.2 | 1.56 / 1.67 | 25.15 / 25.13 / 25.21 |
 | **btop4win** | 1.0.5 | C++ | 89.4 / 93.5 / 109.4 | 0.78 / 0.89 | 19.95 / 19.94 / 20.02 |
 | **bottom** | 0.16.1 | Rust (btm) | 54.5 / 56.2 / 63.9 | 3.13 / 3.01 | 25.74 / 25.76 / 25.90 |
 | **htop-win** | 0.3.1 | Rust | 66.5 / 63.8 / 70.6 | 3.91 / 3.46 | 12.27 / 12.26 / 12.29 |
 
-First content = first ≥4 visible non-space characters after ANSI stripping; the harness answers OSC 10/11 color, DA1/DA2, cursor-position and kitty-keyboard queries. Steady CPU = process-tree kernel+user time from `GetProcessTimes` (includes descendants), quantized to the 15.6 ms Windows tick (0.78 % of one core over the 2 s window), with 2 s settle + 2 s sample window. RSS = process-tree `WorkingSetSize` from `K32GetProcessMemoryInfo`, averaged over the two samples. xtop samples its first full snapshot before drawing (the other monitors paint an initial frame immediately), so its first content is ~0.9 s and includes CPU/GPU initialization (on Windows sinf's first PDH counter add alone costs ~0.65 s); its steady CPU mean is ~2.0 % (median 2.34 %, the 0.78 % tick quantum). btop4win ships `btop.conf` with `update_ms = 1500`; bottom is the winget MSI build (1 s refresh); htop-win is a native Rust htop clone (1.5 s refresh).
+First content = first ≥4 visible non-space characters after ANSI stripping; the harness answers OSC 10/11 color, DA1/DA2, cursor-position and kitty-keyboard queries. Steady CPU = process-tree kernel+user time from `GetProcessTimes` (includes descendants), quantized to the 15.6 ms Windows tick (0.78 % of one core over the 2 s window), with 2 s settle + 2 s sample window. RSS = process-tree `WorkingSetSize` from `K32GetProcessMemoryInfo`, averaged over the two samples. xtop samples its first full snapshot before drawing (the other monitors paint an initial frame immediately), so its first content is ~0.24 s and includes CPU initialization; on Windows per-core CPU usage comes from `NtQuerySystemInformation` and the sinf GPU list (whose PDH query costs ~0.65 s once per process) loads on a background thread, so the TUI does not wait for PDH; its steady CPU is ~1.6 %. btop4win ships `btop.conf` with `update_ms = 1500`; bottom is the winget MSI build (1 s refresh); htop-win is a native Rust htop clone (1.5 s refresh).
 
 ### CLI startup (`--version`, Windows)
 
 | Tool | Command | Wall ms | CPU ms | RSS MiB |
 | --- | --- | ---: | ---: | ---: |
-| xtop | `xtop --version` | 39.2 | 62.5 | 9.70 |
-| btop4win | `btop4win --version` | 37.3 | 31.2 | 8.17 |
-| bottom | `btm --version` | 38.0 | 31.2 | 9.76 |
-| htop-win | `htop --version` | 30.5 | 15.6 | 7.95 |
+| xtop | `xtop --version` | 37.1 | 46.9 | 9.71 |
+| btop4win | `btop4win --version` | 30.0 | 31.2 | 8.17 |
+| bottom | `btm --version` | 38.3 | 31.2 | 9.76 |
+| htop-win | `htop --version` | 29.2 | 15.6 | 7.95 |
 
-The Python spawn runner plus Windows process creation has a ~30 ms floor here (`htop-win --version` measures 30.5 ms), so these startup figures are ~30–38 ms above their Linux counterparts; compare relative values. CPU can exceed wall time when startup uses more than one core.
+The Python spawn runner plus Windows process creation has a ~29 ms floor here (`htop-win --version` measures 29.2 ms), so these startup figures are ~29–37 ms above their Linux counterparts; compare relative values. CPU can exceed wall time when startup uses more than one core.
 
 ### One-shot snapshots and CLI workloads (Windows)
 
 | Tool | Workload | Command | Wall ms | CPU ms | RSS MiB | Output |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
-| xtop | xtop --version | `--version` | 39.6 | 31.2 | 9.70 | 11 B |
-| xtop | xtop status --json | `status --json` | 825.1 | 781.2 | 23.21 | 10.1 KiB |
-| xtop | xtop status memory --json | `status memory --json` | 38.1 | 46.9 | 10.03 | 0.4 KiB |
-| xtop | xtop status cpu --json | `status cpu --json` | 917.7 | 687.5 | 19.20 | 3.3 KiB |
-| xtop | xtop status disks --json | `status disks --json` | 49.3 | 46.9 | 10.37 | 2.2 KiB |
-| xtop | xtop status network --json | `status network --json` | 272.2 | 46.9 | 10.30 | 0.4 KiB |
-| xtop | xtop hardware --json | `hardware --json` | 106.9 | 78.1 | 15.40 | 12.3 KiB |
-| xtop | xtop connections --json | `connections --json` | 42.9 | 31.2 | 10.14 | 10.4 KiB |
-| xtop | xtop processes --json | `processes --json` | 843.0 | 812.5 | 23.20 | 18.7 KiB |
-| xtop | xtop info --json | `info --json` | 38.6 | 31.2 | 9.96 | 0.8 KiB |
-| tasklist | tasklist /FO CSV /NH | `/FO CSV /NH` | 448.1 | 250.0 | 12.23 | 7.6 KiB |
-| powershell | powershell Get-CimInstance Win32_OperatingSystem (memory) | `-NoProfile -Command` CIM query | 809.9 | 968.8 | 78.05 | 67 B |
+| xtop | xtop --version | `--version` | 42.8 | 78.1 | 9.71 | 11 B |
+| xtop | xtop status --json | `status --json` | 760.3 | 750.0 | 23.18 | 9.9 KiB |
+| xtop | xtop status memory --json | `status memory --json` | 45.0 | 78.1 | 9.99 | 0.4 KiB |
+| xtop | xtop status cpu --json | `status cpu --json` | 315.8 | 78.1 | 14.53 | 3.1 KiB |
+| xtop | xtop status disks --json | `status disks --json` | 45.0 | 46.9 | 10.36 | 2.2 KiB |
+| xtop | xtop status network --json | `status network --json` | 270.9 | 46.9 | 10.27 | 0.4 KiB |
+| xtop | xtop hardware --json | `hardware --json` | 99.8 | 125.0 | 15.40 | 12.3 KiB |
+| xtop | xtop connections --json | `connections --json` | 44.5 | 46.9 | 10.14 | 9.6 KiB |
+| xtop | xtop processes --json | `processes --json` | 316.9 | 375.0 | 17.69 | 23.0 KiB |
+| xtop | xtop info --json | `info --json` | 39.5 | 46.9 | 9.94 | 0.8 KiB |
+| tasklist | tasklist /FO CSV /NH | `/FO CSV /NH` | 442.5 | 281.2 | 12.24 | 7.7 KiB |
+| powershell | powershell Get-CimInstance Win32_OperatingSystem (memory) | `-NoProfile -Command` CIM query | 775.9 | 937.5 | 78.26 | 67 B |
 
-`xtop status` (summary) and `processes` include the 230 ms CPU sampling warm-up plus sinf provider setup (CPU/GPU initialization, ~0.3–0.6 s on Windows), landing at ~0.8–0.9 s wall; `status cpu` (~0.9 s) includes sinf's PDH CPU initialization (~645 ms) plus the warm-up waited after it; `status network` (~270 ms) keeps the warm-up and interface refresh; quick paths (`memory`, `disks`, `hardware`, `connections`, `info`, `--version`) avoid both. Windows has no `free`/`uptime`/procps `ps`: `tasklist /FO CSV /NH` and the PowerShell 5.1 `Get-CimInstance Win32_OperatingSystem` memory query are system stand-ins.
+`xtop status --json` (summary) includes the 230 ms CPU sampling warm-up, sinf provider setup and a wait for the deferred Windows GPU list (sinf's GPU query initializes PDH, ~0.65 s once per process), landing at ~0.76 s wall; `status cpu` (~0.32 s) samples per-core times natively on Windows (`NtQuerySystemInformation`) and waits the 230 ms warm-up; `processes --json` (~0.32 s) uses the same native sampler and does not wait for GPUs; `status network` (~270 ms) keeps the warm-up and interface refresh; quick paths (`memory`, `disks`, `hardware`, `connections`, `info`, `--version`) avoid both. `status gpu` still calls sinf's GPU list directly (~0.65 s). Windows has no `free`/`uptime`/procps `ps`: `tasklist /FO CSV /NH` and the PowerShell 5.1 `Get-CimInstance Win32_OperatingSystem` memory query are system stand-ins.
 
 ### Footprint (Windows)
 
 | Tool | Version | Stack | Source | Package (compressed) | Installed footprint | Executable | Notes |
 | --- | --- | --- | --- | ---: | ---: | ---: | --- |
-| **xtop** | 0.1.3 | Rust | local release binary | — | 4.44 MiB | 4.44 MiB | Cargo.lock: 214 packages, 204 unique crate names |
+| **xtop** | 0.1.3 | Rust | local release binary | — | 4.42 MiB | 4.42 MiB | Cargo.lock: 214 packages, 204 unique crate names |
 | btop4win | 1.0.5 | C++ | winget (`aristocratos.btop4win`) | 0.99 MiB | 2.69 MiB | 2.59 MiB | binary name `btop4win`; ships `btop.conf` (`update_ms = 1500`), 26 themes, docs |
 | bottom | 0.16.1 | Rust (btm) | winget MSI (`Clement.bottom`) | 1.97 MiB | 5.64 MiB | 5.61 MiB | binary name `btm`; MSI + shell completions |
 | htop-win | 0.3.1 | Rust | winget (`faratech.htop-win`) | 1.12 MiB | 1.12 MiB | 1.12 MiB | single `htop.exe`; native Rust htop clone |
@@ -263,13 +263,13 @@ The Python spawn runner plus Windows process creation has a ~30 ms floor here (`
 
 | Observation | Result |
 | --- | --- |
-| Fastest TUI first content | bottom 54.5 ms; htop-win 66.5 ms; btop4win 89.4 ms; xtop 889.1 ms |
-| Lowest steady RSS | htop-win 12.27 MiB; btop4win 19.95 MiB; xtop 25.02 MiB; bottom 25.74 MiB |
-| Lowest steady CPU (median) | btop4win 0.78 %; xtop 2.34 % (mean 2.01 %); bottom 3.13 %; htop-win 3.91 % |
-| Fastest xtop snapshot | `status memory --json` 38.1 ms; `info --json` 38.6 ms; `connections --json` 42.9 ms; `status disks --json` 49.3 ms; `hardware --json` 106.9 ms |
-| Full xtop snapshot | `status --json` 825.1 ms, 781.2 ms CPU, 23.21 MiB; `processes --json` 843.0 ms, 812.5 ms CPU |
-| Comparable snapshots | tasklist `/FO CSV /NH` 448.1 ms / 250.0 ms CPU / 12.23 MiB; PowerShell CIM memory query 809.9 ms / 968.8 ms CPU / 78.05 MiB |
-| Single-binary footprint | htop-win 1.12 MiB; btop4win 2.59 MiB (2.69 MiB installed); xtop 4.44 MiB; bottom 5.61 MiB (5.64 MiB installed) |
+| Fastest TUI first content | bottom 54.5 ms; htop-win 66.5 ms; btop4win 89.4 ms; xtop 237.5 ms |
+| Lowest steady RSS | htop-win 12.27 MiB; btop4win 19.95 MiB; xtop 25.15 MiB; bottom 25.74 MiB |
+| Lowest steady CPU (median) | btop4win 0.78 %; xtop 1.56 % (mean 1.67 %); bottom 3.13 %; htop-win 3.91 % |
+| Fastest xtop snapshot | `info --json` 39.5 ms; `connections --json` 44.5 ms; `status memory --json` 45.0 ms; `status disks --json` 45.0 ms; `hardware --json` 99.8 ms |
+| Full xtop snapshot | `status --json` 760.3 ms, 750.0 ms CPU, 23.18 MiB (waits for the sinf GPU list); `processes --json` 316.9 ms, 375.0 ms CPU |
+| Comparable snapshots | tasklist `/FO CSV /NH` 442.5 ms / 281.2 ms CPU / 12.24 MiB; PowerShell CIM memory query 775.9 ms / 937.5 ms CPU / 78.26 MiB |
+| Single-binary footprint | htop-win 1.12 MiB; btop4win 2.59 MiB (2.69 MiB installed); xtop 4.42 MiB; bottom 5.61 MiB (5.64 MiB installed) |
 
 ### Methodology and limitations (Windows)
 
@@ -278,6 +278,6 @@ The Python spawn runner plus Windows process creation has a ~30 ms floor here (`
 - **TUI isolation:** ConPTY via pywinpty 3.1.2. Each tool runs with isolated `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP` under temp; `btop4win` reads the `btop.conf` shipped next to its executable and `bottom` resolves `%APPDATA%` through the Windows known-folder API, so their config persists per tool across runs. 2 warm-ups + 7 measured runs.
 - **TUI metrics:** first content is when the ConPTY stream first yields ≥4 visible non-space characters after ANSI stripping; steady-state starts 2 s after first content and samples over the next 2 s. CPU is process-tree kernel+user time from `GetProcessTimes` (live descendants only; no exited-child accounting), quantized to the 15.6 ms Windows tick (0.78 % of one core over the 2 s window). RSS is process-tree `WorkingSetSize` from `K32GetProcessMemoryInfo` averaged over two samples.
 - **CLI metrics:** direct execution with isolated `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP`; wall/CPU/RSS from a Python spawn runner reading `GetProcessTimes` and `K32GetProcessMemoryInfo` (`PeakWorkingSetSize`, includes the runner's ~8–10 MiB baseline); 1 warm-up + 5 runs; output size is stdout bytes. `tasklist` and Windows PowerShell 5.1 are system binaries.
-- **Limitations:** Windows has no procps `top`/`free`/`uptime`, so `tasklist /FO CSV /NH` and a PowerShell `Get-CimInstance Win32_OperatingSystem` memory query stand in for process and memory snapshots. On Windows, process details skip the open-file list (sinf's Windows probe walks the whole system handle table per process) and read thread counts from `Process::thread_count()`; sinf exposes no Windows load average or GPU temperature, so those values render as `n/a`/`null` (GPU utilization is `n/a` when DXGI reports no counter), process state stays empty and a zero start time reports age 0. On Windows xtop refreshes CPU details every 5 s, components every 30 s, caches routes/DNS for 15 s and skips the unix-only top-task refresh, because those sinf calls cost milliseconds each there (WMI thermal zone, power-scheme/frequency queries, DNS lookup). Refresh intervals differ (btop4win 1500 ms, bottom 1 s, htop-win 1500 ms, xtop 1000 ms), so steady CPU is not normalized; these are single-host measurements, not a controlled statistical study.
+- **Limitations:** Windows has no procps `top`/`free`/`uptime`, so `tasklist /FO CSV /NH` and a PowerShell `Get-CimInstance Win32_OperatingSystem` memory query stand in for process and memory snapshots. On Windows, process details skip the open-file list (sinf's Windows probe walks the whole system handle table per process) and read thread counts from `Process::thread_count()`; sinf exposes no Windows load average or GPU temperature, so those values render as `n/a`/`null` (GPU utilization is `n/a` when DXGI reports no counter), process state stays empty and a zero start time reports age 0. On Windows xtop refreshes CPU details every 5 s, components every 30 s, caches routes/DNS for 15 s and skips the unix-only top-task refresh, because those sinf calls cost milliseconds each there (WMI thermal zone, power-scheme/frequency queries, DNS lookup). CPU usage is sampled natively with `NtQuerySystemInformation(SystemProcessorPerformanceInformation)` (sinf's PDH CPU counters cost ~0.65 s once per process); the sinf GPU list still uses PDH and loads on a background thread after startup (one-shot snapshots that include GPUs wait for it, `processes` and the TUI do not), so `status --json` stays at ~0.76 s while the TUI first frame is ~0.24 s. Refresh intervals differ (btop4win 1500 ms, bottom 1 s, htop-win 1500 ms, xtop 1000 ms), so steady CPU is not normalized; these are single-host measurements, not a controlled statistical study.
 
 *Raw data and harness for this run were temporary under `%TEMP%\opencode\` (`tui_bench_win.py`, `cli_bench_win.py`, `winproc.py`, `results-tui-win.json`, `results-cli-win.json`) and are not committed.*

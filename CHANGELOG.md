@@ -66,6 +66,19 @@
   zone, power-scheme/frequency queries, DNS lookup). Linux/macOS cadences
   and behavior are unchanged; ticks on the test host go from ~32 ms to
   ~22 ms and steady TUI CPU mean from 2.79 % to 2.01 %.
+- Windows native CPU sampling and deferred GPU load: per-core CPU usage comes
+  from `NtQuerySystemInformation(SystemProcessorPerformanceInformation)`
+  (`platform/windows/cpu/`) instead of sinf's PDH counters (~650 ms one-time
+  init); sinf only refreshes CPU names/frequencies on Windows
+  (`platform::cpu_refresh_kind()`). The sinf GPU list (PDH GPU-engine query)
+  loads on a background thread (`platform/windows/gpus/`): the TUI first
+  frame and `processes` no longer wait for it, while one-shot snapshots that
+  include GPUs wait via `SinfProvider::ensure_gpus_ready`. Linux/macOS
+  behavior is unchanged (`platform/shared/{cpu_usage,gpu_source}.rs` are
+  no-op wrappers that delegate to sinf exactly as before). On the test host
+  the TUI first frame drops from ~0.9 s to ~0.24 s, `status cpu` from
+  ~0.92 s to ~0.32 s and `processes` from ~0.82 s to ~0.32 s; `status --json`
+  stays ~0.76 s because it includes the sinf GPU list.
 - Windows CLI test isolation also sets `APPDATA`, and cfg-gated test imports
   plus test-only helper attributes keep `cargo clippy -D warnings` clean on
   Windows.

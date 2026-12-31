@@ -19,7 +19,8 @@ impl SinfProvider {
             self.mount_options = read_mount_options();
             self.last_mount_options = Some(now);
         }
-        if self.gpus.is_empty() && stale(self.last_fallback_gpus, GPU_FALLBACK_INTERVAL, now) {
+        if self.gpus.needs_fallback() && stale(self.last_fallback_gpus, GPU_FALLBACK_INTERVAL, now)
+        {
             self.fallback_gpus = fallback_gpus();
             self.last_fallback_gpus = Some(now);
         }

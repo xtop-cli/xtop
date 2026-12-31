@@ -6,7 +6,12 @@
 mod battery;
 mod cadence;
 mod capabilities;
+mod cpu;
+mod gpus;
 mod users;
+
+pub use cpu::{cpu_refresh_kind, CpuUsage};
+pub use gpus::GpuSource;
 
 pub use cadence::{
     components_interval, cpu_details_interval, network_meta_ttl, tasks_refresh_needed,

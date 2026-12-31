@@ -1,12 +1,11 @@
 //! GPU snapshot mapping (with the cached native fallback).
 
-use sinf::gpu::Gpus;
 use xtop_addon_api::model::GpuInfo;
 
 use super::super::super::platform;
 use super::super::SinfProvider;
 
-pub(crate) fn map_gpus(gpus: &Gpus, fallback: &[GpuInfo]) -> Vec<GpuInfo> {
+pub(crate) fn map_gpus(gpus: &platform::GpuSource, fallback: &[GpuInfo]) -> Vec<GpuInfo> {
     if gpus.is_empty() {
         return fallback.to_vec();
     }

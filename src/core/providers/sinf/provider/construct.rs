@@ -7,7 +7,6 @@ use super::system_info::initial_system_info;
 use super::{SinfProvider, DEFAULT_MAX_PROCESSES, DISK_DETAILS_INTERVAL};
 use sinf::component::Components;
 use sinf::disk::Disks;
-use sinf::gpu::Gpus;
 use sinf::network::Networks;
 use sinf::system::System;
 use std::collections::HashMap;
@@ -25,17 +24,14 @@ impl SinfProvider {
             .unwrap_or(DEFAULT_MAX_PROCESSES)
             .max(1);
         let gpu_details = gpu_details_enabled() || platform::gpu_refresh_by_default();
+        let cpu_usage = platform::CpuUsage::new();
         let mut sys = System::new_with_specifics(refresh_kind(false))?;
         refresh_top_tasks(&mut sys, max_processes);
         let io_started = Instant::now();
         let disks = Disks::new_with_refreshed_list()?;
         let networks = Networks::new_with_refreshed_list()?;
         let components = Components::new_with_refreshed_list()?;
-        let gpus = if gpu_details {
-            Gpus::new_with_refreshed_list()?
-        } else {
-            Gpus::new_with_refreshed_names()?
-        };
+        let gpus = platform::GpuSource::new(gpu_details)?;
         let cpu_details = sys.cpu_details();
         let memory_details = sys.memory_details();
         let disk_details = details::collect_disk_details(&disks);
@@ -46,6 +42,8 @@ impl SinfProvider {
             networks,
             components,
             gpus,
+            cpu_usage,
+            cpu_usages: Vec::new(),
             cpu_details,
             memory_details,
             disk_details,

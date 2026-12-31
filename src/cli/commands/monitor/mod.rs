@@ -40,6 +40,11 @@ impl Monitor {
         Ok(Self { provider })
     }
 
+    /// Wait for deferred GPU data (Windows background load; no-op elsewhere).
+    pub(crate) fn wait_for_gpus(&mut self) {
+        self.provider.ensure_gpus_ready();
+    }
+
     pub(crate) fn snapshot(&self) -> (SystemSnapshot, SystemInfo) {
         (self.provider.snapshot(), self.provider.system_info())
     }
@@ -49,7 +54,14 @@ impl Monitor {
     }
 }
 
-/// One-shot sample for status and processes.
+/// One-shot sample for status snapshots (waits for deferred GPUs).
 pub(crate) fn sample() -> anyhow::Result<(SystemSnapshot, SystemInfo)> {
+    let mut monitor = Monitor::try_new()?;
+    monitor.wait_for_gpus();
+    Ok(monitor.snapshot())
+}
+
+/// One-shot sample for the process list (does not need GPUs).
+pub(crate) fn sample_processes() -> anyhow::Result<(SystemSnapshot, SystemInfo)> {
     Ok(Monitor::try_new()?.snapshot())
 }

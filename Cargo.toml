@@ -47,6 +47,11 @@ libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 # Windows probes under src/core/providers/sinf/platform/windows/ (thin FFI,
-# mirroring the raw extern "C" style of the unix probes). Only the battery
-# probe still calls into Win32.
-windows-sys = { version = "0.61", features = ["Win32_System_Power"] }
+# mirroring the raw extern "C" style of the unix probes): the battery probe
+# uses the Win32 power API and the CPU sampler uses
+# NtQuerySystemInformation(SystemProcessorPerformanceInformation).
+windows-sys = { version = "0.61", features = [
+    "Win32_System_Power",
+    "Win32_System_WindowsProgramming",
+    "Wdk_System_SystemInformation",
+] }

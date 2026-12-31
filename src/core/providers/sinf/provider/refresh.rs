@@ -12,11 +12,10 @@ impl SinfProvider {
     pub(super) fn refresh_impl(&mut self) {
         let elapsed = self.last_refresh.elapsed().as_secs_f64();
         self.sys.refresh_specifics(refresh_kind(false));
+        self.cpu_usages = self.cpu_usage.sample();
         self.disks.refresh(true);
         self.networks.refresh(true);
-        if self.gpu_details {
-            self.gpus.refresh(true);
-        }
+        self.gpus.refresh(self.gpu_details);
         let now = Instant::now();
         if self
             .last_tasks
@@ -57,9 +56,15 @@ pub(super) fn refresh_kind(with_tasks: bool) -> RefreshKind {
         processes.without_tasks()
     };
     RefreshKind::nothing()
-        .with_cpu(CpuRefreshKind::everything())
+        .with_cpu(cpu_refresh_kind())
         .with_memory(MemoryRefreshKind::everything())
         .with_processes(processes)
+}
+
+/// CPU refresh kind for sinf: everything on platforms where sinf samples
+/// usage, names/frequencies only where the platform samples it natively.
+pub(super) fn cpu_refresh_kind() -> CpuRefreshKind {
+    platform::cpu_refresh_kind()
 }
 
 pub(super) fn refresh_top_tasks(sys: &mut System, max: usize) {

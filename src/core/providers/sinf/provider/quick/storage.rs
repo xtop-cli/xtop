@@ -2,10 +2,9 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use sinf::disk::Disks;
-use sinf::gpu::Gpus;
 use xtop_addon_api::model::{DiskIOInfo, SystemDetails, SystemInfo, SystemSnapshot};
 
-use super::super::super::platform::read_batteries;
+use super::super::super::platform::{read_batteries, GpuSource};
 use super::super::construct::gpu_details_enabled;
 use super::super::details::collect_disk_details;
 use super::super::probes::fallback_gpus;
@@ -71,13 +70,8 @@ pub(crate) fn battery() -> Result<(SystemSnapshot, SystemInfo), String> {
 }
 
 pub(crate) fn gpu() -> Result<(SystemSnapshot, SystemInfo), String> {
-    let gpus = if gpu_details_enabled() {
-        Gpus::new_with_refreshed_list()
-    } else {
-        Gpus::new_with_refreshed_names()
-    }
-    .map_err(|error| error.to_string())?;
-    let fallback = if gpus.is_empty() {
+    let gpus = GpuSource::load(gpu_details_enabled()).map_err(|error| error.to_string())?;
+    let fallback = if gpus.needs_fallback() {
         fallback_gpus()
     } else {
         Vec::new()
