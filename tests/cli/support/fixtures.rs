@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+#[cfg(target_os = "linux")]
 use super::config::config_root;
 
 #[cfg(target_os = "linux")]
