@@ -12,7 +12,6 @@ const WARMUP_MS: u64 = 230;
 
 pub(crate) fn cpu() -> Result<(SystemSnapshot, SystemInfo), String> {
     let started = Instant::now();
-    let sampler = platform::CpuUsage::new();
     let kind = RefreshKind::nothing().with_cpu(cpu_refresh_kind());
     let mut sys = System::new_with_specifics(kind).map_err(|error| error.to_string())?;
     let settle = platform::cpu_warmup_settle(started.elapsed(), Duration::from_millis(WARMUP_MS));
@@ -20,10 +19,9 @@ pub(crate) fn cpu() -> Result<(SystemSnapshot, SystemInfo), String> {
         std::thread::sleep(settle);
     }
     sys.refresh_specifics(kind);
-    let usages = sampler.sample();
     let details = sys.cpu_details();
     let info = initial_system_info(&sys, &details);
-    let cpus = map_cpus(&sys, &details, &usages);
+    let cpus = map_cpus(&sys, &details);
     let snapshot = SystemSnapshot {
         cpus,
         cpu_temp: details.temperature_celsius.unwrap_or(0.0) as f64,

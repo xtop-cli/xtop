@@ -1326,8 +1326,6 @@ dependencies = [
 [[package]]
 name = "sinf"
 version = "0.1.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "36a91872def2220967c7ef98487ef35ed2dcfb540d699530a53a6e8c80b1bf5c"
 dependencies = [
  "libc",
  "ntapi",

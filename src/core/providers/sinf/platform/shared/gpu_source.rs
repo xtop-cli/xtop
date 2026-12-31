@@ -1,6 +1,5 @@
-//! Synchronous GPU source wrapper (non-Windows platforms).
+//! Synchronous GPU source wrapper.
 //!
-//! Keeps the historical `sinf::gpu::Gpus` construction and refresh semantics:
 //! `new(detailed)` loads immediately (`new_with_refreshed_list` when detailed,
 //! `new_with_refreshed_names` otherwise) and `refresh(detailed)` refreshes
 //! only when detailed.
@@ -31,9 +30,6 @@ impl GpuSource {
             self.inner.refresh(true);
         }
     }
-
-    /// No background load exists here; nothing to wait for.
-    pub fn ensure_ready(&mut self) {}
 
     pub fn needs_fallback(&self) -> bool {
         self.inner.is_empty()

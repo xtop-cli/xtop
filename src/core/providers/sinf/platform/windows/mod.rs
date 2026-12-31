@@ -1,17 +1,13 @@
 //! Windows fallback probes not covered by sinf.
 //!
-//! sinf resolves CPU/network/process/mount data on Windows; the battery
-//! probe and the process SID→RID display mapping remain here.
+//! sinf resolves CPU, GPU, network, process and mount data on Windows; the
+//! battery probe, process SID-to-RID mapping, capabilities and cadences remain
+//! here.
 
 mod battery;
 mod cadence;
 mod capabilities;
-mod cpu;
-mod gpus;
 mod users;
-
-pub use cpu::{cpu_refresh_kind, CpuUsage};
-pub use gpus::GpuSource;
 
 pub use cadence::{
     components_interval, cpu_details_interval, network_meta_ttl, tasks_refresh_needed,

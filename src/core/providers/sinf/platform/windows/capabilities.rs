@@ -5,10 +5,15 @@ use std::time::Duration;
 
 use xtop_addon_api::model::LoadAvg;
 
-/// `sinf::Process::open_files_list` walks the system handle table per call;
-/// snapshot assembly skips it on Windows.
+/// Resolving open files on Windows duplicates each disk handle (~60-80 ms per
+/// batch of top processes); opt in with `XTOP_OPEN_FILES=1`.
 pub fn open_files_supported() -> bool {
-    false
+    std::env::var("XTOP_OPEN_FILES").is_ok_and(|value| {
+        matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "yes" | "on"
+        )
+    })
 }
 
 /// `sinf` cannot read Windows process states and reports `Run` for all.
@@ -32,10 +37,10 @@ pub fn run_time(now: u64, start_time: u64) -> u64 {
     }
 }
 
-/// Windows CPU initialization (PDH counters) already outlasts the warm-up and
-/// collects the first sample, so the full warm-up is waited after it.
-pub fn cpu_warmup_settle(_init_elapsed: Duration, warmup: Duration) -> Duration {
-    warmup
+/// CPU times are sampled natively by sinf; count initialization toward the
+/// warm-up like the other backends.
+pub fn cpu_warmup_settle(init_elapsed: Duration, warmup: Duration) -> Duration {
+    warmup.saturating_sub(init_elapsed)
 }
 
 /// Windows has no load average: `sinf` returns `Unsupported`. NaN marks the
@@ -59,10 +64,10 @@ pub fn gpu_temperature() -> f32 {
     f32::NAN
 }
 
-/// Windows `sinf` has no name-only GPU fast path (it falls back to the full
-/// DXGI query), so the full refresh runs every tick by default.
+/// Names-only GPU enumeration is available through sinf on Windows, so full
+/// usage/memory stays opt-in through `XTOP_GPU_DETAILS`.
 pub fn gpu_refresh_by_default() -> bool {
-    true
+    false
 }
 
 #[cfg(test)]
@@ -71,19 +76,22 @@ mod tests {
 
     #[test]
     fn windows_placeholders_are_marked_unavailable() {
-        assert!(!open_files_supported());
         assert!(!process_state_supported());
         assert_eq!(run_time(1_000, 0), 0);
         assert_eq!(run_time(1_000, 400), 600);
         assert!(gpu_usage(None).is_nan());
         assert_eq!(gpu_usage(Some(12.5)), 12.5);
         assert!(gpu_temperature().is_nan());
-        assert!(gpu_refresh_by_default());
+        assert!(!gpu_refresh_by_default());
         assert!(load_average().one.is_nan());
         let warmup = Duration::from_millis(230);
         assert_eq!(
+            cpu_warmup_settle(Duration::from_millis(50), warmup),
+            Duration::from_millis(180)
+        );
+        assert_eq!(
             cpu_warmup_settle(Duration::from_millis(645), warmup),
-            warmup
+            Duration::ZERO
         );
     }
 }

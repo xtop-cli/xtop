@@ -6,13 +6,12 @@ use sinf::system::{
     CpuRefreshKind, MemoryRefreshKind, Pid, ProcessRefreshKind, ProcessesToUpdate, RefreshKind,
     System,
 };
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 impl SinfProvider {
     pub(super) fn refresh_impl(&mut self) {
         let elapsed = self.last_refresh.elapsed().as_secs_f64();
         self.sys.refresh_specifics(refresh_kind(false));
-        self.cpu_usages = self.cpu_usage.sample();
         self.disks.refresh(true);
         self.networks.refresh(true);
         self.gpus.refresh(self.gpu_details);
@@ -27,7 +26,7 @@ impl SinfProvider {
         if self.last_components.is_none_or(|last| {
             now.duration_since(last) >= platform::components_interval(COMPONENTS_INTERVAL)
         }) {
-            self.components.refresh(true);
+            self.components.refresh_temperatures();
             self.last_components = Some(now);
         }
         if self.last_cpu_details.is_none_or(|last| {
@@ -61,10 +60,10 @@ pub(super) fn refresh_kind(with_tasks: bool) -> RefreshKind {
         .with_processes(processes)
 }
 
-/// CPU refresh kind for sinf: everything on platforms where sinf samples
-/// usage, names/frequencies only where the platform samples it natively.
+/// CPU refresh kind for sinf: usage plus names/frequencies; xtop clamps its
+/// own tick interval to 100 ms, so honor that floor where sinf supports it.
 pub(super) fn cpu_refresh_kind() -> CpuRefreshKind {
-    platform::cpu_refresh_kind()
+    CpuRefreshKind::everything().with_min_interval(Duration::from_millis(100))
 }
 
 pub(super) fn refresh_top_tasks(sys: &mut System, max: usize) {

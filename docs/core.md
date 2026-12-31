@@ -100,36 +100,36 @@ model in `xtop-addon-api::model`.
   The tree is crate-private. Batteries refresh every 15 s; the macOS
   mount-options and native GPU fallbacks every 30 s, and the mount fallback
   only runs when sinf supplied no options while the GPU fallback only runs
-  when sinf lists no GPUs. sinf supplies the CPU details, interface IPs,
-  thread counts, mount options on Linux and Windows and user names.
-  each platform module owns its capability/cadence files
-  (`platform/{linux,macos,windows,fallback}/{capabilities,cadence}.rs`):
-  on Windows the provider skips open-file lists (sinf walks the whole
-  system handle table per process), reads thread counts from
-  `Process::thread_count()`, waits the full CPU warm-up, leaves process
-  state empty and a zero start time at age 0, marks unavailable load/GPU
-  values as NaN and refreshes GPUs every tick by default. Windows also uses
-  relaxed cadences for expensive sinf calls: CPU details every 5 s (WMI
+  when sinf lists no GPUs. sinf supplies CPU usage/details, GPUs, interface
+  IPs, thread counts, mount options on Linux and Windows and user names.
+  Each platform module owns its capability/cadence files
+  (`platform/{linux,macos,windows,fallback}/{capabilities,cadence}.rs`).
+  On Windows the provider reads thread counts from
+  `Process::thread_count()`, leaves process state empty and a zero start
+  time at age 0, and marks unavailable load/GPU values as NaN. Open-file
+  lists on Windows are opt-in with `XTOP_OPEN_FILES=1` (`System::open_files_lists`
+  resolves the batch in ~60-80 ms for the top processes), while Linux and
+  macOS keep collecting them by default. Windows also
+  uses relaxed cadences for expensive sinf calls: CPU details every 5 s (WMI
   thermal zone, power-scheme/frequency queries), components every 30 s and a
   15 s TTL for snapshot routes/DNS (`details::NetworkMetaCache`), while the
-  unix-only top-task refresh is skipped. Windows samples per-core CPU usage
-  natively with `NtQuerySystemInformation` (`platform/windows/cpu/`; sinf
-  only refreshes names/frequencies) because sinf's PDH counters cost
-  ~0.65 s once per process, and loads the sinf GPU list on a background
-  thread (`platform/windows/gpus/`): one-shot snapshots that include GPUs
-  wait via `SinfProvider::ensure_gpus_ready`, `processes` and the TUI do
-  not. Linux, macOS and fallback keep the historical behavior and cadences
-  in their own modules; their `platform/shared/{cpu_usage,gpu_source}.rs`
-  wrappers are no-ops that delegate to sinf exactly as before.
+  unix-only top-task refresh is skipped. Linux, macOS and fallback keep the
+  historical behavior and cadences in their own modules. GPU enumeration
+  defaults to sinf's names-only path on every platform (DXGI on Windows);
+  full usage/memory stays opt-in via `XTOP_GPU_DETAILS=1`.
 - `CompositeProvider` merges the primary provider with plugin data
   providers. `snapshot()` starts from the primary and overlays empty
   `disk_io`, `batteries`, `gpus` and `sys_info` from extras; otherwise the
   primary wins and extras only fill the gaps.
 - The process snapshot is sorted by CPU usage and capped by
   `XTOP_MAX_PROCESSES` (default 200). Expensive per-process network
-  accounting and open-file resolution are bounded to the top processes; on
-  Windows the open-file list is skipped and thread counts come from the
-  process entry instead of a per-PID thread scan.
+  accounting and open-file resolution are bounded to the top processes and
+  use sinf's batch APIs (`System::process_network_usages`,
+  `System::open_files_lists`); on Windows the opt-in open-file list comes from
+  one handle-table snapshot per batch and thread counts come from the process
+  entry instead of a per-PID thread scan. Component temperatures refresh
+  through `Components::refresh_temperatures()`, and the routes/DNS collectors
+  use sinf's cached variants underneath the snapshot TTL cache.
 
 Missing hardware is reported as an empty value or `None`. The core does not
 fabricate readings. Values sinf marks as unavailable on Windows (load

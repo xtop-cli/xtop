@@ -33,8 +33,6 @@ pub struct SinfProvider {
     networks: Networks,
     components: Components,
     gpus: platform::GpuSource,
-    cpu_usage: platform::CpuUsage,
-    cpu_usages: Vec<f64>,
     cpu_details: CpuDetails,
     memory_details: MemoryDetails,
     disk_details: Vec<DiskDetails>,

@@ -5,6 +5,7 @@
 //! PID/start_time for a few seconds; one-shot commands still get fresh data
 //! on their first snapshot.
 
+use super::batch::ProcessBatch;
 use super::common::MAX_OPEN_FILES_PER_PROCESS;
 use super::processes::collect_one;
 
@@ -33,6 +34,12 @@ impl DetailCache {
         Self::default()
     }
 
+    fn fresh(&self, pid: u32, start_time: u64, now: Instant) -> Option<&ProcessDetails> {
+        let cached = self.entries.get(&pid)?;
+        (cached.start_time == start_time && now.duration_since(cached.at) < DETAIL_TTL)
+            .then_some(&cached.details)
+    }
+
     pub(crate) fn collect(
         &mut self,
         sys: &System,
@@ -42,32 +49,39 @@ impl DetailCache {
         max_open_files: usize,
     ) -> Vec<ProcessDetails> {
         let now = Instant::now();
+        let pending: Vec<(usize, Pid)> = procs
+            .iter()
+            .enumerate()
+            .take(max_detailed)
+            .filter_map(|(rank, info)| {
+                let pid = Pid::from_u32(info.pid);
+                let start_time = sys.process(pid)?.start_time();
+                self.fresh(info.pid, start_time, now)
+                    .is_none()
+                    .then_some((rank, pid))
+            })
+            .collect();
+        let batch = ProcessBatch::collect_pending(sys, &pending, max_network, max_open_files);
         let mut out = Vec::new();
-        for (rank, info) in procs.iter().enumerate() {
-            if rank >= max_detailed {
-                break;
-            }
-            let Some(process) = sys.process(Pid::from_u32(info.pid)) else {
+        for info in procs.iter().take(max_detailed) {
+            let pid = Pid::from_u32(info.pid);
+            let Some(process) = sys.process(pid) else {
                 continue;
             };
-            let start_time = process.start_time();
-            if let Some(cached) = self.entries.get(&info.pid) {
-                if cached.start_time == start_time && now.duration_since(cached.at) < DETAIL_TTL {
-                    out.push(cached.details.clone());
-                    continue;
-                }
+            if let Some(cached) = self.fresh(info.pid, process.start_time(), now) {
+                out.push(cached.clone());
+                continue;
             }
             let details = collect_one(
                 process,
-                rank < max_network,
-                rank < max_open_files,
+                batch.network(pid),
+                batch.open_files(pid),
                 MAX_OPEN_FILES_PER_PROCESS,
             );
-            let start_time = process.start_time();
             self.entries.insert(
                 info.pid,
                 Cached {
-                    start_time,
+                    start_time: process.start_time(),
                     at: now,
                     details: details.clone(),
                 },

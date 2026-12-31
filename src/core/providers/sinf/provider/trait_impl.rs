@@ -5,14 +5,6 @@ use crate::core::plugins::runtime::SystemDataProvider;
 use sinf::system::{get_current_pid, Pid, Signal};
 use xtop_addon_api::model::*;
 
-impl SinfProvider {
-    /// Block until the deferred Windows GPU load finishes (no-op on
-    /// platforms that load GPUs synchronously).
-    pub fn ensure_gpus_ready(&mut self) {
-        self.gpus.ensure_ready();
-    }
-}
-
 impl SystemDataProvider for SinfProvider {
     fn refresh_all(&mut self) {
         self.refresh_impl();

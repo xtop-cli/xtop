@@ -6,10 +6,10 @@ use xtop_addon_api::model::{NetworkDetails, RouteInfo, WirelessInfo};
 
 use crate::core::providers::sinf::platform;
 
-/// Collect the system routes.
+/// Collect the system routes (sinf caches on Windows until the next refresh).
 pub(crate) fn collect_routes(networks: &Networks) -> Vec<RouteInfo> {
     networks
-        .routes()
+        .routes_cached()
         .into_iter()
         .map(|route| RouteInfo {
             destination: route.destination.to_string(),
@@ -22,10 +22,10 @@ pub(crate) fn collect_routes(networks: &Networks) -> Vec<RouteInfo> {
         .collect()
 }
 
-/// Collect the configured DNS servers.
+/// Collect the configured DNS servers (sinf caches on Windows until refresh).
 pub(crate) fn collect_dns_servers(networks: &Networks) -> Vec<String> {
     networks
-        .dns_servers()
+        .dns_servers_cached()
         .into_iter()
         .map(|server| server.to_string())
         .collect()

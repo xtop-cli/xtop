@@ -8,11 +8,11 @@ impl SinfProvider {
     }
 
     pub fn routes(&self) -> Vec<sinf::network::Route> {
-        self.networks.routes()
+        self.networks.routes_cached()
     }
 
     pub fn dns_servers(&self) -> Vec<std::net::IpAddr> {
-        self.networks.dns_servers()
+        self.networks.dns_servers_cached()
     }
 
     pub fn connections(&self) -> Vec<sinf::network::Connection> {

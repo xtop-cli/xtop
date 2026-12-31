@@ -22,7 +22,6 @@ pub use fallback::*;
 pub use linux::*;
 #[cfg(target_os = "macos")]
 pub use macos::*;
-#[cfg(not(target_os = "windows"))]
-pub use shared::{cpu_refresh_kind, CpuUsage, GpuSource};
+pub use shared::GpuSource;
 #[cfg(target_os = "windows")]
 pub use windows::*;

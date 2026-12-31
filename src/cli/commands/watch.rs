@@ -44,7 +44,6 @@ pub(crate) fn watch_command(args: &[String]) -> anyhow::Result<()> {
     }
 
     let mut monitor = monitor::Monitor::try_new()?;
-    monitor.wait_for_gpus();
     let mut sample = 0usize;
     loop {
         let (snapshot, info) = monitor.snapshot();

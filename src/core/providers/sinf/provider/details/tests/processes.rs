@@ -1,7 +1,9 @@
 use sinf::system::{Pid, System};
-use xtop_addon_api::model::ProcessInfo;
+use xtop_addon_api::model::{ProcessDetails, ProcessInfo};
 
-use super::super::processes::collect_process_details;
+use super::super::batch::ProcessBatch;
+use super::super::common::MAX_OPEN_FILES_PER_PROCESS;
+use super::super::processes::collect_one;
 
 fn info(pid: u32) -> ProcessInfo {
     ProcessInfo {
@@ -38,6 +40,34 @@ fn missing_pid(sys: &System) -> Pid {
         .max()
         .unwrap_or(0);
     Pid::from_u32(max.saturating_add(1))
+}
+
+fn collect_process_details(
+    sys: &System,
+    procs: &[ProcessInfo],
+    max_detailed: usize,
+    max_network: usize,
+    max_open_files: usize,
+) -> Vec<ProcessDetails> {
+    let pids: Vec<Pid> = procs
+        .iter()
+        .take(max_detailed)
+        .map(|info| Pid::from_u32(info.pid))
+        .collect();
+    let pending: Vec<(usize, Pid)> = pids.iter().copied().enumerate().collect();
+    let batch = ProcessBatch::collect_pending(sys, &pending, max_network, max_open_files);
+    pending
+        .iter()
+        .filter_map(|&(_, pid)| {
+            let process = sys.process(pid)?;
+            Some(collect_one(
+                process,
+                batch.network(pid),
+                batch.open_files(pid),
+                MAX_OPEN_FILES_PER_PROCESS,
+            ))
+        })
+        .collect()
 }
 
 #[test]

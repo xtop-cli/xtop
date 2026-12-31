@@ -48,37 +48,41 @@
   `dev` (developer tool filter, CPU/memory history chart, details, actions,
   quick commands `summary|processes|tools`) and the `wasm` provider.
 - Version bumped to `0.1.3` locally; not published.
-- Windows platform discriminants in the sinf provider: open-file lists are
-  skipped on Windows (sinf walks the whole system handle table per process),
-  process thread counts use `Process::thread_count()` instead of enumerating
-  every system thread per PID, quick `status cpu` always waits the sampling
-  warm-up after Windows' slow PDH initialization, process `state` stays
-  empty and a zero start time yields `run_time` 0, unavailable load average
-  and GPU usage/temperature values are NaN and render as `n/a`/`null`
-  instead of fake zeros, and Windows refreshes sinf GPUs every tick by
-  default (no name-only fast path there). Linux/macOS behavior is unchanged;
-  the discriminants live per platform in
+- Windows/platform discriminants in the sinf provider: process thread counts
+  use `Process::thread_count()` instead of enumerating every system thread per
+  PID, process `state` stays empty and a zero start time yields `run_time` 0,
+  and unavailable load average and GPU usage/temperature values are NaN and
+  render as `n/a`/`null` instead of fake zeros. Resolving open files on
+  Windows costs ~60-80 ms per batch of top processes, so Windows open-file
+  lists are opt-in through `XTOP_OPEN_FILES=1`; when enabled they use
+  `System::open_files_lists` (one sinf handle-table snapshot per batch). Full
+  GPU details are opt-in through `XTOP_GPU_DETAILS=1` on every platform now
+  that sinf exposes a names-only Windows path. Linux/macOS behavior is
+  unchanged; the discriminants live per platform in
   `core/providers/sinf/platform/{linux,macos,windows,fallback}/`.
 - Windows TUI/provider cadence discriminants: the unix-only top-task refresh
-  is skipped, snapshot routes/DNS use a 15 s TTL cache (`NetworkMetaCache`),
-  and CPU details/components refresh every 5 s/30 s instead of 2 s/5 s
-  because those sinf calls cost milliseconds each on Windows (WMI thermal
-  zone, power-scheme/frequency queries, DNS lookup). Linux/macOS cadences
-  and behavior are unchanged; ticks on the test host go from ~32 ms to
-  ~22 ms and steady TUI CPU mean from 2.79 % to 2.01 %.
-- Windows native CPU sampling and deferred GPU load: per-core CPU usage comes
-  from `NtQuerySystemInformation(SystemProcessorPerformanceInformation)`
-  (`platform/windows/cpu/`) instead of sinf's PDH counters (~650 ms one-time
-  init); sinf only refreshes CPU names/frequencies on Windows
-  (`platform::cpu_refresh_kind()`). The sinf GPU list (PDH GPU-engine query)
-  loads on a background thread (`platform/windows/gpus/`): the TUI first
-  frame and `processes` no longer wait for it, while one-shot snapshots that
-  include GPUs wait via `SinfProvider::ensure_gpus_ready`. Linux/macOS
-  behavior is unchanged (`platform/shared/{cpu_usage,gpu_source}.rs` are
-  no-op wrappers that delegate to sinf exactly as before). On the test host
-  the TUI first frame drops from ~0.9 s to ~0.24 s, `status cpu` from
-  ~0.92 s to ~0.32 s and `processes` from ~0.82 s to ~0.32 s; `status --json`
-  stays ~0.76 s because it includes the sinf GPU list.
+  is skipped, snapshot routes/DNS use a 15 s TTL cache (`NetworkMetaCache`)
+  fed by sinf's `routes_cached`/`dns_servers_cached`, and CPU
+  details/components refresh every 5 s/30 s instead of 2 s/5 s because those
+  sinf calls cost milliseconds each on Windows (WMI thermal zone,
+  power-scheme/frequency queries, DNS lookup). Linux/macOS cadences and
+  behavior are unchanged; ticks on the test host go from ~32 ms to ~22 ms and
+  steady TUI CPU mean from 2.79 % to 2.01 %.
+- sinf update integration (local path to the `update/optimizations-monitors`
+  branch while testing): xtop drops its own Windows CPU sampler and background
+  GPU loader (`platform/windows/{cpu,gpus}/`), the no-op
+  `platform/shared/cpu_usage.rs`, and the deferred-GPU
+  `ensure_gpus_ready`/`wait_for_gpus` hooks. Per-core CPU usage comes from
+  sinf on every platform, GPUs default to sinf's names-only enumeration (DXGI
+  on Windows; full details with `XTOP_GPU_DETAILS=1`), TCP usage for detailed
+  processes is batched with `System::process_network_usages`, component
+  temperatures refresh with `Components::refresh_temperatures()`, and the CPU
+  refresh kind honors xtop's 100 ms minimum tick interval through
+  `CpuRefreshKind::with_min_interval`. On the test host `status --json` drops
+  from ~0.76 s to ~0.34 s, `status gpu` takes ~60 ms by default (PDH is only
+  created on the opt-in full path, ~0.65-0.72 s), and steady watch ticks stay
+  ~20-35 ms; `processes --json` is ~0.36-0.40 s by default and ~0.43 s with
+  `XTOP_OPEN_FILES=1` (top-10 batch).
 - Windows CLI test isolation also sets `APPDATA`, and cfg-gated test imports
   plus test-only helper attributes keep `cargo clippy -D warnings` clean on
   Windows.

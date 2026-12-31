@@ -1,5 +1,6 @@
 //! Mapping from `sinf` extended data to the shared xtop data model.
 
+mod batch;
 mod common;
 mod detail_cache;
 mod disk_usage;
